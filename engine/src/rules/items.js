@@ -72,6 +72,7 @@ const MAGIC = {
   headband_of_intellect: { name: 'Headband of Intellect', kind: 'wondrous', slot: 'head', attune: true, rarity: 'uncommon', setScore: { int: 19 } },
   ring_of_resistance: { name: 'Ring of Resistance', kind: 'wondrous', slot: 'ring', attune: true, rarity: 'rare', resistChoice: true },
   boots_of_elvenkind: { name: 'Boots of Elvenkind', kind: 'wondrous', slot: 'feet', attune: false, rarity: 'uncommon', advSkill: ['stealth'] },
+  gloves_of_thievery: { name: 'Gloves of Thievery', kind: 'wondrous', slot: 'hands', attune: false, rarity: 'uncommon', skillBonus: { sleight_of_hand: 5 } },
   sending_stones: { name: 'Sending Stones', kind: 'wondrous', slot: null, attune: false, rarity: 'uncommon' },
   potion_of_resistance: { name: 'Potion of Resistance', kind: 'consumable', rarity: 'uncommon', use: { effect: 'resistance_potion', hours: 1, action: 'bonus' } },
 };
@@ -122,6 +123,9 @@ export function sellValue(inst) {
 export const RESKINS = {
   longsword_of_massive_girth: { name: 'Longsword of Massive Girth', base: 'longsword', plus: 1, note: 'Reskinned +1 Longsword (SRD "Weapon, +1", Uncommon).' },
   coin_of_waukeen: { name: 'Coin-stamped Holy Symbol of Waukeen', base: 'holy_symbol', note: 'Flavor holy symbol; mechanically an SRD Holy Symbol.' },
+  // BoG: L.A.I.D. Night 1 gifts (only items handed over so far; later gifts stay out of this file until awarded)
+  fuzzy_cuffs_of_slippery_fingers: { name: 'The Fuzzy Cuffs of Slippery Fingers', base: 'gloves_of_thievery', note: 'Reskinned Gloves of Thievery (SRD, Uncommon). Pink fur handcuff bracelets that never quite lock.' },
+  thigh_high_boots_of_silent_seduction: { name: 'Thigh-High Boots of Silent Seduction', base: 'boots_of_elvenkind', note: 'Reskinned Boots of Elvenkind (SRD, Uncommon). Scarlet patent leather that somehow never squeaks.' },
 };
 
 export function itemDef(inst) {

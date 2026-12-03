@@ -45,7 +45,12 @@ export const SHOPS = {
   tollford: { id: 'tollford', name: 'The Post Shop', place: 'Tollford \u00b7 the post', blurb: 'A counter beside the official post. Rations, a scroll, and no patience for long stories.', buys: true,
     stock: ['rations', 'waterskin', 'torch', 'arrows x20', 'bolts x20', 'sling_bullets x20', 'rope', 'tinderbox', 'bedroll', 'healers_kit', 'potion_of_healing', 'holy_water', 'dagger', 'spear', 'javelin', 'handaxe', 'shortbow', 'light_crossbow', 'leather_armor', 'shield', 'scroll:cure_wounds', 'scroll:healing_word', 'gloves', 'leather_gauntlets', 'leather_cap', 'helmet', 'boots', 'cloak', 'belt'],
     limits: { potion_of_healing: 2, holy_water: 1, 'scroll:cure_wounds': 1, 'scroll:healing_word': 1 } },
+  // BoG: L.A.I.D. Act 1 shop (Night 2): the Wet Whistle's back-bar stall on Lantern Row.
+  wet_whistle: { id: 'wet_whistle', name: 'The Wet Whistle Back Bar', place: 'Lantern Row \u00b7 Gildmoor', blurb: 'A short counter behind the last curtain. She sells what a house sells after midnight, and she writes the prices on the bottle.', buys: true,
+    stock: ['rations', 'waterskin', 'torch', 'rope', 'tinderbox', 'healers_kit', 'potion_of_healing', 'potion_of_climbing', 'philter_of_love', 'oil_of_slipperiness', 'antitoxin', 'dagger', 'club', 'sling', 'sling_bullets x20'],
+    limits: { potion_of_healing: 4, potion_of_climbing: 2, philter_of_love: 1, oil_of_slipperiness: 2, antitoxin: 1 } },
 };
+
 export const DISCOUNT = 0.9; // the Agent at Court reward: 10% off at the capital's guild stalls (decision D4-2)
 const tabOf = d => d.kind === 'armor' || d.kind === 'shield' ? (d.plus ? 'magic' : 'armor') : d.kind === 'weapon' ? (d.plus ? 'magic' : 'weapons') : d.kind === 'scroll' || /^potion/.test(d.id) || d.kind === 'consumable' ? 'potions' : isMagic(d) ? 'magic' : 'supplies';
 export const TABS = [['foryou', 'For you'], ['armor', 'Armor'], ['weapons', 'Weapons'], ['potions', 'Potions & scrolls'], ['magic', 'Magic'], ['supplies', 'Supplies']];

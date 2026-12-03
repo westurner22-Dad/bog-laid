@@ -17,3 +17,26 @@ test('without the flag the BoG V gates are unchanged', () => {
 test('v3 enemy AC table is what a L.A.I.D. fight uses', () => {
   const f = flattenFoe(monsterTemplate('ogre'), { tier: 'Hard' }, true); assert.equal(f.ac, ENEMY_AC_V3.Hard);
 });
+import { itemDef } from '../src/rules/items.js';
+import { deriveSheet, makeItem } from '../src/character.js';
+test('Night 1 reskins: Fuzzy Cuffs are Gloves of Thievery, boots are Boots of Elvenkind', () => {
+  const cuffs = itemDef({ id: 'gloves_of_thievery', reskin: 'fuzzy_cuffs_of_slippery_fingers' });
+  assert.equal(cuffs.name, 'The Fuzzy Cuffs of Slippery Fingers');
+  assert.equal(cuffs.skillBonus.sleight_of_hand, 5);
+  assert.equal(cuffs.slot, 'hands'); assert.equal(cuffs.attune, false);
+  const boots = itemDef({ id: 'boots_of_elvenkind', reskin: 'thigh_high_boots_of_silent_seduction' });
+  assert.equal(boots.name, 'Thigh-High Boots of Silent Seduction');
+  assert.deepEqual(boots.advSkill, ['stealth']); assert.equal(boots.slot, 'feet');
+});
+test('Gloves of Thievery add +5 to Sleight of Hand when worn', async () => {
+  const { complete } = await import('./fixtures.js');
+  const F = await import('../src/forge.js');
+  const { Game, actions: A } = await import('../src/index.js');
+  const g = new Game({}); A.addCharacter(g, F.toSpec(complete('rogue', 'human', 'criminal', { name: 'T' })));
+  const ch = g.state.chars[g.state.party.order[0]];
+  const before = deriveSheet(ch).skills.sleight_of_hand.v;
+  ch.inventory.push({ ...makeItem({ id: 'gloves_of_thievery', reskin: 'fuzzy_cuffs_of_slippery_fingers' }), slot: 'hands', qty: 1, attuned: false, banked: false });
+  const after = deriveSheet(ch).skills.sleight_of_hand;
+  assert.equal(after.v, before + 5);
+  assert.ok(after.parts.some(p => p.v === 5 && /Fuzzy Cuffs/.test(p.src)));
+});
