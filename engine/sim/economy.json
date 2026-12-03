@@ -1,0 +1,190 @@
+{
+ "runs": 400,
+ "seed": "bog5-economy",
+ "startCoinGp": [
+  75,
+  75,
+  75,
+  75
+ ],
+ "tables": {
+  "individual": [
+   {
+    "maxCr": 0.25,
+    "dice": "3d6",
+    "unit": 10,
+    "tag": "sp"
+   },
+   {
+    "maxCr": 1,
+    "dice": "2d6",
+    "unit": 100,
+    "tag": "gp"
+   },
+   {
+    "maxCr": 4,
+    "dice": "4d6",
+    "unit": 100,
+    "tag": "gp"
+   },
+   {
+    "maxCr": 10,
+    "dice": "6d6",
+    "unit": 1000,
+    "tag": "gp"
+   },
+   {
+    "maxCr": 16,
+    "dice": "4d6",
+    "unit": 10000,
+    "tag": "gp"
+   },
+   {
+    "maxCr": 99,
+    "dice": "8d6",
+    "unit": 10000,
+    "tag": "gp"
+   }
+  ],
+  "hoard0_4": {
+   "dice": "3d6",
+   "unit": 2500,
+   "valuables": {
+    "n": "1d4",
+    "from": [
+     "gem_10",
+     "gem_10",
+     "art_25",
+     "gem_50"
+    ]
+   },
+   "magic": {
+    "n": "1d2",
+    "rarity": [
+     [
+      60,
+      "common"
+     ],
+     [
+      94,
+      "uncommon"
+     ],
+     [
+      100,
+      "rare"
+     ]
+    ]
+   }
+  }
+ },
+ "levels": {
+  "4": {
+   "encounters": {
+    "median": 7
+   },
+   "gpPerHero": {
+    "p10": 357,
+    "median": 424,
+    "p90": 518
+   },
+   "affordPct": [
+    [
+     "Half plate (fighter)",
+     750,
+     4
+    ],
+    [
+     "Cloak of Protection",
+     400,
+     68
+    ],
+    [
+     "+1 weapon",
+     415,
+     56
+    ],
+    [
+     "2 × Potion of Greater Healing",
+     400,
+     68
+    ],
+    [
+     "Diamond for Revivify (300 GP)",
+     300,
+     100
+    ],
+    [
+     "Bag of Holding",
+     400,
+     68
+    ]
+   ],
+   "wishlistItemsAffordable": {
+    "median": 1,
+    "p90": 1,
+    "allSix": 0
+   },
+   "magicItemsKeptByParty": {
+    "median": 3
+   }
+  },
+  "5": {
+   "encounters": {
+    "median": 18
+   },
+   "gpPerHero": {
+    "p10": 566,
+    "median": 661,
+    "p90": 915
+   },
+   "affordPct": [
+    [
+     "Half plate (fighter)",
+     750,
+     21
+    ],
+    [
+     "Cloak of Protection",
+     400,
+     100
+    ],
+    [
+     "+1 weapon",
+     415,
+     100
+    ],
+    [
+     "2 × Potion of Greater Healing",
+     400,
+     100
+    ],
+    [
+     "Diamond for Revivify (300 GP)",
+     300,
+     100
+    ],
+    [
+     "Bag of Holding",
+     400,
+     100
+    ]
+   ],
+   "wishlistItemsAffordable": {
+    "median": 1,
+    "p90": 2,
+    "allSix": 0
+   },
+   "magicItemsKeptByParty": {
+    "median": 5
+   }
+  }
+ },
+ "incomeShare": {
+  "purse": "18%",
+  "hoard": "38%",
+  "valuables": "10%",
+  "sales": "17%",
+  "quests": "17%"
+ },
+ "upkeepGpPerHeroToL5": 86
+}

@@ -1,0 +1,180 @@
+{
+  "name": "The Taps Are Shared Property",
+  "kind": "brawl",
+  "status": "awaiting_orders",
+  "round": 2,
+  "map": {
+    "w": 8,
+    "h": 10,
+    "terrain": {
+      "0,0": "wall",
+      "1,0": "wall",
+      "2,0": "wall",
+      "3,0": "wall",
+      "4,0": "wall",
+      "5,0": "wall",
+      "6,0": "wall",
+      "7,0": "wall",
+      "2,5": "difficult",
+      "5,5": "difficult",
+      "2,6": "difficult",
+      "5,6": "difficult"
+    }
+  },
+  "combatants": [
+    {
+      "uid": "hero-p1",
+      "name": "Biggus Dickus",
+      "side": "party",
+      "pos": [
+        3,
+        2
+      ],
+      "kind": "pc",
+      "cid": "hero-p1",
+      "boss": false,
+      "hp": 28,
+      "max": 28
+    },
+    {
+      "uid": "hero-p2",
+      "name": "Gorlock the Queerslayer",
+      "side": "party",
+      "pos": [
+        2,
+        7
+      ],
+      "kind": "pc",
+      "cid": "hero-p2",
+      "boss": false,
+      "hp": 15,
+      "max": 28
+    },
+    {
+      "uid": "hero-p3",
+      "name": "Boobington",
+      "side": "party",
+      "pos": [
+        4,
+        2
+      ],
+      "kind": "pc",
+      "cid": "hero-p3",
+      "boss": false,
+      "hp": 26,
+      "max": 26
+    },
+    {
+      "uid": "hero-p4",
+      "name": "Y\u00e4est of Nutrient",
+      "side": "party",
+      "pos": [
+        5,
+        2
+      ],
+      "kind": "pc",
+      "cid": "hero-p4",
+      "boss": false,
+      "hp": 15,
+      "max": 21
+    },
+    {
+      "uid": "sgt",
+      "name": "Requisition Sergeant",
+      "side": "foe",
+      "pos": [
+        3,
+        8
+      ],
+      "kind": "npc",
+      "cid": null,
+      "boss": true,
+      "hp": 24,
+      "max": 32
+    },
+    {
+      "uid": "clerk1",
+      "name": "Stamp Clerk 1",
+      "side": "foe",
+      "pos": [
+        2,
+        8
+      ],
+      "kind": "npc",
+      "cid": null,
+      "boss": false,
+      "hp": 11,
+      "max": 11
+    },
+    {
+      "uid": "clerk2",
+      "name": "Stamp Clerk 2",
+      "side": "foe",
+      "pos": [
+        3,
+        7
+      ],
+      "kind": "npc",
+      "cid": null,
+      "boss": false,
+      "hp": 11,
+      "max": 11
+    },
+    {
+      "uid": "clerk3",
+      "name": "Stamp Clerk 3",
+      "side": "foe",
+      "pos": [
+        4,
+        3
+      ],
+      "kind": "npc",
+      "cid": null,
+      "boss": false,
+      "hp": 2,
+      "max": 11
+    },
+    {
+      "uid": "clerk4",
+      "name": "Late Clerk 1",
+      "side": "foe",
+      "pos": [
+        3,
+        9
+      ],
+      "kind": "npc",
+      "cid": null,
+      "boss": false,
+      "hp": 11,
+      "max": 11
+    },
+    {
+      "uid": "clerk5",
+      "name": "Late Clerk 2",
+      "side": "foe",
+      "pos": [
+        4,
+        9
+      ],
+      "kind": "npc",
+      "cid": null,
+      "boss": false,
+      "hp": 11,
+      "max": 11
+    }
+  ],
+  "order": [
+    "clerk3",
+    "hero-p4",
+    "hero-p2",
+    "hero-p1",
+    "hero-p3",
+    "sgt",
+    "clerk1",
+    "clerk2",
+    "clerk4",
+    "clerk5"
+  ],
+  "turn": 1,
+  "unfinished": true
+}

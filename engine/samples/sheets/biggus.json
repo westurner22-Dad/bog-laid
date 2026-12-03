@@ -1,0 +1,924 @@
+{
+ "character": {
+  "id": "biggus",
+  "name": "Biggus Dickus",
+  "player": "Wes",
+  "flavor": {
+   "species": "Aasimar",
+   "deity": "Waukeen",
+   "title": "Paladin of Waukeen",
+   "pronoun": "he",
+   "stance": "cautious",
+   "note": "Aasimar is not in SRD 5.2.1: shown as Aasimar, built on SRD Human mechanics until Wes picks an option. Waukeen is flavor; the oath is the SRD Oath of Devotion."
+  },
+  "species": "human",
+  "speciesChoices": {
+   "skillful": "perception",
+   "versatile_feat": "skilled"
+  },
+  "size": "medium",
+  "background": "soldier",
+  "bgBonus": {
+   "str": 2,
+   "con": 1
+  },
+  "method": "array",
+  "scores": {
+   "str": 15,
+   "dex": 10,
+   "con": 13,
+   "int": 8,
+   "wis": 12,
+   "cha": 14
+  },
+  "cls": "paladin",
+  "subclass": "devotion",
+  "level": 3,
+  "xp": 900,
+  "choices": {
+   "skills": [
+    "persuasion",
+    "religion"
+   ],
+   "expertise": [],
+   "fightingStyle": "defense",
+   "masteries": [
+    "longsword",
+    "javelin"
+   ],
+   "divine_order": null,
+   "primal_order": null,
+   "asi": {},
+   "feats": {
+    "skilled": [
+     "insight",
+     "deception",
+     "medicine"
+    ]
+   },
+   "landType": "arid",
+   "hunters_prey": "colossus_slayer",
+   "dragon": null,
+   "metamagic": [],
+   "invocations": [],
+   "resistChoice": null,
+   "bonusSkills": [],
+   "magicInitiate": null
+  },
+  "hpRolls": [],
+  "hp": {
+   "cur": 28,
+   "temp": 0
+  },
+  "hdSpent": 0,
+  "slotsSpent": [],
+  "pactSpent": 0,
+  "resSpent": {},
+  "conditions": [],
+  "effects": [],
+  "exhaustion": 0,
+  "conc": null,
+  "death": {
+   "s": 0,
+   "f": 0,
+   "stable": false,
+   "dead": false
+  },
+  "inspiration": false,
+  "inventory": [
+   {
+    "id": "chain_mail",
+    "slot": "armor",
+    "uid": "biggus-1",
+    "qty": 1,
+    "attuned": false,
+    "banked": true
+   },
+   {
+    "id": "shield",
+    "slot": "off",
+    "uid": "biggus-2",
+    "qty": 1,
+    "attuned": false,
+    "banked": true
+   },
+   {
+    "reskin": "longsword_of_massive_girth",
+    "slot": "main",
+    "uid": "biggus-3",
+    "qty": 1,
+    "attuned": false,
+    "banked": true
+   },
+   {
+    "id": "javelin",
+    "qty": 6,
+    "uid": "biggus-4",
+    "slot": null,
+    "attuned": false,
+    "banked": true
+   },
+   {
+    "reskin": "coin_of_waukeen",
+    "slot": "neck",
+    "uid": "biggus-5",
+    "qty": 1,
+    "attuned": false,
+    "banked": true
+   },
+   {
+    "id": "priests_pack",
+    "uid": "biggus-6",
+    "qty": 1,
+    "slot": null,
+    "attuned": false,
+    "banked": true
+   },
+   {
+    "id": "rations",
+    "qty": 5,
+    "uid": "biggus-7",
+    "slot": null,
+    "attuned": false,
+    "banked": true
+   },
+   {
+    "id": "waterskin",
+    "pints": 4,
+    "uid": "biggus-8",
+    "qty": 1,
+    "slot": null,
+    "attuned": false,
+    "banked": true
+   },
+   {
+    "id": "torch",
+    "qty": 5,
+    "uid": "biggus-9",
+    "slot": null,
+    "attuned": false,
+    "banked": true
+   },
+   {
+    "id": "potion_of_healing",
+    "qty": 1,
+    "uid": "biggus-10",
+    "slot": null,
+    "attuned": false,
+    "banked": true
+   }
+  ],
+  "coin": 1500,
+  "cantrips": [],
+  "prepared": [
+   "bless",
+   "cure_wounds",
+   "heroism",
+   "command"
+  ],
+  "spellbook": [],
+  "hunger": {
+   "daysNoFood": 0,
+   "foodDebt": false,
+   "waterDebt": false
+  },
+  "deaths": 0
+ },
+ "sheet": {
+  "id": "biggus",
+  "name": "Biggus Dickus",
+  "level": 3,
+  "cls": "paladin",
+  "className": "Paladin",
+  "subclass": "Oath of Devotion",
+  "species": "Human",
+  "background": "Soldier",
+  "pb": 2,
+  "scores": {
+   "str": 17,
+   "dex": 10,
+   "con": 14,
+   "int": 8,
+   "wis": 12,
+   "cha": 14
+  },
+  "scoreParts": {
+   "str": [
+    {
+     "src": "standard array",
+     "v": 15
+    },
+    {
+     "src": "Soldier",
+     "v": 2
+    }
+   ],
+   "dex": [
+    {
+     "src": "standard array",
+     "v": 10
+    }
+   ],
+   "con": [
+    {
+     "src": "standard array",
+     "v": 13
+    },
+    {
+     "src": "Soldier",
+     "v": 1
+    }
+   ],
+   "int": [
+    {
+     "src": "standard array",
+     "v": 8
+    }
+   ],
+   "wis": [
+    {
+     "src": "standard array",
+     "v": 12
+    }
+   ],
+   "cha": [
+    {
+     "src": "standard array",
+     "v": 14
+    }
+   ]
+  },
+  "mods": {
+   "str": 3,
+   "dex": 0,
+   "con": 2,
+   "int": -1,
+   "wis": 1,
+   "cha": 2
+  },
+  "ac": {
+   "parts": [
+    {
+     "src": "Chain Mail",
+     "v": 16
+    },
+    {
+     "src": "Shield",
+     "v": 2
+    },
+    {
+     "src": "Defense",
+     "v": 1
+    }
+   ],
+   "v": 19
+  },
+  "hpMax": 28,
+  "hpParts": [
+   {
+    "src": "level 1 (d10 max)",
+    "v": 10
+   },
+   {
+    "src": "levels 2-3",
+    "v": 12
+   },
+   {
+    "src": "CON × level",
+    "v": 6
+   }
+  ],
+  "hp": {
+   "cur": 28,
+   "temp": 0
+  },
+  "hitDice": {
+   "die": 10,
+   "total": 3,
+   "left": 3
+  },
+  "saves": {
+   "str": {
+    "v": 3,
+    "prof": false,
+    "parts": [
+     {
+      "src": "STR",
+      "v": 3
+     }
+    ]
+   },
+   "dex": {
+    "v": 0,
+    "prof": false,
+    "parts": [
+     {
+      "src": "DEX",
+      "v": 0
+     }
+    ]
+   },
+   "con": {
+    "v": 2,
+    "prof": false,
+    "parts": [
+     {
+      "src": "CON",
+      "v": 2
+     }
+    ]
+   },
+   "int": {
+    "v": -1,
+    "prof": false,
+    "parts": [
+     {
+      "src": "INT",
+      "v": -1
+     }
+    ]
+   },
+   "wis": {
+    "v": 3,
+    "prof": true,
+    "parts": [
+     {
+      "src": "WIS",
+      "v": 1
+     },
+     {
+      "src": "proficiency",
+      "v": 2
+     }
+    ]
+   },
+   "cha": {
+    "v": 4,
+    "prof": true,
+    "parts": [
+     {
+      "src": "CHA",
+      "v": 2
+     },
+     {
+      "src": "proficiency",
+      "v": 2
+     }
+    ]
+   }
+  },
+  "skills": {
+   "acrobatics": {
+    "v": 0,
+    "prof": false,
+    "expertise": false,
+    "ability": "dex",
+    "parts": [
+     {
+      "src": "DEX",
+      "v": 0
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "animal_handling": {
+    "v": 1,
+    "prof": false,
+    "expertise": false,
+    "ability": "wis",
+    "parts": [
+     {
+      "src": "WIS",
+      "v": 1
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "arcana": {
+    "v": -1,
+    "prof": false,
+    "expertise": false,
+    "ability": "int",
+    "parts": [
+     {
+      "src": "INT",
+      "v": -1
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "athletics": {
+    "v": 5,
+    "prof": true,
+    "expertise": false,
+    "ability": "str",
+    "parts": [
+     {
+      "src": "STR",
+      "v": 3
+     },
+     {
+      "src": "proficiency",
+      "v": 2
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "deception": {
+    "v": 4,
+    "prof": true,
+    "expertise": false,
+    "ability": "cha",
+    "parts": [
+     {
+      "src": "CHA",
+      "v": 2
+     },
+     {
+      "src": "proficiency",
+      "v": 2
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "history": {
+    "v": -1,
+    "prof": false,
+    "expertise": false,
+    "ability": "int",
+    "parts": [
+     {
+      "src": "INT",
+      "v": -1
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "insight": {
+    "v": 3,
+    "prof": true,
+    "expertise": false,
+    "ability": "wis",
+    "parts": [
+     {
+      "src": "WIS",
+      "v": 1
+     },
+     {
+      "src": "proficiency",
+      "v": 2
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "intimidation": {
+    "v": 4,
+    "prof": true,
+    "expertise": false,
+    "ability": "cha",
+    "parts": [
+     {
+      "src": "CHA",
+      "v": 2
+     },
+     {
+      "src": "proficiency",
+      "v": 2
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "investigation": {
+    "v": -1,
+    "prof": false,
+    "expertise": false,
+    "ability": "int",
+    "parts": [
+     {
+      "src": "INT",
+      "v": -1
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "medicine": {
+    "v": 3,
+    "prof": true,
+    "expertise": false,
+    "ability": "wis",
+    "parts": [
+     {
+      "src": "WIS",
+      "v": 1
+     },
+     {
+      "src": "proficiency",
+      "v": 2
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "nature": {
+    "v": -1,
+    "prof": false,
+    "expertise": false,
+    "ability": "int",
+    "parts": [
+     {
+      "src": "INT",
+      "v": -1
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "perception": {
+    "v": 3,
+    "prof": true,
+    "expertise": false,
+    "ability": "wis",
+    "parts": [
+     {
+      "src": "WIS",
+      "v": 1
+     },
+     {
+      "src": "proficiency",
+      "v": 2
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "performance": {
+    "v": 2,
+    "prof": false,
+    "expertise": false,
+    "ability": "cha",
+    "parts": [
+     {
+      "src": "CHA",
+      "v": 2
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "persuasion": {
+    "v": 4,
+    "prof": true,
+    "expertise": false,
+    "ability": "cha",
+    "parts": [
+     {
+      "src": "CHA",
+      "v": 2
+     },
+     {
+      "src": "proficiency",
+      "v": 2
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "religion": {
+    "v": 1,
+    "prof": true,
+    "expertise": false,
+    "ability": "int",
+    "parts": [
+     {
+      "src": "INT",
+      "v": -1
+     },
+     {
+      "src": "proficiency",
+      "v": 2
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "sleight_of_hand": {
+    "v": 0,
+    "prof": false,
+    "expertise": false,
+    "ability": "dex",
+    "parts": [
+     {
+      "src": "DEX",
+      "v": 0
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "stealth": {
+    "v": 0,
+    "prof": false,
+    "expertise": false,
+    "ability": "dex",
+    "parts": [
+     {
+      "src": "DEX",
+      "v": 0
+     }
+    ],
+    "adv": false,
+    "dis": true
+   },
+   "survival": {
+    "v": 1,
+    "prof": false,
+    "expertise": false,
+    "ability": "wis",
+    "parts": [
+     {
+      "src": "WIS",
+      "v": 1
+     }
+    ],
+    "adv": false,
+    "dis": false
+   }
+  },
+  "passivePerception": 13,
+  "speed": 30,
+  "speedParts": [
+   {
+    "src": "Human",
+    "v": 30
+   }
+  ],
+  "initiative": {
+   "v": 0,
+   "parts": [
+    {
+     "src": "DEX",
+     "v": 0
+    }
+   ],
+   "adv": false
+  },
+  "resist": [],
+  "immune": [],
+  "attacks": [
+   {
+    "uid": "biggus-3",
+    "slot": "main",
+    "name": "Longsword of Massive Girth",
+    "weapon": "longsword",
+    "ability": "str",
+    "proficient": true,
+    "toHit": 6,
+    "parts": [
+     {
+      "src": "STR",
+      "v": 3
+     },
+     {
+      "src": "proficiency",
+      "v": 2
+     },
+     {
+      "src": "+1 weapon",
+      "v": 1
+     }
+    ],
+    "dice": "1d8",
+    "dmgBonus": 4,
+    "dmgParts": [
+     {
+      "src": "STR",
+      "v": 3
+     },
+     {
+      "src": "+1 weapon",
+      "v": 1
+     }
+    ],
+    "type": "slashing",
+    "mastery": "sap",
+    "properties": [
+     "versatile"
+    ],
+    "melee": true,
+    "range": null,
+    "ammo": null,
+    "light": false,
+    "heavy": false,
+    "twoHanded": false,
+    "magical": true,
+    "reach": 5
+   },
+   {
+    "uid": "unarmed",
+    "slot": "unarmed",
+    "name": "Unarmed Strike",
+    "weapon": "unarmed",
+    "ability": "str",
+    "proficient": true,
+    "toHit": 5,
+    "parts": [
+     {
+      "src": "STR",
+      "v": 3
+     },
+     {
+      "src": "proficiency",
+      "v": 2
+     }
+    ],
+    "dice": "0d1",
+    "dmgBonus": 4,
+    "dmgParts": [
+     {
+      "src": "1 + STR",
+      "v": 4
+     }
+    ],
+    "type": "bludgeoning",
+    "mastery": null,
+    "properties": [],
+    "melee": true,
+    "reach": 5,
+    "magical": false
+   }
+  ],
+  "spellcasting": {
+   "ability": "cha",
+   "dc": 12,
+   "attack": 4,
+   "dcParts": [
+    {
+     "src": "base",
+     "v": 8
+    },
+    {
+     "src": "CHA",
+     "v": 2
+    },
+    {
+     "src": "proficiency",
+     "v": 2
+    }
+   ],
+   "slots": [
+    3
+   ],
+   "pact": null,
+   "slotsLeft": [
+    3
+   ],
+   "pactLeft": 0,
+   "cantripsMax": 0,
+   "preparedMax": 4,
+   "always": [
+    "protection_from_evil_and_good",
+    "shield_of_faith",
+    "divine_smite"
+   ],
+   "maxSpellLevel": 1,
+   "canCast": true,
+   "magicInitiate": null,
+   "note": null
+  },
+  "resources": {
+   "channel_divinity": {
+    "max": 2,
+    "reset": "long",
+    "shortRegain": 1,
+    "left": 2
+   },
+   "lay_on_hands": {
+    "max": 15,
+    "reset": "long",
+    "pool": true,
+    "left": 15
+   },
+   "free_smite": {
+    "max": 1,
+    "reset": "long",
+    "left": 1
+   }
+  },
+  "features": [
+   {
+    "level": 1,
+    "name": "Lay On Hands",
+    "id": "lay_on_hands",
+    "sub": false,
+    "support": "engine"
+   },
+   {
+    "level": 1,
+    "name": "Spellcasting",
+    "id": "spellcasting",
+    "sub": false,
+    "support": "engine"
+   },
+   {
+    "level": 1,
+    "name": "Weapon Mastery",
+    "id": "weapon_mastery",
+    "sub": false,
+    "support": "engine"
+   },
+   {
+    "level": 2,
+    "name": "Fighting Style",
+    "id": "fighting_style",
+    "sub": false,
+    "support": "engine"
+   },
+   {
+    "level": 2,
+    "name": "Paladin's Smite",
+    "id": "paladins_smite",
+    "sub": false,
+    "support": "engine"
+   },
+   {
+    "level": 3,
+    "name": "Channel Divinity",
+    "id": "channel_divinity",
+    "sub": false,
+    "support": "engine"
+   },
+   {
+    "level": 3,
+    "name": "Paladin Subclass",
+    "id": "paladin_subclass",
+    "sub": false,
+    "support": "engine"
+   },
+   {
+    "level": 3,
+    "name": "Oath of Devotion Spells",
+    "id": "oath_of_devotion_spells",
+    "sub": true,
+    "support": "engine"
+   },
+   {
+    "level": 3,
+    "name": "Sacred Weapon",
+    "id": "sacred_weapon",
+    "sub": true,
+    "support": "engine"
+   }
+  ],
+  "feats": [
+   "savage_attacker",
+   "skilled",
+   "defense"
+  ],
+  "armor": {
+   "name": "Chain Mail",
+   "proficient": true,
+   "stealthDis": true
+  },
+  "armorProf": true,
+  "shieldProf": true,
+  "carry": {
+   "carried": 125.5,
+   "cap": 255
+  },
+  "xp": {
+   "cur": 900,
+   "next": 2700,
+   "level": 3,
+   "canLevel": false
+  },
+  "conditions": [],
+  "exhaustion": 0,
+  "concentration": null,
+  "death": {
+   "s": 0,
+   "f": 0,
+   "stable": false,
+   "dead": false
+  },
+  "inspiration": false,
+  "coin": 1500,
+  "attuned": 0,
+  "extraAttacks": 1,
+  "sneakAttack": null,
+  "rageDamage": 0,
+  "luck": false,
+  "savage": true,
+  "gwf": false,
+  "twf": false,
+  "critRange": 20
+ }
+}

@@ -1,0 +1,195 @@
+[
+ {
+  "name": "Goblin ambush (4 goblins + bugbear)",
+  "policy": "ordered",
+  "win": 1,
+  "rounds": 4.816666666666666,
+  "batches": 2.3333333333333335,
+  "legacyBatches": 3.13,
+  "legacyWin": 1,
+  "dead": 0.05,
+  "slots": 2.1433333333333335,
+  "stops": {
+   "round_limit": 239,
+   "ally_down": 130,
+   "victory": 300,
+   "notice:boss_phase": 297,
+   "notice:concentration_broken": 111,
+   "order_impossible": 31
+  },
+  "rb": 0
+ },
+ {
+  "name": "Goblin ambush (4 goblins + bugbear)",
+  "policy": "absent",
+  "win": 0.9966666666666667,
+  "rounds": 8.77,
+  "batches": 3.8833333333333333,
+  "legacyBatches": 4.52,
+  "legacyWin": 0.9966666666666667,
+  "dead": 0.33,
+  "slots": 0,
+  "stops": {
+   "round_limit": 471,
+   "ally_down": 394,
+   "victory": 299,
+   "notice:boss_phase": 293,
+   "defeat": 1
+  },
+  "rb": 0
+ },
+ {
+  "name": "Ogre",
+  "policy": "ordered",
+  "win": 1,
+  "rounds": 2.42,
+  "batches": 1.07,
+  "legacyBatches": 2.1,
+  "legacyWin": 1,
+  "dead": 0,
+  "slots": 1.98,
+  "stops": {
+   "victory": 300,
+   "notice:boss_phase": 297,
+   "notice:concentration_broken": 25,
+   "ally_down": 17,
+   "round_limit": 4
+  },
+  "rb": 0
+ },
+ {
+  "name": "Ogre",
+  "policy": "absent",
+  "win": 1,
+  "rounds": 4.46,
+  "batches": 2.11,
+  "legacyBatches": 2.56,
+  "legacyWin": 1,
+  "dead": 0.03,
+  "slots": 0,
+  "stops": {
+   "victory": 300,
+   "notice:boss_phase": 300,
+   "ally_down": 153,
+   "round_limit": 180
+  },
+  "rb": 0
+ },
+ {
+  "name": "Owlbear",
+  "policy": "ordered",
+  "win": 0.9966666666666667,
+  "rounds": 2.5966666666666667,
+  "batches": 1.5666666666666667,
+  "legacyBatches": 2.61,
+  "legacyWin": 0.9966666666666667,
+  "dead": 0.023333333333333334,
+  "slots": 1.9466666666666668,
+  "stops": {
+   "victory": 299,
+   "notice:boss_phase": 298,
+   "ally_down": 164,
+   "notice:concentration_broken": 71,
+   "defeat": 1,
+   "round_limit": 6
+  },
+  "rb": 0
+ },
+ {
+  "name": "Owlbear",
+  "policy": "absent",
+  "win": 0.99,
+  "rounds": 4.963333333333333,
+  "batches": 2.8033333333333332,
+  "legacyBatches": 3.5566666666666666,
+  "legacyWin": 0.99,
+  "dead": 0.17,
+  "slots": 0,
+  "stops": {
+   "victory": 297,
+   "notice:boss_phase": 300,
+   "ally_down": 441,
+   "round_limit": 100,
+   "defeat": 3
+  },
+  "rb": 0
+ },
+ {
+  "name": "Crypt (2 ghouls + 3 skeletons)",
+  "policy": "ordered",
+  "win": 0.9566666666666667,
+  "rounds": 5.273333333333333,
+  "batches": 2.98,
+  "legacyBatches": 3.1666666666666665,
+  "legacyWin": 0.9666666666666667,
+  "dead": 0.25,
+  "slots": 2.23,
+  "stops": {
+   "ally_down": 390,
+   "victory": 287,
+   "notice:concentration_broken": 163,
+   "round_limit": 161,
+   "defeat": 13,
+   "order_impossible": 43
+  },
+  "rb": 0
+ },
+ {
+  "name": "Crypt (2 ghouls + 3 skeletons)",
+  "policy": "absent",
+  "win": 0.8766666666666667,
+  "rounds": 8.826666666666666,
+  "batches": 4.61,
+  "legacyBatches": 4.61,
+  "legacyWin": 0.8766666666666667,
+  "dead": 0.6433333333333333,
+  "slots": 0,
+  "stops": {
+   "round_limit": 397,
+   "ally_down": 686,
+   "victory": 263,
+   "defeat": 37
+  },
+  "rb": 0
+ },
+ {
+  "name": "Bandits (captain + 5)",
+  "policy": "ordered",
+  "win": 0.9633333333333334,
+  "rounds": 6.496666666666667,
+  "batches": 3.4966666666666666,
+  "legacyBatches": 4.673333333333333,
+  "legacyWin": 0.9533333333333334,
+  "dead": 0.20333333333333334,
+  "slots": 2.52,
+  "stops": {
+   "ally_down": 396,
+   "victory": 289,
+   "notice:boss_phase": 299,
+   "notice:concentration_broken": 174,
+   "round_limit": 248,
+   "order_impossible": 105,
+   "defeat": 11
+  },
+  "rb": 0
+ },
+ {
+  "name": "Bandits (captain + 5)",
+  "policy": "absent",
+  "win": 0.95,
+  "rounds": 11.766666666666667,
+  "batches": 5.276666666666666,
+  "legacyBatches": 5.743333333333333,
+  "legacyWin": 0.95,
+  "dead": 0.56,
+  "slots": 0,
+  "stops": {
+   "ally_down": 623,
+   "round_limit": 660,
+   "victory": 285,
+   "notice:boss_phase": 294,
+   "defeat": 15
+  },
+  "rb": 0
+ }
+]

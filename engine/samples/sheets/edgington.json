@@ -1,0 +1,841 @@
+{
+ "character": {
+  "id": "edgington",
+  "name": "Edgington",
+  "player": "TBD",
+  "flavor": {
+   "stance": "cautious",
+   "note": "BoG IV Hill Dwarf Sorcerer with a wand → SRD Dwarf (Hill/Mountain merged in 2024) Draconic Sorcerer, red (fire) ancestry; wand = Arcane Focus."
+  },
+  "species": "dwarf",
+  "speciesChoices": {},
+  "size": "medium",
+  "background": "acolyte",
+  "bgBonus": {
+   "cha": 2,
+   "wis": 1
+  },
+  "method": "array",
+  "scores": {
+   "str": 8,
+   "dex": 13,
+   "con": 14,
+   "int": 10,
+   "wis": 12,
+   "cha": 15
+  },
+  "cls": "sorcerer",
+  "subclass": "draconic",
+  "level": 3,
+  "xp": 900,
+  "choices": {
+   "skills": [
+    "arcana",
+    "intimidation"
+   ],
+   "expertise": [],
+   "fightingStyle": null,
+   "masteries": [],
+   "divine_order": null,
+   "primal_order": null,
+   "asi": {},
+   "feats": {},
+   "landType": "arid",
+   "hunters_prey": "colossus_slayer",
+   "dragon": "red:fire",
+   "metamagic": [],
+   "invocations": [],
+   "resistChoice": null,
+   "bonusSkills": [],
+   "magicInitiate": {
+    "cantrips": [
+     "guidance",
+     "spare_the_dying"
+    ],
+    "spell": "bless",
+    "ability": "cha",
+    "list": "cleric"
+   }
+  },
+  "hpRolls": [],
+  "hp": {
+   "cur": 26,
+   "temp": 0
+  },
+  "hdSpent": 0,
+  "slotsSpent": [],
+  "pactSpent": 0,
+  "resSpent": {},
+  "conditions": [],
+  "effects": [],
+  "exhaustion": 0,
+  "conc": null,
+  "death": {
+   "s": 0,
+   "f": 0,
+   "stable": false,
+   "dead": false
+  },
+  "inspiration": false,
+  "inventory": [
+   {
+    "id": "arcane_focus",
+    "slot": "main",
+    "uid": "edgington-1",
+    "qty": 1,
+    "attuned": false,
+    "banked": true
+   },
+   {
+    "id": "dagger",
+    "qty": 2,
+    "uid": "edgington-2",
+    "slot": null,
+    "attuned": false,
+    "banked": true
+   },
+   {
+    "id": "dungeoneers_pack",
+    "uid": "edgington-3",
+    "qty": 1,
+    "slot": null,
+    "attuned": false,
+    "banked": true
+   },
+   {
+    "id": "rations",
+    "qty": 5,
+    "uid": "edgington-4",
+    "slot": null,
+    "attuned": false,
+    "banked": true
+   },
+   {
+    "id": "waterskin",
+    "pints": 4,
+    "uid": "edgington-5",
+    "qty": 1,
+    "slot": null,
+    "attuned": false,
+    "banked": true
+   },
+   {
+    "id": "torch",
+    "qty": 3,
+    "uid": "edgington-6",
+    "slot": null,
+    "attuned": false,
+    "banked": true
+   },
+   {
+    "id": "potion_of_healing",
+    "qty": 1,
+    "uid": "edgington-7",
+    "slot": null,
+    "attuned": false,
+    "banked": true
+   }
+  ],
+  "coin": 1000,
+  "cantrips": [
+   "fire_bolt",
+   "prestidigitation",
+   "light",
+   "sorcerous_burst"
+  ],
+  "prepared": [
+   "magic_missile",
+   "shield",
+   "burning_hands",
+   "sleep",
+   "scorching_ray",
+   "misty_step"
+  ],
+  "spellbook": [],
+  "hunger": {
+   "daysNoFood": 0,
+   "foodDebt": false,
+   "waterDebt": false
+  },
+  "deaths": 0
+ },
+ "sheet": {
+  "id": "edgington",
+  "name": "Edgington",
+  "level": 3,
+  "cls": "sorcerer",
+  "className": "Sorcerer",
+  "subclass": "Draconic Sorcery",
+  "species": "Dwarf",
+  "background": "Acolyte",
+  "pb": 2,
+  "scores": {
+   "str": 8,
+   "dex": 13,
+   "con": 14,
+   "int": 10,
+   "wis": 13,
+   "cha": 17
+  },
+  "scoreParts": {
+   "str": [
+    {
+     "src": "standard array",
+     "v": 8
+    }
+   ],
+   "dex": [
+    {
+     "src": "standard array",
+     "v": 13
+    }
+   ],
+   "con": [
+    {
+     "src": "standard array",
+     "v": 14
+    }
+   ],
+   "int": [
+    {
+     "src": "standard array",
+     "v": 10
+    }
+   ],
+   "wis": [
+    {
+     "src": "standard array",
+     "v": 12
+    },
+    {
+     "src": "Acolyte",
+     "v": 1
+    }
+   ],
+   "cha": [
+    {
+     "src": "standard array",
+     "v": 15
+    },
+    {
+     "src": "Acolyte",
+     "v": 2
+    }
+   ]
+  },
+  "mods": {
+   "str": -1,
+   "dex": 1,
+   "con": 2,
+   "int": 0,
+   "wis": 1,
+   "cha": 3
+  },
+  "ac": {
+   "parts": [
+    {
+     "src": "Draconic Resilience 10",
+     "v": 10
+    },
+    {
+     "src": "DEX",
+     "v": 1
+    },
+    {
+     "src": "CHA",
+     "v": 3
+    }
+   ],
+   "v": 14
+  },
+  "hpMax": 26,
+  "hpParts": [
+   {
+    "src": "level 1 (d6 max)",
+    "v": 6
+   },
+   {
+    "src": "levels 2-3",
+    "v": 8
+   },
+   {
+    "src": "CON × level",
+    "v": 6
+   },
+   {
+    "src": "Dwarven Toughness",
+    "v": 3
+   },
+   {
+    "src": "Draconic Resilience",
+    "v": 3
+   }
+  ],
+  "hp": {
+   "cur": 26,
+   "temp": 0
+  },
+  "hitDice": {
+   "die": 6,
+   "total": 3,
+   "left": 3
+  },
+  "saves": {
+   "str": {
+    "v": -1,
+    "prof": false,
+    "parts": [
+     {
+      "src": "STR",
+      "v": -1
+     }
+    ]
+   },
+   "dex": {
+    "v": 1,
+    "prof": false,
+    "parts": [
+     {
+      "src": "DEX",
+      "v": 1
+     }
+    ]
+   },
+   "con": {
+    "v": 4,
+    "prof": true,
+    "parts": [
+     {
+      "src": "CON",
+      "v": 2
+     },
+     {
+      "src": "proficiency",
+      "v": 2
+     }
+    ]
+   },
+   "int": {
+    "v": 0,
+    "prof": false,
+    "parts": [
+     {
+      "src": "INT",
+      "v": 0
+     }
+    ]
+   },
+   "wis": {
+    "v": 1,
+    "prof": false,
+    "parts": [
+     {
+      "src": "WIS",
+      "v": 1
+     }
+    ]
+   },
+   "cha": {
+    "v": 5,
+    "prof": true,
+    "parts": [
+     {
+      "src": "CHA",
+      "v": 3
+     },
+     {
+      "src": "proficiency",
+      "v": 2
+     }
+    ]
+   }
+  },
+  "skills": {
+   "acrobatics": {
+    "v": 1,
+    "prof": false,
+    "expertise": false,
+    "ability": "dex",
+    "parts": [
+     {
+      "src": "DEX",
+      "v": 1
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "animal_handling": {
+    "v": 1,
+    "prof": false,
+    "expertise": false,
+    "ability": "wis",
+    "parts": [
+     {
+      "src": "WIS",
+      "v": 1
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "arcana": {
+    "v": 2,
+    "prof": true,
+    "expertise": false,
+    "ability": "int",
+    "parts": [
+     {
+      "src": "INT",
+      "v": 0
+     },
+     {
+      "src": "proficiency",
+      "v": 2
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "athletics": {
+    "v": -1,
+    "prof": false,
+    "expertise": false,
+    "ability": "str",
+    "parts": [
+     {
+      "src": "STR",
+      "v": -1
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "deception": {
+    "v": 3,
+    "prof": false,
+    "expertise": false,
+    "ability": "cha",
+    "parts": [
+     {
+      "src": "CHA",
+      "v": 3
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "history": {
+    "v": 0,
+    "prof": false,
+    "expertise": false,
+    "ability": "int",
+    "parts": [
+     {
+      "src": "INT",
+      "v": 0
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "insight": {
+    "v": 3,
+    "prof": true,
+    "expertise": false,
+    "ability": "wis",
+    "parts": [
+     {
+      "src": "WIS",
+      "v": 1
+     },
+     {
+      "src": "proficiency",
+      "v": 2
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "intimidation": {
+    "v": 5,
+    "prof": true,
+    "expertise": false,
+    "ability": "cha",
+    "parts": [
+     {
+      "src": "CHA",
+      "v": 3
+     },
+     {
+      "src": "proficiency",
+      "v": 2
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "investigation": {
+    "v": 0,
+    "prof": false,
+    "expertise": false,
+    "ability": "int",
+    "parts": [
+     {
+      "src": "INT",
+      "v": 0
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "medicine": {
+    "v": 1,
+    "prof": false,
+    "expertise": false,
+    "ability": "wis",
+    "parts": [
+     {
+      "src": "WIS",
+      "v": 1
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "nature": {
+    "v": 0,
+    "prof": false,
+    "expertise": false,
+    "ability": "int",
+    "parts": [
+     {
+      "src": "INT",
+      "v": 0
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "perception": {
+    "v": 1,
+    "prof": false,
+    "expertise": false,
+    "ability": "wis",
+    "parts": [
+     {
+      "src": "WIS",
+      "v": 1
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "performance": {
+    "v": 3,
+    "prof": false,
+    "expertise": false,
+    "ability": "cha",
+    "parts": [
+     {
+      "src": "CHA",
+      "v": 3
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "persuasion": {
+    "v": 3,
+    "prof": false,
+    "expertise": false,
+    "ability": "cha",
+    "parts": [
+     {
+      "src": "CHA",
+      "v": 3
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "religion": {
+    "v": 2,
+    "prof": true,
+    "expertise": false,
+    "ability": "int",
+    "parts": [
+     {
+      "src": "INT",
+      "v": 0
+     },
+     {
+      "src": "proficiency",
+      "v": 2
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "sleight_of_hand": {
+    "v": 1,
+    "prof": false,
+    "expertise": false,
+    "ability": "dex",
+    "parts": [
+     {
+      "src": "DEX",
+      "v": 1
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "stealth": {
+    "v": 1,
+    "prof": false,
+    "expertise": false,
+    "ability": "dex",
+    "parts": [
+     {
+      "src": "DEX",
+      "v": 1
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "survival": {
+    "v": 1,
+    "prof": false,
+    "expertise": false,
+    "ability": "wis",
+    "parts": [
+     {
+      "src": "WIS",
+      "v": 1
+     }
+    ],
+    "adv": false,
+    "dis": false
+   }
+  },
+  "passivePerception": 11,
+  "speed": 30,
+  "speedParts": [
+   {
+    "src": "Dwarf",
+    "v": 30
+   }
+  ],
+  "initiative": {
+   "v": 1,
+   "parts": [
+    {
+     "src": "DEX",
+     "v": 1
+    }
+   ],
+   "adv": false
+  },
+  "resist": [
+   "poison"
+  ],
+  "immune": [],
+  "attacks": [
+   {
+    "uid": "unarmed",
+    "slot": "unarmed",
+    "name": "Unarmed Strike",
+    "weapon": "unarmed",
+    "ability": "str",
+    "proficient": true,
+    "toHit": 1,
+    "parts": [
+     {
+      "src": "STR",
+      "v": -1
+     },
+     {
+      "src": "proficiency",
+      "v": 2
+     }
+    ],
+    "dice": "0d1",
+    "dmgBonus": 0,
+    "dmgParts": [
+     {
+      "src": "1 + STR",
+      "v": 0
+     }
+    ],
+    "type": "bludgeoning",
+    "mastery": null,
+    "properties": [],
+    "melee": true,
+    "reach": 5,
+    "magical": false
+   }
+  ],
+  "spellcasting": {
+   "ability": "cha",
+   "dc": 13,
+   "attack": 5,
+   "dcParts": [
+    {
+     "src": "base",
+     "v": 8
+    },
+    {
+     "src": "CHA",
+     "v": 3
+    },
+    {
+     "src": "proficiency",
+     "v": 2
+    }
+   ],
+   "slots": [
+    4,
+    2
+   ],
+   "pact": null,
+   "slotsLeft": [
+    4,
+    2
+   ],
+   "pactLeft": 0,
+   "cantripsMax": 4,
+   "preparedMax": 6,
+   "always": [
+    "alter_self",
+    "chromatic_orb",
+    "command",
+    "dragons_breath"
+   ],
+   "maxSpellLevel": 2,
+   "canCast": true,
+   "magicInitiate": {
+    "cantrips": [
+     "guidance",
+     "spare_the_dying"
+    ],
+    "spell": "bless",
+    "ability": "cha",
+    "list": "cleric"
+   },
+   "note": null,
+   "miDc": 13,
+   "miAttack": 5
+  },
+  "resources": {
+   "innate_sorcery": {
+    "max": 2,
+    "reset": "long",
+    "left": 2
+   },
+   "sorcery_points": {
+    "max": 3,
+    "reset": "long",
+    "left": 3
+   },
+   "stonecunning": {
+    "max": 2,
+    "reset": "long",
+    "left": 2
+   },
+   "magic_initiate": {
+    "max": 1,
+    "reset": "long",
+    "left": 1
+   }
+  },
+  "features": [
+   {
+    "level": 1,
+    "name": "Spellcasting",
+    "id": "spellcasting",
+    "sub": false,
+    "support": "engine"
+   },
+   {
+    "level": 1,
+    "name": "Innate Sorcery",
+    "id": "innate_sorcery",
+    "sub": false,
+    "support": "engine"
+   },
+   {
+    "level": 2,
+    "name": "Font of Magic",
+    "id": "font_of_magic",
+    "sub": false,
+    "support": "tracked"
+   },
+   {
+    "level": 2,
+    "name": "Metamagic",
+    "id": "metamagic",
+    "sub": false,
+    "support": "tracked"
+   },
+   {
+    "level": 3,
+    "name": "Sorcerer Subclass",
+    "id": "sorcerer_subclass",
+    "sub": false,
+    "support": "engine"
+   },
+   {
+    "level": 3,
+    "name": "Draconic Resilience",
+    "id": "draconic_resilience",
+    "sub": true,
+    "support": "engine"
+   },
+   {
+    "level": 3,
+    "name": "Draconic Spells",
+    "id": "draconic_spells",
+    "sub": true,
+    "support": "engine"
+   }
+  ],
+  "feats": [
+   "magic_initiate"
+  ],
+  "armor": null,
+  "armorProf": true,
+  "shieldProf": true,
+  "carry": {
+   "carried": 76.5,
+   "cap": 120
+  },
+  "xp": {
+   "cur": 900,
+   "next": 2700,
+   "level": 3,
+   "canLevel": false
+  },
+  "conditions": [],
+  "exhaustion": 0,
+  "concentration": null,
+  "death": {
+   "s": 0,
+   "f": 0,
+   "stable": false,
+   "dead": false
+  },
+  "inspiration": false,
+  "coin": 1000,
+  "attuned": 0,
+  "extraAttacks": 1,
+  "sneakAttack": null,
+  "rageDamage": 0,
+  "luck": false,
+  "savage": false,
+  "gwf": false,
+  "twf": false,
+  "critRange": 20
+ }
+}

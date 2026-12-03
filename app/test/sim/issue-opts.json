@@ -1,0 +1,18 @@
+[
+ {
+  "key": "A",
+  "text": "Keep Investigation for audits and ledgers",
+  "why": "SRD: Investigation is finding clues and making deductions from details; a bill is details.",
+  "rec": true
+ },
+ {
+  "key": "B",
+  "text": "Let the player pick between Investigation and History",
+  "why": "More choice, but the GM call becomes a negotiation every night."
+ },
+ {
+  "key": "C",
+  "text": "Map audits to History",
+  "why": "History is recalling lore; it fits old records better than fresh bills."
+ }
+]

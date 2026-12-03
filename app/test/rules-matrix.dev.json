@@ -1,0 +1,410 @@
+[
+ {
+  "name": "member reads campaign",
+  "want": "allow",
+  "got": "allow",
+  "ok": true
+ },
+ {
+  "name": "non-member reads campaign",
+  "want": "deny",
+  "got": "deny",
+  "ok": true
+ },
+ {
+  "name": "signed-out reads campaign",
+  "want": "deny",
+  "got": "deny",
+  "ok": true
+ },
+ {
+  "name": "member reads the whole bog5 root",
+  "want": "deny",
+  "got": "deny",
+  "ok": true
+ },
+ {
+  "name": "player creates own hero (before adventure)",
+  "want": "allow",
+  "got": "allow",
+  "ok": true
+ },
+ {
+  "name": "player overwrites another player’s hero",
+  "want": "deny",
+  "got": "deny",
+  "ok": true
+ },
+ {
+  "name": "player writes a hero owned by someone else",
+  "want": "deny",
+  "got": "deny",
+  "ok": true
+ },
+ {
+  "name": "hero id must match its key",
+  "want": "deny",
+  "got": "deny",
+  "ok": true
+ },
+ {
+  "name": "non-member creates a hero",
+  "want": "deny",
+  "got": "deny",
+  "ok": true
+ },
+ {
+  "name": "member reads heroes",
+  "want": "allow",
+  "got": "allow",
+  "ok": true
+ },
+ {
+  "name": "player writes own draft",
+  "want": "allow",
+  "got": "allow",
+  "ok": true
+ },
+ {
+  "name": "player reads another’s draft",
+  "want": "deny",
+  "got": "deny",
+  "ok": true
+ },
+ {
+  "name": "player writes own action before cutoff",
+  "want": "allow",
+  "got": "allow",
+  "ok": true
+ },
+ {
+  "name": "player writes another player’s action",
+  "want": "deny",
+  "got": "deny",
+  "ok": true
+ },
+ {
+  "name": "party seat reads a teammate’s action while the night is open",
+  "want": "allow",
+  "got": "allow",
+  "ok": true
+ },
+ {
+  "name": "non-member reads a seat’s action while the night is open",
+  "want": "deny",
+  "got": "deny",
+  "ok": true
+ },
+ {
+  "name": "signed-out reads a seat’s action",
+  "want": "deny",
+  "got": "deny",
+  "ok": true
+ },
+ {
+  "name": "member reads all actions at once",
+  "want": "deny",
+  "got": "deny",
+  "ok": true
+ },
+ {
+  "name": "player reads own action",
+  "want": "allow",
+  "got": "allow",
+  "ok": true
+ },
+ {
+  "name": "player sets own lock",
+  "want": "allow",
+  "got": "allow",
+  "ok": true
+ },
+ {
+  "name": "lock with a bad state",
+  "want": "deny",
+  "got": "deny",
+  "ok": true
+ },
+ {
+  "name": "everyone reads locks",
+  "want": "allow",
+  "got": "allow",
+  "ok": true
+ },
+ {
+  "name": "player writes the night result",
+  "want": "deny",
+  "got": "deny",
+  "ok": true
+ },
+ {
+  "name": "player edits the scene (e.g. cutoff)",
+  "want": "deny",
+  "got": "deny",
+  "ok": true
+ },
+ {
+  "name": "player writes game state",
+  "want": "deny",
+  "got": "deny",
+  "ok": true
+ },
+ {
+  "name": "player flips adventureStarted",
+  "want": "deny",
+  "got": "deny",
+  "ok": true
+ },
+ {
+  "name": "player promotes self to GM",
+  "want": "deny",
+  "got": "deny",
+  "ok": true
+ },
+ {
+  "name": "player sets own stance",
+  "want": "allow",
+  "got": "allow",
+  "ok": true
+ },
+ {
+  "name": "player sets an unknown stance",
+  "want": "deny",
+  "got": "deny",
+  "ok": true
+ },
+ {
+  "name": "player sets another’s stance",
+  "want": "deny",
+  "got": "deny",
+  "ok": true
+ },
+ {
+  "name": "Google-signed-in seat writes its own action",
+  "want": "allow",
+  "got": "allow",
+  "ok": true
+ },
+ {
+  "name": "Google-signed-in seat writes another seat’s action",
+  "want": "deny",
+  "got": "deny",
+  "ok": true
+ },
+ {
+  "name": "Google-signed-in seat reads campaign",
+  "want": "allow",
+  "got": "allow",
+  "ok": true
+ },
+ {
+  "name": "unlinked Google account reads campaign",
+  "want": "deny",
+  "got": "deny",
+  "ok": true
+ },
+ {
+  "name": "unlinked Google account links itself to a seat",
+  "want": "deny",
+  "got": "deny",
+  "ok": true
+ },
+ {
+  "name": "signed-in seat reads own member record",
+  "want": "allow",
+  "got": "allow",
+  "ok": true
+ },
+ {
+  "name": "player files an issue as themselves",
+  "want": "allow",
+  "got": "allow",
+  "ok": true
+ },
+ {
+  "name": "player files an issue as someone else",
+  "want": "deny",
+  "got": "deny",
+  "ok": true
+ },
+ {
+  "name": "player files an issue with a bad category",
+  "want": "deny",
+  "got": "deny",
+  "ok": true
+ },
+ {
+  "name": "player files an issue pre-triaged with options",
+  "want": "deny",
+  "got": "deny",
+  "ok": true
+ },
+ {
+  "name": "player edits a filed issue",
+  "want": "deny",
+  "got": "deny",
+  "ok": true
+ },
+ {
+  "name": "player sets an issue status",
+  "want": "deny",
+  "got": "deny",
+  "ok": true
+ },
+ {
+  "name": "member reads the issue log",
+  "want": "allow",
+  "got": "allow",
+  "ok": true
+ },
+ {
+  "name": "non-member files an issue",
+  "want": "deny",
+  "got": "deny",
+  "ok": true
+ },
+ {
+  "name": "host decides before options are up",
+  "want": "deny",
+  "got": "deny",
+  "ok": true
+ },
+ {
+  "name": "GM tool adds options (triage)",
+  "want": "allow",
+  "got": "allow",
+  "ok": true
+ },
+ {
+  "name": "non-host player decides",
+  "want": "deny",
+  "got": "deny",
+  "ok": true
+ },
+ {
+  "name": "host decides with a bad pick",
+  "want": "deny",
+  "got": "deny",
+  "ok": true
+ },
+ {
+  "name": "host (Google seat) picks an option",
+  "want": "allow",
+  "got": "allow",
+  "ok": true
+ },
+ {
+  "name": "host changes the decision afterwards",
+  "want": "deny",
+  "got": "deny",
+  "ok": true
+ },
+ {
+  "name": "player marks an issue built",
+  "want": "deny",
+  "got": "deny",
+  "ok": true
+ },
+ {
+  "name": "player asks the GM as themselves",
+  "want": "allow",
+  "got": "allow",
+  "ok": true
+ },
+ {
+  "name": "player asks as someone else",
+  "want": "deny",
+  "got": "deny",
+  "ok": true
+ },
+ {
+  "name": "player asks with an answer already filled in",
+  "want": "deny",
+  "got": "deny",
+  "ok": true
+ },
+ {
+  "name": "player answers a question",
+  "want": "deny",
+  "got": "deny",
+  "ok": true
+ },
+ {
+  "name": "player edits a question after asking",
+  "want": "deny",
+  "got": "deny",
+  "ok": true
+ },
+ {
+  "name": "non-member asks",
+  "want": "deny",
+  "got": "deny",
+  "ok": true
+ },
+ {
+  "name": "member reads the questions",
+  "want": "allow",
+  "got": "allow",
+  "ok": true
+ },
+ {
+  "name": "GM tool answers",
+  "want": "allow",
+  "got": "allow",
+  "ok": true
+ },
+ {
+  "name": "player edits own hero after the adventure started",
+  "want": "deny",
+  "got": "deny",
+  "ok": true
+ },
+ {
+  "name": "player deletes own hero after the adventure started",
+  "want": "deny",
+  "got": "deny",
+  "ok": true
+ },
+ {
+  "name": "GM tool writes the result",
+  "want": "allow",
+  "got": "allow",
+  "ok": true
+ },
+ {
+  "name": "player writes action after 9 PM cutoff",
+  "want": "deny",
+  "got": "deny",
+  "ok": true
+ },
+ {
+  "name": "player changes lock after cutoff",
+  "want": "deny",
+  "got": "deny",
+  "ok": true
+ },
+ {
+  "name": "player writes action while GM is resolving (closed)",
+  "want": "deny",
+  "got": "deny",
+  "ok": true
+ },
+ {
+  "name": "player reads another player’s action once the night is closed",
+  "want": "deny",
+  "got": "deny",
+  "ok": true
+ },
+ {
+  "name": "player reads own action once the night is closed",
+  "want": "allow",
+  "got": "allow",
+  "ok": true
+ },
+ {
+  "name": "member without a seat in the campaign reads a seat’s action",
+  "want": "deny",
+  "got": "deny",
+  "ok": true
+ }
+]

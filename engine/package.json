@@ -1,0 +1,13 @@
+{
+  "name": "bog5-engine",
+  "version": "0.1.0",
+  "description": "Balls or Gapes V headless rules engine (SRD 5.2.1). No UI, no network.",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "build:data": "node tools/build_srd_data.mjs && node tools/emit_srd_module.mjs && node tools/build_spell_text.mjs",
+    "test": "node --test test/*.test.js",
+    "sim": "node sim/run_sims.js"
+  },
+  "license": "UNLICENSED (code); SRD content CC-BY-4.0, see srd/ATTRIBUTION.md"
+}

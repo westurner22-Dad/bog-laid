@@ -1,0 +1,894 @@
+{
+ "character": {
+  "id": "cumbeard",
+  "name": "Cumbeard the Crusty",
+  "player": "TBD",
+  "flavor": {
+   "stance": "support",
+   "note": "BoG IV Mountain Dwarf Cleric with a mace → SRD Dwarf Life Cleric, Protector divine order (heavy armor)."
+  },
+  "species": "dwarf",
+  "speciesChoices": {},
+  "size": "medium",
+  "background": "acolyte",
+  "bgBonus": {
+   "wis": 2,
+   "cha": 1
+  },
+  "method": "array",
+  "scores": {
+   "str": 14,
+   "dex": 10,
+   "con": 13,
+   "int": 8,
+   "wis": 15,
+   "cha": 12
+  },
+  "cls": "cleric",
+  "subclass": "life",
+  "level": 3,
+  "xp": 900,
+  "choices": {
+   "skills": [
+    "medicine",
+    "persuasion"
+   ],
+   "expertise": [],
+   "fightingStyle": null,
+   "masteries": [],
+   "divine_order": "protector",
+   "primal_order": null,
+   "asi": {},
+   "feats": {},
+   "landType": "arid",
+   "hunters_prey": "colossus_slayer",
+   "dragon": null,
+   "metamagic": [],
+   "invocations": [],
+   "resistChoice": null,
+   "bonusSkills": [],
+   "magicInitiate": {
+    "cantrips": [
+     "light",
+     "resistance"
+    ],
+    "spell": "sanctuary",
+    "ability": "wis",
+    "list": "cleric"
+   }
+  },
+  "hpRolls": [],
+  "hp": {
+   "cur": 24,
+   "temp": 0
+  },
+  "hdSpent": 0,
+  "slotsSpent": [],
+  "pactSpent": 0,
+  "resSpent": {},
+  "conditions": [],
+  "effects": [],
+  "exhaustion": 0,
+  "conc": null,
+  "death": {
+   "s": 0,
+   "f": 0,
+   "stable": false,
+   "dead": false
+  },
+  "inspiration": false,
+  "inventory": [
+   {
+    "id": "chain_mail",
+    "slot": "armor",
+    "uid": "cumbeard-1",
+    "qty": 1,
+    "attuned": false,
+    "banked": true
+   },
+   {
+    "id": "shield",
+    "slot": "off",
+    "uid": "cumbeard-2",
+    "qty": 1,
+    "attuned": false,
+    "banked": true
+   },
+   {
+    "id": "mace",
+    "slot": "main",
+    "uid": "cumbeard-3",
+    "qty": 1,
+    "attuned": false,
+    "banked": true
+   },
+   {
+    "id": "holy_symbol",
+    "slot": "neck",
+    "uid": "cumbeard-4",
+    "qty": 1,
+    "attuned": false,
+    "banked": true
+   },
+   {
+    "id": "priests_pack",
+    "uid": "cumbeard-5",
+    "qty": 1,
+    "slot": null,
+    "attuned": false,
+    "banked": true
+   },
+   {
+    "id": "healers_kit",
+    "uid": "cumbeard-6",
+    "qty": 1,
+    "slot": null,
+    "attuned": false,
+    "banked": true
+   },
+   {
+    "id": "rations",
+    "qty": 5,
+    "uid": "cumbeard-7",
+    "slot": null,
+    "attuned": false,
+    "banked": true
+   },
+   {
+    "id": "waterskin",
+    "pints": 4,
+    "uid": "cumbeard-8",
+    "qty": 1,
+    "slot": null,
+    "attuned": false,
+    "banked": true
+   },
+   {
+    "id": "torch",
+    "qty": 3,
+    "uid": "cumbeard-9",
+    "slot": null,
+    "attuned": false,
+    "banked": true
+   },
+   {
+    "id": "potion_of_healing",
+    "qty": 1,
+    "uid": "cumbeard-10",
+    "slot": null,
+    "attuned": false,
+    "banked": true
+   }
+  ],
+  "coin": 1000,
+  "cantrips": [
+   "guidance",
+   "sacred_flame",
+   "thaumaturgy"
+  ],
+  "prepared": [
+   "healing_word",
+   "guiding_bolt",
+   "shield_of_faith",
+   "spiritual_weapon",
+   "command",
+   "hold_person"
+  ],
+  "spellbook": [],
+  "hunger": {
+   "daysNoFood": 0,
+   "foodDebt": false,
+   "waterDebt": false
+  },
+  "deaths": 0
+ },
+ "sheet": {
+  "id": "cumbeard",
+  "name": "Cumbeard the Crusty",
+  "level": 3,
+  "cls": "cleric",
+  "className": "Cleric",
+  "subclass": "Life Domain",
+  "species": "Dwarf",
+  "background": "Acolyte",
+  "pb": 2,
+  "scores": {
+   "str": 14,
+   "dex": 10,
+   "con": 13,
+   "int": 8,
+   "wis": 17,
+   "cha": 13
+  },
+  "scoreParts": {
+   "str": [
+    {
+     "src": "standard array",
+     "v": 14
+    }
+   ],
+   "dex": [
+    {
+     "src": "standard array",
+     "v": 10
+    }
+   ],
+   "con": [
+    {
+     "src": "standard array",
+     "v": 13
+    }
+   ],
+   "int": [
+    {
+     "src": "standard array",
+     "v": 8
+    }
+   ],
+   "wis": [
+    {
+     "src": "standard array",
+     "v": 15
+    },
+    {
+     "src": "Acolyte",
+     "v": 2
+    }
+   ],
+   "cha": [
+    {
+     "src": "standard array",
+     "v": 12
+    },
+    {
+     "src": "Acolyte",
+     "v": 1
+    }
+   ]
+  },
+  "mods": {
+   "str": 2,
+   "dex": 0,
+   "con": 1,
+   "int": -1,
+   "wis": 3,
+   "cha": 1
+  },
+  "ac": {
+   "parts": [
+    {
+     "src": "Chain Mail",
+     "v": 16
+    },
+    {
+     "src": "Shield",
+     "v": 2
+    }
+   ],
+   "v": 18
+  },
+  "hpMax": 24,
+  "hpParts": [
+   {
+    "src": "level 1 (d8 max)",
+    "v": 8
+   },
+   {
+    "src": "levels 2-3",
+    "v": 10
+   },
+   {
+    "src": "CON × level",
+    "v": 3
+   },
+   {
+    "src": "Dwarven Toughness",
+    "v": 3
+   }
+  ],
+  "hp": {
+   "cur": 24,
+   "temp": 0
+  },
+  "hitDice": {
+   "die": 8,
+   "total": 3,
+   "left": 3
+  },
+  "saves": {
+   "str": {
+    "v": 2,
+    "prof": false,
+    "parts": [
+     {
+      "src": "STR",
+      "v": 2
+     }
+    ]
+   },
+   "dex": {
+    "v": 0,
+    "prof": false,
+    "parts": [
+     {
+      "src": "DEX",
+      "v": 0
+     }
+    ]
+   },
+   "con": {
+    "v": 1,
+    "prof": false,
+    "parts": [
+     {
+      "src": "CON",
+      "v": 1
+     }
+    ]
+   },
+   "int": {
+    "v": -1,
+    "prof": false,
+    "parts": [
+     {
+      "src": "INT",
+      "v": -1
+     }
+    ]
+   },
+   "wis": {
+    "v": 5,
+    "prof": true,
+    "parts": [
+     {
+      "src": "WIS",
+      "v": 3
+     },
+     {
+      "src": "proficiency",
+      "v": 2
+     }
+    ]
+   },
+   "cha": {
+    "v": 3,
+    "prof": true,
+    "parts": [
+     {
+      "src": "CHA",
+      "v": 1
+     },
+     {
+      "src": "proficiency",
+      "v": 2
+     }
+    ]
+   }
+  },
+  "skills": {
+   "acrobatics": {
+    "v": 0,
+    "prof": false,
+    "expertise": false,
+    "ability": "dex",
+    "parts": [
+     {
+      "src": "DEX",
+      "v": 0
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "animal_handling": {
+    "v": 3,
+    "prof": false,
+    "expertise": false,
+    "ability": "wis",
+    "parts": [
+     {
+      "src": "WIS",
+      "v": 3
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "arcana": {
+    "v": -1,
+    "prof": false,
+    "expertise": false,
+    "ability": "int",
+    "parts": [
+     {
+      "src": "INT",
+      "v": -1
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "athletics": {
+    "v": 2,
+    "prof": false,
+    "expertise": false,
+    "ability": "str",
+    "parts": [
+     {
+      "src": "STR",
+      "v": 2
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "deception": {
+    "v": 1,
+    "prof": false,
+    "expertise": false,
+    "ability": "cha",
+    "parts": [
+     {
+      "src": "CHA",
+      "v": 1
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "history": {
+    "v": -1,
+    "prof": false,
+    "expertise": false,
+    "ability": "int",
+    "parts": [
+     {
+      "src": "INT",
+      "v": -1
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "insight": {
+    "v": 5,
+    "prof": true,
+    "expertise": false,
+    "ability": "wis",
+    "parts": [
+     {
+      "src": "WIS",
+      "v": 3
+     },
+     {
+      "src": "proficiency",
+      "v": 2
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "intimidation": {
+    "v": 1,
+    "prof": false,
+    "expertise": false,
+    "ability": "cha",
+    "parts": [
+     {
+      "src": "CHA",
+      "v": 1
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "investigation": {
+    "v": -1,
+    "prof": false,
+    "expertise": false,
+    "ability": "int",
+    "parts": [
+     {
+      "src": "INT",
+      "v": -1
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "medicine": {
+    "v": 5,
+    "prof": true,
+    "expertise": false,
+    "ability": "wis",
+    "parts": [
+     {
+      "src": "WIS",
+      "v": 3
+     },
+     {
+      "src": "proficiency",
+      "v": 2
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "nature": {
+    "v": -1,
+    "prof": false,
+    "expertise": false,
+    "ability": "int",
+    "parts": [
+     {
+      "src": "INT",
+      "v": -1
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "perception": {
+    "v": 3,
+    "prof": false,
+    "expertise": false,
+    "ability": "wis",
+    "parts": [
+     {
+      "src": "WIS",
+      "v": 3
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "performance": {
+    "v": 1,
+    "prof": false,
+    "expertise": false,
+    "ability": "cha",
+    "parts": [
+     {
+      "src": "CHA",
+      "v": 1
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "persuasion": {
+    "v": 3,
+    "prof": true,
+    "expertise": false,
+    "ability": "cha",
+    "parts": [
+     {
+      "src": "CHA",
+      "v": 1
+     },
+     {
+      "src": "proficiency",
+      "v": 2
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "religion": {
+    "v": 1,
+    "prof": true,
+    "expertise": false,
+    "ability": "int",
+    "parts": [
+     {
+      "src": "INT",
+      "v": -1
+     },
+     {
+      "src": "proficiency",
+      "v": 2
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "sleight_of_hand": {
+    "v": 0,
+    "prof": false,
+    "expertise": false,
+    "ability": "dex",
+    "parts": [
+     {
+      "src": "DEX",
+      "v": 0
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "stealth": {
+    "v": 0,
+    "prof": false,
+    "expertise": false,
+    "ability": "dex",
+    "parts": [
+     {
+      "src": "DEX",
+      "v": 0
+     }
+    ],
+    "adv": false,
+    "dis": true
+   },
+   "survival": {
+    "v": 3,
+    "prof": false,
+    "expertise": false,
+    "ability": "wis",
+    "parts": [
+     {
+      "src": "WIS",
+      "v": 3
+     }
+    ],
+    "adv": false,
+    "dis": false
+   }
+  },
+  "passivePerception": 13,
+  "speed": 30,
+  "speedParts": [
+   {
+    "src": "Dwarf",
+    "v": 30
+   }
+  ],
+  "initiative": {
+   "v": 0,
+   "parts": [
+    {
+     "src": "DEX",
+     "v": 0
+    }
+   ],
+   "adv": false
+  },
+  "resist": [
+   "poison"
+  ],
+  "immune": [],
+  "attacks": [
+   {
+    "uid": "cumbeard-3",
+    "slot": "main",
+    "name": "Mace",
+    "weapon": "mace",
+    "ability": "str",
+    "proficient": true,
+    "toHit": 4,
+    "parts": [
+     {
+      "src": "STR",
+      "v": 2
+     },
+     {
+      "src": "proficiency",
+      "v": 2
+     }
+    ],
+    "dice": "1d6",
+    "dmgBonus": 2,
+    "dmgParts": [
+     {
+      "src": "STR",
+      "v": 2
+     }
+    ],
+    "type": "bludgeoning",
+    "mastery": null,
+    "properties": [],
+    "melee": true,
+    "range": null,
+    "ammo": null,
+    "light": false,
+    "heavy": false,
+    "twoHanded": false,
+    "magical": false,
+    "reach": 5
+   },
+   {
+    "uid": "unarmed",
+    "slot": "unarmed",
+    "name": "Unarmed Strike",
+    "weapon": "unarmed",
+    "ability": "str",
+    "proficient": true,
+    "toHit": 4,
+    "parts": [
+     {
+      "src": "STR",
+      "v": 2
+     },
+     {
+      "src": "proficiency",
+      "v": 2
+     }
+    ],
+    "dice": "0d1",
+    "dmgBonus": 3,
+    "dmgParts": [
+     {
+      "src": "1 + STR",
+      "v": 3
+     }
+    ],
+    "type": "bludgeoning",
+    "mastery": null,
+    "properties": [],
+    "melee": true,
+    "reach": 5,
+    "magical": false
+   }
+  ],
+  "spellcasting": {
+   "ability": "wis",
+   "dc": 13,
+   "attack": 5,
+   "dcParts": [
+    {
+     "src": "base",
+     "v": 8
+    },
+    {
+     "src": "WIS",
+     "v": 3
+    },
+    {
+     "src": "proficiency",
+     "v": 2
+    }
+   ],
+   "slots": [
+    4,
+    2
+   ],
+   "pact": null,
+   "slotsLeft": [
+    4,
+    2
+   ],
+   "pactLeft": 0,
+   "cantripsMax": 3,
+   "preparedMax": 6,
+   "always": [
+    "aid",
+    "bless",
+    "cure_wounds",
+    "lesser_restoration"
+   ],
+   "maxSpellLevel": 2,
+   "canCast": true,
+   "magicInitiate": {
+    "cantrips": [
+     "light",
+     "resistance"
+    ],
+    "spell": "sanctuary",
+    "ability": "wis",
+    "list": "cleric"
+   },
+   "note": null,
+   "miDc": 13,
+   "miAttack": 5
+  },
+  "resources": {
+   "channel_divinity": {
+    "max": 2,
+    "reset": "long",
+    "shortRegain": 1,
+    "left": 2
+   },
+   "stonecunning": {
+    "max": 2,
+    "reset": "long",
+    "left": 2
+   },
+   "magic_initiate": {
+    "max": 1,
+    "reset": "long",
+    "left": 1
+   }
+  },
+  "features": [
+   {
+    "level": 1,
+    "name": "Spellcasting",
+    "id": "spellcasting",
+    "sub": false,
+    "support": "engine"
+   },
+   {
+    "level": 1,
+    "name": "Divine Order",
+    "id": "divine_order",
+    "sub": false,
+    "support": "engine"
+   },
+   {
+    "level": 2,
+    "name": "Channel Divinity",
+    "id": "channel_divinity",
+    "sub": false,
+    "support": "engine"
+   },
+   {
+    "level": 3,
+    "name": "Cleric Subclass",
+    "id": "cleric_subclass",
+    "sub": false,
+    "support": "engine"
+   },
+   {
+    "level": 3,
+    "name": "Disciple of Life",
+    "id": "disciple_of_life",
+    "sub": true,
+    "support": "engine"
+   },
+   {
+    "level": 3,
+    "name": "Life Domain Spells",
+    "id": "life_domain_spells",
+    "sub": true,
+    "support": "engine"
+   },
+   {
+    "level": 3,
+    "name": "Preserve Life",
+    "id": "preserve_life",
+    "sub": true,
+    "support": "engine"
+   }
+  ],
+  "feats": [
+   "magic_initiate"
+  ],
+  "armor": {
+   "name": "Chain Mail",
+   "proficient": true,
+   "stealthDis": true
+  },
+  "armorProf": true,
+  "shieldProf": true,
+  "carry": {
+   "carried": 115.5,
+   "cap": 210
+  },
+  "xp": {
+   "cur": 900,
+   "next": 2700,
+   "level": 3,
+   "canLevel": false
+  },
+  "conditions": [],
+  "exhaustion": 0,
+  "concentration": null,
+  "death": {
+   "s": 0,
+   "f": 0,
+   "stable": false,
+   "dead": false
+  },
+  "inspiration": false,
+  "coin": 1000,
+  "attuned": 0,
+  "extraAttacks": 1,
+  "sneakAttack": null,
+  "rageDamage": 0,
+  "luck": false,
+  "savage": false,
+  "gwf": false,
+  "twf": false,
+  "critRange": 20
+ }
+}

@@ -1,0 +1,939 @@
+{
+ "character": {
+  "id": "skynflute",
+  "name": "Skynflüte",
+  "player": "TBD",
+  "flavor": {
+   "stance": "aggressive",
+   "note": "BoG IV Wood Elf Ranger with a shortbow → SRD Wood Elf Hunter Ranger; upgraded to a longbow (Archery style)."
+  },
+  "species": "elf",
+  "speciesChoices": {
+   "lineage": "wood",
+   "keen_senses": "perception",
+   "spell_ability": "wis"
+  },
+  "size": "medium",
+  "background": "criminal",
+  "bgBonus": {
+   "dex": 2,
+   "con": 1
+  },
+  "method": "array",
+  "scores": {
+   "str": 12,
+   "dex": 15,
+   "con": 13,
+   "int": 10,
+   "wis": 14,
+   "cha": 8
+  },
+  "cls": "ranger",
+  "subclass": "hunter",
+  "level": 3,
+  "xp": 900,
+  "choices": {
+   "skills": [
+    "survival",
+    "nature",
+    "animal_handling"
+   ],
+   "expertise": [
+    "survival"
+   ],
+   "fightingStyle": "archery",
+   "masteries": [
+    "longbow",
+    "shortsword"
+   ],
+   "divine_order": null,
+   "primal_order": null,
+   "asi": {},
+   "feats": {},
+   "landType": "arid",
+   "hunters_prey": "colossus_slayer",
+   "dragon": null,
+   "metamagic": [],
+   "invocations": [],
+   "resistChoice": null,
+   "bonusSkills": [],
+   "magicInitiate": null
+  },
+  "hpRolls": [],
+  "hp": {
+   "cur": 28,
+   "temp": 0
+  },
+  "hdSpent": 0,
+  "slotsSpent": [],
+  "pactSpent": 0,
+  "resSpent": {},
+  "conditions": [],
+  "effects": [],
+  "exhaustion": 0,
+  "conc": null,
+  "death": {
+   "s": 0,
+   "f": 0,
+   "stable": false,
+   "dead": false
+  },
+  "inspiration": false,
+  "inventory": [
+   {
+    "id": "studded_leather_armor",
+    "slot": "armor",
+    "uid": "skynflute-1",
+    "qty": 1,
+    "attuned": false,
+    "banked": true
+   },
+   {
+    "id": "longbow",
+    "slot": "ranged",
+    "uid": "skynflute-2",
+    "qty": 1,
+    "attuned": false,
+    "banked": true
+   },
+   {
+    "id": "shortsword",
+    "slot": "main",
+    "uid": "skynflute-3",
+    "qty": 1,
+    "attuned": false,
+    "banked": true
+   },
+   {
+    "id": "shortsword",
+    "uid": "skynflute-4",
+    "qty": 1,
+    "slot": null,
+    "attuned": false,
+    "banked": true
+   },
+   {
+    "id": "arrows",
+    "qty": 40,
+    "uid": "skynflute-5",
+    "slot": null,
+    "attuned": false,
+    "banked": true
+   },
+   {
+    "id": "quiver",
+    "uid": "skynflute-6",
+    "qty": 1,
+    "slot": null,
+    "attuned": false,
+    "banked": true
+   },
+   {
+    "id": "explorers_pack",
+    "uid": "skynflute-7",
+    "qty": 1,
+    "slot": null,
+    "attuned": false,
+    "banked": true
+   },
+   {
+    "id": "rations",
+    "qty": 5,
+    "uid": "skynflute-8",
+    "slot": null,
+    "attuned": false,
+    "banked": true
+   },
+   {
+    "id": "waterskin",
+    "pints": 4,
+    "uid": "skynflute-9",
+    "qty": 1,
+    "slot": null,
+    "attuned": false,
+    "banked": true
+   },
+   {
+    "id": "torch",
+    "qty": 3,
+    "uid": "skynflute-10",
+    "slot": null,
+    "attuned": false,
+    "banked": true
+   },
+   {
+    "id": "potion_of_healing",
+    "qty": 1,
+    "uid": "skynflute-11",
+    "slot": null,
+    "attuned": false,
+    "banked": true
+   }
+  ],
+  "coin": 1000,
+  "cantrips": [],
+  "prepared": [
+   "cure_wounds",
+   "goodberry",
+   "ensnaring_strike",
+   "fog_cloud"
+  ],
+  "spellbook": [],
+  "hunger": {
+   "daysNoFood": 0,
+   "foodDebt": false,
+   "waterDebt": false
+  },
+  "deaths": 0
+ },
+ "sheet": {
+  "id": "skynflute",
+  "name": "Skynflüte",
+  "level": 3,
+  "cls": "ranger",
+  "className": "Ranger",
+  "subclass": "Hunter",
+  "species": "Elf (wood)",
+  "background": "Criminal",
+  "pb": 2,
+  "scores": {
+   "str": 12,
+   "dex": 17,
+   "con": 14,
+   "int": 10,
+   "wis": 14,
+   "cha": 8
+  },
+  "scoreParts": {
+   "str": [
+    {
+     "src": "standard array",
+     "v": 12
+    }
+   ],
+   "dex": [
+    {
+     "src": "standard array",
+     "v": 15
+    },
+    {
+     "src": "Criminal",
+     "v": 2
+    }
+   ],
+   "con": [
+    {
+     "src": "standard array",
+     "v": 13
+    },
+    {
+     "src": "Criminal",
+     "v": 1
+    }
+   ],
+   "int": [
+    {
+     "src": "standard array",
+     "v": 10
+    }
+   ],
+   "wis": [
+    {
+     "src": "standard array",
+     "v": 14
+    }
+   ],
+   "cha": [
+    {
+     "src": "standard array",
+     "v": 8
+    }
+   ]
+  },
+  "mods": {
+   "str": 1,
+   "dex": 3,
+   "con": 2,
+   "int": 0,
+   "wis": 2,
+   "cha": -1
+  },
+  "ac": {
+   "parts": [
+    {
+     "src": "Studded Leather Armor",
+     "v": 12
+    },
+    {
+     "src": "DEX",
+     "v": 3
+    }
+   ],
+   "v": 15
+  },
+  "hpMax": 28,
+  "hpParts": [
+   {
+    "src": "level 1 (d10 max)",
+    "v": 10
+   },
+   {
+    "src": "levels 2-3",
+    "v": 12
+   },
+   {
+    "src": "CON × level",
+    "v": 6
+   }
+  ],
+  "hp": {
+   "cur": 28,
+   "temp": 0
+  },
+  "hitDice": {
+   "die": 10,
+   "total": 3,
+   "left": 3
+  },
+  "saves": {
+   "str": {
+    "v": 3,
+    "prof": true,
+    "parts": [
+     {
+      "src": "STR",
+      "v": 1
+     },
+     {
+      "src": "proficiency",
+      "v": 2
+     }
+    ]
+   },
+   "dex": {
+    "v": 5,
+    "prof": true,
+    "parts": [
+     {
+      "src": "DEX",
+      "v": 3
+     },
+     {
+      "src": "proficiency",
+      "v": 2
+     }
+    ]
+   },
+   "con": {
+    "v": 2,
+    "prof": false,
+    "parts": [
+     {
+      "src": "CON",
+      "v": 2
+     }
+    ]
+   },
+   "int": {
+    "v": 0,
+    "prof": false,
+    "parts": [
+     {
+      "src": "INT",
+      "v": 0
+     }
+    ]
+   },
+   "wis": {
+    "v": 2,
+    "prof": false,
+    "parts": [
+     {
+      "src": "WIS",
+      "v": 2
+     }
+    ]
+   },
+   "cha": {
+    "v": -1,
+    "prof": false,
+    "parts": [
+     {
+      "src": "CHA",
+      "v": -1
+     }
+    ]
+   }
+  },
+  "skills": {
+   "acrobatics": {
+    "v": 3,
+    "prof": false,
+    "expertise": false,
+    "ability": "dex",
+    "parts": [
+     {
+      "src": "DEX",
+      "v": 3
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "animal_handling": {
+    "v": 4,
+    "prof": true,
+    "expertise": false,
+    "ability": "wis",
+    "parts": [
+     {
+      "src": "WIS",
+      "v": 2
+     },
+     {
+      "src": "proficiency",
+      "v": 2
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "arcana": {
+    "v": 0,
+    "prof": false,
+    "expertise": false,
+    "ability": "int",
+    "parts": [
+     {
+      "src": "INT",
+      "v": 0
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "athletics": {
+    "v": 1,
+    "prof": false,
+    "expertise": false,
+    "ability": "str",
+    "parts": [
+     {
+      "src": "STR",
+      "v": 1
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "deception": {
+    "v": -1,
+    "prof": false,
+    "expertise": false,
+    "ability": "cha",
+    "parts": [
+     {
+      "src": "CHA",
+      "v": -1
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "history": {
+    "v": 0,
+    "prof": false,
+    "expertise": false,
+    "ability": "int",
+    "parts": [
+     {
+      "src": "INT",
+      "v": 0
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "insight": {
+    "v": 2,
+    "prof": false,
+    "expertise": false,
+    "ability": "wis",
+    "parts": [
+     {
+      "src": "WIS",
+      "v": 2
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "intimidation": {
+    "v": -1,
+    "prof": false,
+    "expertise": false,
+    "ability": "cha",
+    "parts": [
+     {
+      "src": "CHA",
+      "v": -1
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "investigation": {
+    "v": 0,
+    "prof": false,
+    "expertise": false,
+    "ability": "int",
+    "parts": [
+     {
+      "src": "INT",
+      "v": 0
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "medicine": {
+    "v": 2,
+    "prof": false,
+    "expertise": false,
+    "ability": "wis",
+    "parts": [
+     {
+      "src": "WIS",
+      "v": 2
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "nature": {
+    "v": 2,
+    "prof": true,
+    "expertise": false,
+    "ability": "int",
+    "parts": [
+     {
+      "src": "INT",
+      "v": 0
+     },
+     {
+      "src": "proficiency",
+      "v": 2
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "perception": {
+    "v": 4,
+    "prof": true,
+    "expertise": false,
+    "ability": "wis",
+    "parts": [
+     {
+      "src": "WIS",
+      "v": 2
+     },
+     {
+      "src": "proficiency",
+      "v": 2
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "performance": {
+    "v": -1,
+    "prof": false,
+    "expertise": false,
+    "ability": "cha",
+    "parts": [
+     {
+      "src": "CHA",
+      "v": -1
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "persuasion": {
+    "v": -1,
+    "prof": false,
+    "expertise": false,
+    "ability": "cha",
+    "parts": [
+     {
+      "src": "CHA",
+      "v": -1
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "religion": {
+    "v": 0,
+    "prof": false,
+    "expertise": false,
+    "ability": "int",
+    "parts": [
+     {
+      "src": "INT",
+      "v": 0
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "sleight_of_hand": {
+    "v": 5,
+    "prof": true,
+    "expertise": false,
+    "ability": "dex",
+    "parts": [
+     {
+      "src": "DEX",
+      "v": 3
+     },
+     {
+      "src": "proficiency",
+      "v": 2
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "stealth": {
+    "v": 5,
+    "prof": true,
+    "expertise": false,
+    "ability": "dex",
+    "parts": [
+     {
+      "src": "DEX",
+      "v": 3
+     },
+     {
+      "src": "proficiency",
+      "v": 2
+     }
+    ],
+    "adv": false,
+    "dis": false
+   },
+   "survival": {
+    "v": 6,
+    "prof": true,
+    "expertise": true,
+    "ability": "wis",
+    "parts": [
+     {
+      "src": "WIS",
+      "v": 2
+     },
+     {
+      "src": "expertise",
+      "v": 4
+     }
+    ],
+    "adv": false,
+    "dis": false
+   }
+  },
+  "passivePerception": 14,
+  "speed": 35,
+  "speedParts": [
+   {
+    "src": "Elf (Wood Elf)",
+    "v": 35
+   }
+  ],
+  "initiative": {
+   "v": 5,
+   "parts": [
+    {
+     "src": "DEX",
+     "v": 3
+    },
+    {
+     "src": "Alert",
+     "v": 2
+    }
+   ],
+   "adv": false
+  },
+  "resist": [],
+  "immune": [],
+  "attacks": [
+   {
+    "uid": "skynflute-2",
+    "slot": "ranged",
+    "name": "Longbow",
+    "weapon": "longbow",
+    "ability": "dex",
+    "proficient": true,
+    "toHit": 7,
+    "parts": [
+     {
+      "src": "DEX",
+      "v": 3
+     },
+     {
+      "src": "proficiency",
+      "v": 2
+     },
+     {
+      "src": "Archery",
+      "v": 2
+     }
+    ],
+    "dice": "1d8",
+    "dmgBonus": 3,
+    "dmgParts": [
+     {
+      "src": "DEX",
+      "v": 3
+     }
+    ],
+    "type": "piercing",
+    "mastery": "slow",
+    "properties": [
+     "ammunition",
+     "heavy",
+     "two_handed"
+    ],
+    "melee": false,
+    "range": [
+     150,
+     600
+    ],
+    "ammo": "arrow",
+    "light": false,
+    "heavy": true,
+    "twoHanded": true,
+    "magical": false,
+    "reach": 5
+   },
+   {
+    "uid": "skynflute-3",
+    "slot": "main",
+    "name": "Shortsword",
+    "weapon": "shortsword",
+    "ability": "dex",
+    "proficient": true,
+    "toHit": 5,
+    "parts": [
+     {
+      "src": "DEX",
+      "v": 3
+     },
+     {
+      "src": "proficiency",
+      "v": 2
+     }
+    ],
+    "dice": "1d6",
+    "dmgBonus": 3,
+    "dmgParts": [
+     {
+      "src": "DEX",
+      "v": 3
+     }
+    ],
+    "type": "piercing",
+    "mastery": "vex",
+    "properties": [
+     "finesse",
+     "light"
+    ],
+    "melee": true,
+    "range": null,
+    "ammo": null,
+    "light": true,
+    "heavy": false,
+    "twoHanded": false,
+    "magical": false,
+    "reach": 5
+   },
+   {
+    "uid": "unarmed",
+    "slot": "unarmed",
+    "name": "Unarmed Strike",
+    "weapon": "unarmed",
+    "ability": "str",
+    "proficient": true,
+    "toHit": 3,
+    "parts": [
+     {
+      "src": "STR",
+      "v": 1
+     },
+     {
+      "src": "proficiency",
+      "v": 2
+     }
+    ],
+    "dice": "0d1",
+    "dmgBonus": 2,
+    "dmgParts": [
+     {
+      "src": "1 + STR",
+      "v": 2
+     }
+    ],
+    "type": "bludgeoning",
+    "mastery": null,
+    "properties": [],
+    "melee": true,
+    "reach": 5,
+    "magical": false
+   }
+  ],
+  "spellcasting": {
+   "ability": "wis",
+   "dc": 12,
+   "attack": 4,
+   "dcParts": [
+    {
+     "src": "base",
+     "v": 8
+    },
+    {
+     "src": "WIS",
+     "v": 2
+    },
+    {
+     "src": "proficiency",
+     "v": 2
+    }
+   ],
+   "slots": [
+    3
+   ],
+   "pact": null,
+   "slotsLeft": [
+    3
+   ],
+   "pactLeft": 0,
+   "cantripsMax": 0,
+   "preparedMax": 4,
+   "always": [
+    "hunters_mark",
+    "longstrider"
+   ],
+   "maxSpellLevel": 1,
+   "canCast": true,
+   "magicInitiate": null,
+   "note": null
+  },
+  "resources": {
+   "favored_enemy": {
+    "max": 2,
+    "reset": "long",
+    "left": 2
+   }
+  },
+  "features": [
+   {
+    "level": 1,
+    "name": "Spellcasting",
+    "id": "spellcasting",
+    "sub": false,
+    "support": "engine"
+   },
+   {
+    "level": 1,
+    "name": "Favored Enemy",
+    "id": "favored_enemy",
+    "sub": false,
+    "support": "engine"
+   },
+   {
+    "level": 1,
+    "name": "Weapon Mastery",
+    "id": "weapon_mastery",
+    "sub": false,
+    "support": "engine"
+   },
+   {
+    "level": 2,
+    "name": "Deft Explorer",
+    "id": "deft_explorer",
+    "sub": false,
+    "support": "engine"
+   },
+   {
+    "level": 2,
+    "name": "Fighting Style",
+    "id": "fighting_style",
+    "sub": false,
+    "support": "engine"
+   },
+   {
+    "level": 3,
+    "name": "Ranger Subclass",
+    "id": "ranger_subclass",
+    "sub": false,
+    "support": "engine"
+   },
+   {
+    "level": 3,
+    "name": "Hunter's Lore",
+    "id": "hunters_lore",
+    "sub": true,
+    "support": "gm"
+   },
+   {
+    "level": 3,
+    "name": "Hunter's Prey",
+    "id": "hunters_prey",
+    "sub": true,
+    "support": "engine"
+   }
+  ],
+  "feats": [
+   "alert",
+   "archery"
+  ],
+  "armor": {
+   "name": "Studded Leather Armor",
+   "proficient": true,
+   "stealthDis": false
+  },
+  "armorProf": true,
+  "shieldProf": true,
+  "carry": {
+   "carried": 95.5,
+   "cap": 180
+  },
+  "xp": {
+   "cur": 900,
+   "next": 2700,
+   "level": 3,
+   "canLevel": false
+  },
+  "conditions": [],
+  "exhaustion": 0,
+  "concentration": null,
+  "death": {
+   "s": 0,
+   "f": 0,
+   "stable": false,
+   "dead": false
+  },
+  "inspiration": false,
+  "coin": 1000,
+  "attuned": 0,
+  "extraAttacks": 1,
+  "sneakAttack": null,
+  "rageDamage": 0,
+  "luck": false,
+  "savage": false,
+  "gwf": false,
+  "twf": false,
+  "critRange": 20
+ }
+}

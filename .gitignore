@@ -1,0 +1,15 @@
+node_modules/
+*.log
+app/shots/*
+!app/shots/best/
+!app/shots/portraits/
+!app/shots/report.json
+__pycache__/
+!app/shots/table-best/
+tools-local/
+app/gm/work/
+firebase/emulator/test.rules.json
+firebase/emulator/*-debug.log
+!app/shots/phase4-best/
+!app/shots/phase5-best/
+!app/shots/p5-notes/

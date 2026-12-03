@@ -1,0 +1,148 @@
+{
+  "name": "The Director of Subversion",
+  "kind": "battle",
+  "status": "awaiting_orders",
+  "round": 5,
+  "map": {
+    "w": 8,
+    "h": 10,
+    "terrain": {
+      "0,0": "wall",
+      "1,0": "wall",
+      "2,0": "wall",
+      "3,0": "wall",
+      "4,0": "wall",
+      "5,0": "wall",
+      "6,0": "wall",
+      "7,0": "wall",
+      "1,5": "difficult",
+      "6,5": "difficult"
+    }
+  },
+  "combatants": [
+    {
+      "uid": "hero-p1",
+      "name": "Biggus Dickus",
+      "side": "party",
+      "pos": [
+        4,
+        5
+      ],
+      "kind": "pc",
+      "cid": "hero-p1",
+      "boss": false,
+      "hp": 1,
+      "max": 28
+    },
+    {
+      "uid": "hero-p2",
+      "name": "Gorlock the Queerslayer",
+      "side": "party",
+      "pos": [
+        4,
+        6
+      ],
+      "kind": "pc",
+      "cid": "hero-p2",
+      "boss": false,
+      "hp": 0,
+      "max": 28
+    },
+    {
+      "uid": "hero-p3",
+      "name": "Boobington",
+      "side": "party",
+      "pos": [
+        4,
+        2
+      ],
+      "kind": "pc",
+      "cid": "hero-p3",
+      "boss": false,
+      "hp": 26,
+      "max": 26
+    },
+    {
+      "uid": "hero-p4",
+      "name": "Y\u00e4est of Nutrient",
+      "side": "party",
+      "pos": [
+        6,
+        4
+      ],
+      "kind": "pc",
+      "cid": "hero-p4",
+      "boss": false,
+      "hp": 21,
+      "max": 21
+    },
+    {
+      "uid": "dylan",
+      "name": "Dylan Stewart, Director of Subversion",
+      "side": "foe",
+      "pos": [
+        5,
+        6
+      ],
+      "kind": "npc",
+      "cid": null,
+      "boss": true,
+      "hp": 52,
+      "max": 52
+    },
+    {
+      "uid": "guard1",
+      "name": "Office Guard 1",
+      "side": "foe",
+      "pos": [
+        3,
+        5
+      ],
+      "kind": "npc",
+      "cid": null,
+      "boss": false,
+      "hp": 0,
+      "max": 11
+    },
+    {
+      "uid": "guard2",
+      "name": "Office Guard 2",
+      "side": "foe",
+      "pos": [
+        5,
+        5
+      ],
+      "kind": "npc",
+      "cid": null,
+      "boss": false,
+      "hp": 0,
+      "max": 11
+    },
+    {
+      "uid": "guard3",
+      "name": "Office Guard 3",
+      "side": "foe",
+      "pos": [
+        3,
+        6
+      ],
+      "kind": "npc",
+      "cid": null,
+      "boss": false,
+      "hp": 11,
+      "max": 11
+    }
+  ],
+  "order": [
+    "hero-p3",
+    "hero-p2",
+    "hero-p4",
+    "guard3",
+    "guard2",
+    "dylan",
+    "hero-p1",
+    "guard1"
+  ],
+  "turn": 0,
+  "unfinished": true
+}

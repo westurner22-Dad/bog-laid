@@ -1,0 +1,22 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BoG V portrait lab</title><link rel="stylesheet" href="../app.css">
+<style>body{background:#1b120c;color:#f3e6c8;padding:10px;font-family:"Alegreya Sans",sans-serif}
+.grid{display:grid;grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));gap:8px}.cell{background:#2b1c12;border:1px solid #6b4a2a;border-radius:10px;padding:6px;text-align:center}
+.pt{width:100%;aspect-ratio:1;border-radius:8px;border:2px solid #c9a227;background-color:#3a2a1a}.nm{font:700 11px Cinzel,serif;margin-top:4px;color:#f0d58a}.mt{font-size:10px;color:#cdb27a}
+.sizes{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;margin-top:4px}.sizes span{border-radius:50%;border:1.5px solid #c9a227;flex:none}
+h1{font:700 16px Cinzel,serif;color:#f0d58a;margin:4px 0 8px}</style></head><body><h1 id="h">Portrait lab</h1><div class="grid" id="g"></div>
+<script type="module">
+import * as F from '../../engine/src/forge.js'; import { simParty } from '../../engine/test/fixtures.js';
+import * as A from '../portrait-art.js'; import { repSet } from './portrait-set.js';
+const q = new URLSearchParams(location.search); document.body.style.setProperty('--cols', q.get('cols') || 3);
+await A.loadManifest('../assets/');
+let set = repSet(F, simParty); if (q.get('only')) set = set.filter(h => q.get('only').split(',').includes(h.pid));
+// ?gear=plate,greatsword+1 lets the lab show an upgrade on every hero
+const up = q.get('upgrade'); if (up) for (const h of set) { h.ch = structuredClone(h.ch); const inv = h.ch.inventory; const a = inv.find(i => i.slot === 'armor'); if (a) { a.id = 'plate_armor'; a.magic = true; } else inv.push({ id: 'plate_armor', slot: 'armor', magic: true }); const m = inv.find(i => i.slot === 'main'); if (m) m.magic = true; }
+const mode = q.get('mode');
+document.getElementById('g').innerHTML = set.map(h => { const P = A.layers(h.d, h.ch); const st = mode === 'svg' ? A.cssLayers([], ['data:image/svg+xml;charset=utf-8,' + encodeURIComponent(P.svg)]) : mode === 'bare' && P.paint ? A.cssLayers([], [P.paint]) : P.style;
+  return `<div class="cell"><div class="pt" style='${st}'></div><div class="nm">${h.d.name}</div><div class="mt">${h.d.species} ${h.d.cls}${P.painted ? '' : ' \u00b7 <b style="color:#e88">SVG fallback</b>'}</div>
+  <div class="sizes">${[40, 30, 22].map(s => `<span style='width:${s}px;height:${s}px;${st}'></span>`).join('')}</div></div>`; }).join('');
+document.getElementById('h').textContent = `Portrait lab \u00b7 ${set.length} heroes \u00b7 ${set.filter(h => A.layers(h.d, h.ch).painted).length} painted` + (up ? ' \u00b7 upgraded: +1 plate & weapon' : '');
+document.body.dataset.ready = '1';
+</script></body></html>
