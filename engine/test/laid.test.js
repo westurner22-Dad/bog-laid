@@ -40,3 +40,12 @@ test('Gloves of Thievery add +5 to Sleight of Hand when worn', async () => {
   assert.equal(after.v, before + 5);
   assert.ok(after.parts.some(p => p.v === 5 && /Fuzzy Cuffs/.test(p.src)));
 });
+test('Night 2 reskins: boa is Cloak of Protection, ring and choker have their slots', () => {
+  const boa = itemDef({ id: 'cloak_of_protection', reskin: 'feather_boa_of_protection' });
+  assert.equal(boa.name, 'The Feather Boa of Protection');
+  assert.equal(boa.bonus.ac, 1); assert.equal(boa.bonus.saves, 1); assert.equal(boa.attune, true); assert.equal(boa.slot, 'cloak');
+  const ring = itemDef({ id: 'laid_ring_of_ample_lubrication', reskin: 'ring_of_ample_lubrication' });
+  assert.equal(ring.name, 'The Ring of Ample Lubrication'); assert.equal(ring.slot, 'ring'); assert.equal(ring.attune, false);
+  const choker = itemDef({ id: 'laid_choker_of_sweet_nothings', reskin: 'choker_of_sweet_nothings' });
+  assert.equal(choker.name, 'The Choker of Sweet Nothings'); assert.deepEqual(choker.advSkill, ['performance']); assert.equal(choker.slot, 'neck');
+});

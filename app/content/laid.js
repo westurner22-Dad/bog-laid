@@ -53,6 +53,36 @@ export const NIGHTS = [
         failure: { text: 'Coco would rather rehearse an old argument than discuss a crisis, and by the time she has finished you know a great deal about a disputed lifetime pass and very little about the boards on her door.', effects: [] } },
     ],
     freeDc: 14, absentText: 'Stays at the Whistle\u2019s bar, lets the others do the asking, and tries not to catch Marge\u2019s eye. No roll.',
+    after: { effects: [],
+      startBattle: {
+        name: 'Notice Served', kind: 'brawl',
+        map: { w: 10, h: 8, terrain: {
+          '0,2': 'wall', '1,2': 'wall', '2,2': 'wall',
+          '0,6': 'wall', '1,6': 'wall', '2,6': 'wall',
+          '0,3': 'wall', '0,4': 'wall', '0,5': 'wall',
+          '2,3': 'wall', '2,6': 'wall',
+          '4,6': 'difficult', '7,2': 'difficult'
+        } },
+        partyPos: [[1, 4], [1, 5]],
+        foes: [
+          { monster: 'tough', name: 'Sergeant Brask', pos: [6, 4], uid: 'brask', tier: 'Easy', acAdj: 0, defeatText: 'Sergeant Brask has had enough of this door and is already backing into the dark, one hand on a pay chit.' },
+          { monster: 'bandit', name: 'Warden Thug', pos: [5, 3], uid: 'thug1', tier: 'Easy', acAdj: -1, defeatText: 'The first grey sash sits down hard in the street and lets go of his hammer and his notice.' },
+          { monster: 'bandit', name: 'Warden Thug', pos: [5, 5], uid: 'thug2', tier: 'Easy', acAdj: -1, defeatText: 'The second grey sash drops his notice in a puddle and looks as if he would rather be paid somewhere else.' }
+        ]
+      }
+    },
+    next: 'Next: the grey sashes have come to serve the pending notice, and the Wet Whistle\u2019s door is the argument.' },
+
+
+  { n: 3, id: 'laid1n3', adventure: 'laid1', title: 'Notice Served', place: 'The Wet Whistle \u00b7 Lantern Row', bg: 'city', time: 'Night', battle: true,
+    prose: [
+      'Previously: Biggus talked Cork into keeping the Wet Whistle open and the lamps lit, Y\u00e4est learned the grey sashes are paid by a clerk with chits stamped by a still-open house farther up the Row, and then three men in grey sashes arrived to board the door tonight.',
+      'They are in the street with a hammer and a fresh notice already thick with wax. Sergeant Brask stands in the middle of the way; his two thugs have taken the flanks. Biggus and Y\u00e4est are just inside the doorway, which is still, for the moment, a door.',
+      'This is a street fight, not a war, on ten-foot squares. The sashes are here to nail that notice up, and if two notices go on the door the Wet Whistle is shut. Set where you move, what you do, and a standing order for when things go wrong. One round plays tonight, then the table stops for new orders.',
+    ],
+    quote: { who: 'Sergeant Brask, holding the notice like a warrant', text: '\u201cBy order of the magistrate, this establishment is closed. Stand aside and hold the door.\u201d' },
+    playerNote: 'The grey sashes will try to nail closure notices to the Wet Whistle\u2019s door. If two notices land, the house is shut (a complication, not the end of the road). Sergeant Brask is the larger man with the mace.',
+    moves: [], freeDc: 14, absentText: 'Fights on their preset stance.',
     after: { effects: [] },
-    next: 'Next: whatever the Row is still willing to say, and whether the Wet Whistle stays open long enough to say it.' },
+    next: 'The fight for the door goes on. Orders for the next rounds stay open until everyone locks.' },
 ];

@@ -48,7 +48,8 @@ export const SHOPS = {
   // BoG: L.A.I.D. Act 1 shop (Night 2): the Wet Whistle's back-bar stall on Lantern Row.
   wet_whistle: { id: 'wet_whistle', name: 'The Wet Whistle Back Bar', place: 'Lantern Row \u00b7 Gildmoor', blurb: 'A short counter behind the last curtain. She sells what a house sells after midnight, and she writes the prices on the bottle.', buys: true,
     stock: ['rations', 'waterskin', 'torch', 'rope', 'tinderbox', 'healers_kit', 'potion_of_healing', 'potion_of_climbing', 'philter_of_love', 'oil_of_slipperiness', 'antitoxin', 'dagger', 'club', 'sling', 'sling_bullets x20'],
-    limits: { potion_of_healing: 4, potion_of_climbing: 2, philter_of_love: 1, oil_of_slipperiness: 2, antitoxin: 1 } },
+    limits: { potion_of_healing: 4, potion_of_climbing: 2, philter_of_love: 1, oil_of_slipperiness: 2, antitoxin: 1 },
+    discountFlag: 'marge_discount' },
 };
 
 export const DISCOUNT = 0.9; // the Agent at Court reward: 10% off at the capital's guild stalls (decision D4-2)

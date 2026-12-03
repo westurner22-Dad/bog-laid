@@ -100,6 +100,10 @@ for (const [id, name, gp] of [['gem_10', 'Gemstone (10 GP)', 10], ['gem_50', 'Ge
   base[id] = { id, name, kind: 'valuable', weight: 0, cost: gp * 100, fullValue: true };
 // Flavor valuable for the Guildhall Bazaar after the Gulpwell fight (Wes, Nov 27 2026): Mags and Gulpwell's grey-lands ale. Same shape as art objects; sells at full value. No new use-effect.
 base.cask_of_tankard_export_ale = { id: 'cask_of_tankard_export_ale', name: 'Cask of Tankard Export Ale', kind: 'valuable', weight: 0, cost: 2500, fullValue: true };
+// BoG: L.A.I.D. custom bases for awarded gifts (mechanics only; player-facing names are RESKINS).
+base.laid_ring_of_ample_lubrication = { id: 'laid_ring_of_ample_lubrication', name: 'Jade Ring', kind: 'wondrous', slot: 'ring', attune: false, rarity: 'common', weight: 0, cost: 5000, gm: true };
+base.laid_choker_of_sweet_nothings = { id: 'laid_choker_of_sweet_nothings', name: 'Velvet Choker', kind: 'wondrous', slot: 'neck', attune: false, rarity: 'common', weight: 0, cost: 5000, advSkill: ['performance'] };
+
 // ---- every other SRD 5.2.1 magic item with a single rarity: named, valued and slotted; effect is "GM rules it"
 const CONSUMABLE = /^(potion|oil|philter|elixir|dust|bead|ammunition|feather token|universal solvent|sovereign glue)/i;
 const SLOT_OF = t => /\bring\b/i.test(t) ? 'ring' : /cloak|cape|mantle|robe/i.test(t) ? 'cloak' : /boots|slippers|horseshoes/i.test(t) ? 'feet' : /gloves|gauntlets|bracers/i.test(t) ? 'hands' : /helm|hat|headband|circlet|goggles|eyes of|lenses/i.test(t) ? 'head' : /amulet|necklace|periapt|medallion|brooch|scarab|talisman/i.test(t) ? 'neck' : /belt/i.test(t) ? 'belt' : null;
@@ -126,7 +130,12 @@ export const RESKINS = {
   // BoG: L.A.I.D. Night 1 gifts (only items handed over so far; later gifts stay out of this file until awarded)
   fuzzy_cuffs_of_slippery_fingers: { name: 'The Fuzzy Cuffs of Slippery Fingers', base: 'gloves_of_thievery', note: 'Reskinned Gloves of Thievery (SRD, Uncommon). Pink fur handcuff bracelets that never quite lock.' },
   thigh_high_boots_of_silent_seduction: { name: 'Thigh-High Boots of Silent Seduction', base: 'boots_of_elvenkind', note: 'Reskinned Boots of Elvenkind (SRD, Uncommon). Scarlet patent leather that somehow never squeaks.' },
+  // Night 2 gifts
+  feather_boa_of_protection: { name: 'The Feather Boa of Protection', base: 'cloak_of_protection', note: 'Reskinned Cloak of Protection (SRD, Uncommon, requires attunement). A six-foot marabou boa that flicks blows aside.' },
+  ring_of_ample_lubrication: { name: 'The Ring of Ample Lubrication', base: 'laid_ring_of_ample_lubrication', note: 'A warm jade ring that is always faintly slick. Once per long rest, cast Grease (DC 12); the GM rules it.' },
+  choker_of_sweet_nothings: { name: 'The Choker of Sweet Nothings', base: 'laid_choker_of_sweet_nothings', note: 'A velvet choker with a tiny silver bell. Advantage on Performance. When the wearer whispers, only a chosen creature can hear it (as Message).' },
 };
+
 
 export function itemDef(inst) {
   if (!inst) return null;
