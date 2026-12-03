@@ -97,4 +97,16 @@ export const NIGHTS = [
     moves: [], freeDc: 14, absentText: 'Fights on their preset stance.',
     after: { effects: [] },
     next: 'The fight for the door goes on. Orders for the next rounds stay open until everyone locks.' },
+
+  { n: 5, id: 'laid1n5', adventure: 'laid1', title: 'Notice Served', place: 'The Wet Whistle \u00b7 Lantern Row', bg: 'city', time: 'Night', battle: true,
+    prose: [
+      'Previously: Biggus landed Searing Smite on Sergeant Brask; Y\u00e4est\u2019s True Strike dropped the last thug before a second notice could go up; Brask burned, failed to throw the fire off, and missed Biggus with the mace.',
+      'Round 3. Both grey sashes are down in the street. One closure notice is already on the Wet Whistle\u2019s door. Sergeant Brask is still standing, still burning, still close enough to swing at Biggus. Biggus is at the south jamb. Y\u00e4est has come up into the doorway, and Shield of Faith is still on him.',
+      'This is still a street fight on ten-foot squares. Set where you move, what you do, and a standing order for when things go wrong. One round plays tonight, then the table stops for new orders.',
+    ],
+    quote: { who: 'Sergeant Brask, the fire still on his sash', text: '\u201cIt is one door and one man. Hold the line.\u201d' },
+    playerNote: 'Only Sergeant Brask remains. One closure notice is already on the door. Shield of Faith is still up on Y\u00e4est, with Biggus concentrating. Searing Smite is still burning on Brask.',
+    moves: [], freeDc: 14, absentText: 'Fights on their preset stance.',
+    after: { effects: [] },
+    next: 'The fight for the door goes on. Orders for the next rounds stay open until everyone locks.' },
 ];
