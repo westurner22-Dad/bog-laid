@@ -49,3 +49,49 @@ test('Night 2 reskins: boa is Cloak of Protection, ring and choker have their sl
   const choker = itemDef({ id: 'laid_choker_of_sweet_nothings', reskin: 'choker_of_sweet_nothings' });
   assert.equal(choker.name, 'The Choker of Sweet Nothings'); assert.deepEqual(choker.advSkill, ['performance']); assert.equal(choker.slot, 'neck');
 });
+import { startEncounter, resolveBattle } from '../src/combat.js';
+import { actions as A } from '../src/index.js';
+import { complete } from './fixtures.js';
+import * as F from '../src/forge.js';
+test('Notice Served: two thugs who can reach the door nail it shut', () => {
+  const g = at(3, true);
+  const spec = complete('fighter', 'human', 'soldier', { name: 'W' });
+  A.addCharacter(g, { ...F.toSpec(spec), id: 'hero-p1' });
+  startEncounter(g, {
+    name: 'Notice Served',
+    map: { w: 10, h: 8, terrain: { '0,2':'wall','1,2':'wall','2,2':'wall','0,6':'wall','1,6':'wall','2,6':'wall','0,3':'wall','0,4':'wall','0,5':'wall','2,3':'wall' } },
+    party: [{ cid: 'hero-p1', pos: [1, 4] }],
+    foes: [
+      { monster: 'tough', name: 'Sergeant Brask', pos: [6, 4], uid: 'brask', tier: 'Easy', acAdj: 0 },
+      { monster: 'bandit', name: 'Warden Thug', pos: [5, 3], uid: 'thug1', tier: 'Easy', acAdj: -1 },
+      { monster: 'bandit', name: 'Warden Thug', pos: [5, 5], uid: 'thug2', tier: 'Easy', acAdj: -1 },
+    ],
+  });
+  g.state.encounter.order = ['thug2', 'thug1', 'brask', 'hero-p1'];
+  g.state.encounter.turn = 0;
+  resolveBattle(g, { 'hero-p1': { thisRound: { action: { do: 'dodge' }, move: 'hold' } } });
+  const e = g.state.encounter;
+  assert.equal(e.gimmick.kind, 'nail_notices');
+  assert.equal(e.gimmick.landed, 2);
+  assert.equal(g.state.story.flags.whistle_shut, true);
+  assert.equal(e.combatants.thug1.tactics.nail, true);
+  assert.equal(e.combatants.brask.tactics.fleeAt, 0.5);
+});
+test('Brask flees at half HP when fleeAt is 0.5', () => {
+  const g = at(3, true);
+  const spec = complete('fighter', 'human', 'soldier', { name: 'W' });
+  A.addCharacter(g, { ...F.toSpec(spec), id: 'hero-p1' });
+  startEncounter(g, {
+    name: 'skirmish',
+    map: { w: 8, h: 8, terrain: {} },
+    party: [{ cid: 'hero-p1', pos: [1, 4] }],
+    foes: [{ monster: 'tough', name: 'Sergeant Brask', pos: [2, 4], uid: 'brask', tier: 'Easy', tactics: { fleeAt: 0.5, fleeFlag: 'brask_fled' } }],
+  });
+  const b = g.state.encounter.combatants.brask;
+  g.event('t', {}, () => g.set(['encounter', 'combatants', 'brask', 'hp'], { cur: Math.floor(b.maxHp / 2), temp: 0 }));
+  g.state.encounter.order = ['brask', 'hero-p1'];
+  g.state.encounter.turn = 0;
+  resolveBattle(g, { 'hero-p1': { thisRound: { action: { do: 'dodge' }, move: 'hold' } } });
+  assert.equal(g.state.encounter.combatants.brask.fled, true);
+  assert.equal(g.state.story.flags.brask_fled, true);
+});

@@ -85,4 +85,16 @@ export const NIGHTS = [
     moves: [], freeDc: 14, absentText: 'Fights on their preset stance.',
     after: { effects: [] },
     next: 'The fight for the door goes on. Orders for the next rounds stay open until everyone locks.' },
+
+  { n: 4, id: 'laid1n4', adventure: 'laid1', title: 'Notice Served', place: 'The Wet Whistle \u00b7 Lantern Row', bg: 'city', time: 'Night', battle: true,
+    prose: [
+      'Previously: Biggus set Shield of Faith on Y\u00e4est and shot the north sash, then cut the south sash down as that man ran for the door; Y\u00e4est\u2019s Vicious Mockery washed off Brask and the remaining sash, who still put the first closure notice on the Wet Whistle, and Brask\u2019s mace did not land.',
+      'Round 2. Biggus is just outside the doorway at the south jamb. Y\u00e4est is still just inside, and the blessing is still on him. The south sash is down in the street. The north sash is at the door, hurt, with one of the two notices already in the wood. Sergeant Brask has closed to striking distance, mace in hand.',
+      'This is still a street fight on ten-foot squares. If a second notice goes on the door, the Wet Whistle is shut. Set where you move, what you do, and a standing order for when things go wrong. One round plays tonight, then the table stops for new orders.',
+    ],
+    quote: { who: 'Cork Merriweather, from inside the Whistle', text: '\u201cThat is one notice too many already. Do not let them hang the second.\u201d' },
+    playerNote: 'One closure notice is already on the Wet Whistle\u2019s door. If a second notice lands, the house is shut (a complication, not the end of the road). Shield of Faith is still up on Y\u00e4est, with Biggus concentrating. Sergeant Brask is the larger man with the mace; the south sash is down.',
+    moves: [], freeDc: 14, absentText: 'Fights on their preset stance.',
+    after: { effects: [] },
+    next: 'The fight for the door goes on. Orders for the next rounds stay open until everyone locks.' },
 ];

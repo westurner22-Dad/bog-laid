@@ -546,10 +546,22 @@ export function pauseAtCutoff(g, why = '9:00 PM PT cutoff') {
 // as one of them and stops at the next round boundary. orders: {cid: {thisRound, standing, smite, reactions, stance, absent}}
 // Locked (Wes, Nov 10): these triggers are NOTICES — logged and shown in the recap, the batch keeps going.
 export const NOTICE_ONLY = ['boss_phase', 'concentration_broken'];
+function ensureNoticeGimmick(g) {
+  const e = enc(g); if (!e || e.name !== 'Notice Served' || e.gimmick) return;
+  g.event('battle_gimmick', { name: e.name }, () => {
+    g.set(['encounter', 'gimmick'], { kind: 'nail_notices', door: [[2, 4], [2, 5]], shutAt: 2, landed: 0, flag: 'whistle_shut' });
+    for (const uid of ['thug1', 'thug2']) {
+      const c = C(g, uid); if (c) g.set(['encounter', 'combatants', uid, 'tactics'], { ...(c.tactics || {}), nail: true });
+    }
+    const b = C(g, 'brask');
+    if (b) g.set(['encounter', 'combatants', 'brask', 'tactics'], { ...(b.tactics || {}), fleeAt: 0.5, fleeFlag: 'brask_fled' });
+  });
+}
 export function resolveBattle(g, orders = {}, { maxRounds = 1, cutoffAfterTurns = Infinity, notices = NOTICE_ONLY } = {}) {
   let e = enc(g); if (!e) throw new Error('no battle');
   if (e.status === 'paused' || e.status === 'awaiting_orders') g.event('battle_resume', {}, () => { g.set(['encounter', 'status'], 'active'); g.set(['encounter', 'pause'], null); });
   e = enc(g); if (e.status !== 'active') return { stop: e.stop };
+  ensureNoticeGimmick(g); e = enc(g);
   g.event('orders_locked', { orders }, () => g.set(['encounter', 'batch'], { startRound: e.round, startTurn: e.turn, used: {}, orders }));
   let turns = 0, deferredStops = [];
   for (;;) {
@@ -902,8 +914,52 @@ function usePotionInCombat(g, T, c, act, target) {
 }
 
 // ---------- NPC AI: nearest conscious hero, Multiattack with weapon attacks, morale flee
+function nailGoal(g, c) {
+  const door = (enc(g).gimmick?.door || []).map(([x, y]) => ({ pos: [x, y], size: 1 }));
+  if (!door.length) return null;
+  if (door.some(d => D(g, c, d) <= 5)) return { already: true };
+  const cands = [];
+  for (const d of door) {
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+      const x = d.pos[0] + dx, y = d.pos[1] + dy;
+      if (!inMap(g, x, y, c.size) || terrain(g, x, y) === 'wall') continue;
+      if (occupied(g, c, x, y) && !(c.pos[0] === x && c.pos[1] === y)) continue;
+      cands.push({ pos: [x, y], onDoor: !dx && !dy, d: D(g, c, { pos: [x, y], size: 1 }) });
+    }
+  }
+  if (!cands.length) return null;
+  cands.sort((a, b) => a.d - b.d || (b.onDoor - a.onDoor));
+  return { already: false, pos: cands[0].pos };
+}
 function npcTurn(g, T, c) {
-  if (c.tactics?.flee && hpOf(g, c) <= c.maxHp / 4 && !c.boss) { g.set(['encounter', 'combatants', c.uid, 'fled'], true); say(g, `${c.name} flees!`); return; }
+  const frac = c.tactics?.fleeAt ?? (c.tactics?.flee && !c.boss ? 0.25 : null);
+  if (frac != null && hpOf(g, c) <= c.maxHp * frac) {
+    g.set(['encounter', 'combatants', c.uid, 'fled'], true);
+    say(g, `${c.name} flees!`);
+    if (c.tactics?.fleeFlag) g.set(['story', 'flags', c.tactics.fleeFlag], true);
+    return;
+  }
+  const gim = enc(g).gimmick;
+  if (c.tactics?.nail && gim?.kind === 'nail_notices' && (gim.landed || 0) < (gim.shutAt || 2)) {
+    const goal = nailGoal(g, c);
+    if (goal) {
+      if (!goal.already) moveToward(g, T, c, { pos: goal.pos, size: 1 }, 0, speedOf(g, c));
+      c = C(g, c.uid); if (!up(g, c)) return;
+      const door = (enc(g).gimmick.door || []).map(([x, y]) => ({ pos: [x, y], size: 1 }));
+      if (door.some(d => D(g, c, d) <= 5)) {
+        const landed = (enc(g).gimmick.landed || 0) + 1, shutAt = enc(g).gimmick.shutAt || 2;
+        g.set(['encounter', 'gimmick', 'landed'], landed);
+        say(g, `${c.name} nails a closure notice to the Wet Whistle's door (${landed} of ${shutAt}).`);
+        if (landed >= shutAt && enc(g).gimmick.flag) {
+          g.set(['story', 'flags', enc(g).gimmick.flag], true);
+          say(g, 'A second notice holds. The Wet Whistle is shut.');
+        }
+        return;
+      }
+      say(g, `${c.name} makes for the door, hammer and notice in hand.`);
+      return;
+    }
+  }
   const pcs = foesOf(g, c).filter(p => !isDead(g, p)); let pool = pcs.filter(p => hpOf(g, p) > 0); if (c.tactics?.finisher) pool = pcs; if (!pool.length) return;
   const melee = c.attacks.find(a => a.melee) || null; const ranged = c.attacks.find(a => a.ranged && !a.melee) || c.attacks.find(a => a.ranged);
   let t = [...pool].sort((a, b) => D(g, c, a) - D(g, c, b) || hpOf(g, a) - hpOf(g, b))[0];
