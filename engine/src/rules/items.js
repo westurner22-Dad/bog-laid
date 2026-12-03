@@ -134,6 +134,8 @@ export const RESKINS = {
   feather_boa_of_protection: { name: 'The Feather Boa of Protection', base: 'cloak_of_protection', note: 'Reskinned Cloak of Protection (SRD, Uncommon, requires attunement). A six-foot marabou boa that flicks blows aside.' },
   ring_of_ample_lubrication: { name: 'The Ring of Ample Lubrication', base: 'laid_ring_of_ample_lubrication', note: 'A warm jade ring that is always faintly slick. Once per long rest, cast Grease (DC 12); the GM rules it.' },
   choker_of_sweet_nothings: { name: 'The Choker of Sweet Nothings', base: 'laid_choker_of_sweet_nothings', note: 'A velvet choker with a tiny silver bell. Advantage on Performance. When the wearer whispers, only a chosen creature can hear it (as Message).' },
+  // Night 5 gift (awarded after Notice Served)
+  silk_blindfold_of_night_sight: { name: 'The Silk Blindfold of Night Sight', base: 'goggles_of_night', note: 'Reskinned Goggles of Night (SRD, Uncommon, no attunement). A black silk blindfold you can see through better than without. Darkvision 60 ft.' },
 };
 
 

@@ -95,3 +95,11 @@ test('Brask flees at half HP when fleeAt is 0.5', () => {
   assert.equal(g.state.encounter.combatants.brask.fled, true);
   assert.equal(g.state.story.flags.brask_fled, true);
 });
+
+test('Night 5 reskin: silk blindfold is Goggles of Night, head slot, no attunement', () => {
+  const b = itemDef({ id: 'goggles_of_night', reskin: 'silk_blindfold_of_night_sight' });
+  assert.equal(b.name, 'The Silk Blindfold of Night Sight');
+  assert.equal(b.slot, 'head');
+  assert.equal(b.attune, false);
+  assert.equal(b.base || b.id, 'goggles_of_night');
+});
