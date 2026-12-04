@@ -103,3 +103,13 @@ test('Night 5 reskin: silk blindfold is Goggles of Night, head slot, no attuneme
   assert.equal(b.attune, false);
   assert.equal(b.base || b.id, 'goggles_of_night');
 });
+
+test('Night 6 reskins: paddle is a Light club, buckled jerkin is studded leather', () => {
+  const p = itemDef({ id: 'club', reskin: 'paddle_of_gentle_correction' });
+  assert.equal(p.name, 'The Paddle of Gentle Correction');
+  assert.equal(p.kind, 'weapon'); assert.ok(p.melee); assert.ok(p.properties.includes('light'));
+  assert.equal(p.dice, '1d4');
+  const a = itemDef({ id: 'studded_leather_armor', reskin: 'studded_leather_of_many_buckles' });
+  assert.equal(a.name, 'Studded Leather of Many Buckles');
+  assert.equal(a.kind, 'armor'); assert.equal(a.base, 12); assert.equal(a.armorType, 'light'); assert.equal(a.slot, 'armor');
+});

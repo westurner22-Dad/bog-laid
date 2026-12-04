@@ -136,6 +136,9 @@ export const RESKINS = {
   choker_of_sweet_nothings: { name: 'The Choker of Sweet Nothings', base: 'laid_choker_of_sweet_nothings', note: 'A velvet choker with a tiny silver bell. Advantage on Performance. When the wearer whispers, only a chosen creature can hear it (as Message).' },
   // Night 5 gift (awarded after Notice Served)
   silk_blindfold_of_night_sight: { name: 'The Silk Blindfold of Night Sight', base: 'goggles_of_night', note: 'Reskinned Goggles of Night (SRD, Uncommon, no attunement). A black silk blindfold you can see through better than without. Darkvision 60 ft.' },
+  // Night 6 gifts (Pearl & Paddle)
+  paddle_of_gentle_correction: { name: 'The Paddle of Gentle Correction', base: 'club', note: 'Reskinned Club (Light, simple) with common Moon-Touched flavor. A leather spanking paddle with NAUGHTY tooled backward so it reads correctly on the target. Sheds dim light 15 ft on command (GM rules it). A hit makes a thunderous SMACK, so the target cannot hide until its next turn (GM rules it). Usable as an off-hand weapon for two-weapon fighting.' },
+  studded_leather_of_many_buckles: { name: 'Studded Leather of Many Buckles', base: 'studded_leather_armor', note: 'Reskinned Studded Leather (light armor, AC 12 + Dex) with common Cast-Off flavor. A harness-cut jerkin with 40 buckles; it can be doffed as an action (GM rules it).' },
 };
 
 
