@@ -113,3 +113,14 @@ test('Night 6 reskins: paddle is a Light club, buckled jerkin is studded leather
   assert.equal(a.name, 'Studded Leather of Many Buckles');
   assert.equal(a.kind, 'armor'); assert.equal(a.base, 12); assert.equal(a.armorType, 'light'); assert.equal(a.slot, 'armor');
 });
+test('Night 7 reskins: buzzing dagger is +1, duck ring swims, harness helps Athletics', () => {
+  const d = itemDef({ id: 'dagger', reskin: 'good_vibrations' });
+  assert.equal(d.name, 'Good Vibrations');
+  assert.equal(d.kind, 'weapon'); assert.ok(d.melee); assert.equal(d.plus, 1); assert.equal(d.dice, '1d4');
+  const r = itemDef({ id: 'ring_of_swimming', reskin: 'ring_of_slippery_swimming' });
+  assert.equal(r.name, 'The Ring of Slippery Swimming');
+  assert.equal(r.slot, 'ring'); assert.equal(r.attune, false);
+  const h = itemDef({ id: 'laid_harness_of_unshakable_footing', reskin: 'harness_of_unshakable_footing' });
+  assert.equal(h.name, 'The Harness of Unshakable Footing');
+  assert.equal(h.slot, 'belt'); assert.deepEqual(h.advSkill, ['athletics']); assert.equal(h.attune, false);
+});

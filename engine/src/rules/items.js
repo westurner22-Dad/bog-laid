@@ -103,6 +103,7 @@ base.cask_of_tankard_export_ale = { id: 'cask_of_tankard_export_ale', name: 'Cas
 // BoG: L.A.I.D. custom bases for awarded gifts (mechanics only; player-facing names are RESKINS).
 base.laid_ring_of_ample_lubrication = { id: 'laid_ring_of_ample_lubrication', name: 'Jade Ring', kind: 'wondrous', slot: 'ring', attune: false, rarity: 'common', weight: 0, cost: 5000, gm: true };
 base.laid_choker_of_sweet_nothings = { id: 'laid_choker_of_sweet_nothings', name: 'Velvet Choker', kind: 'wondrous', slot: 'neck', attune: false, rarity: 'common', weight: 0, cost: 5000, advSkill: ['performance'] };
+base.laid_harness_of_unshakable_footing = { id: 'laid_harness_of_unshakable_footing', name: 'Leather Harness', kind: 'wondrous', slot: 'belt', attune: false, rarity: 'common', weight: 1, cost: 5000, advSkill: ['athletics'], gm: true };
 
 // ---- every other SRD 5.2.1 magic item with a single rarity: named, valued and slotted; effect is "GM rules it"
 const CONSUMABLE = /^(potion|oil|philter|elixir|dust|bead|ammunition|feather token|universal solvent|sovereign glue)/i;
@@ -139,6 +140,10 @@ export const RESKINS = {
   // Night 6 gifts (Pearl & Paddle)
   paddle_of_gentle_correction: { name: 'The Paddle of Gentle Correction', base: 'club', note: 'Reskinned Club (Light, simple) with common Moon-Touched flavor. A leather spanking paddle with NAUGHTY tooled backward so it reads correctly on the target. Sheds dim light 15 ft on command (GM rules it). A hit makes a thunderous SMACK, so the target cannot hide until its next turn (GM rules it). Usable as an off-hand weapon for two-weapon fighting.' },
   studded_leather_of_many_buckles: { name: 'Studded Leather of Many Buckles', base: 'studded_leather_armor', note: 'Reskinned Studded Leather (light armor, AC 12 + Dex) with common Cast-Off flavor. A harness-cut jerkin with 40 buckles; it can be doffed as an action (GM rules it).' },
+  // Night 7 gifts (Pearl & Paddle cellar)
+  good_vibrations: { name: 'Good Vibrations', base: 'dagger', plus: 1, note: 'Reskinned +1 Dagger (SRD, Uncommon). A dagger whose blade hums with a faint buzz. The buzz grows louder when a hidden door is within 10 ft (GM rules it: advantage to find secret doors).' },
+  ring_of_slippery_swimming: { name: 'The Ring of Slippery Swimming', base: 'ring_of_swimming', note: 'Reskinned Ring of Swimming (SRD, Uncommon, no attunement). A ring shaped like a rubber duck. Swim speed 40 ft (GM rules it).' },
+  harness_of_unshakable_footing: { name: 'The Harness of Unshakable Footing', base: 'laid_harness_of_unshakable_footing', note: 'A leather strap-on harness (empty) worn as a belt. Advantage on Athletics checks, and advantage against being shoved or knocked prone (GM rules the shove and prone part).' },
 };
 
 
