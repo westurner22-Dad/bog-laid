@@ -124,3 +124,12 @@ test('Night 7 reskins: buzzing dagger is +1, duck ring swims, harness helps Athl
   assert.equal(h.name, 'The Harness of Unshakable Footing');
   assert.equal(h.slot, 'belt'); assert.deepEqual(h.advSkill, ['athletics']); assert.equal(h.attune, false);
 });
+test('Night 10 reskins: Slingshot of Desire is a sling, Ben Wa Bullets are sling bullets', () => {
+  const s = itemDef({ id: 'sling', reskin: 'slingshot_of_desire' });
+  assert.equal(s.name, 'The Slingshot of Desire');
+  assert.equal(s.kind, 'weapon'); assert.equal(s.melee, false); assert.equal(s.dice, '1d4');
+  assert.deepEqual(s.range, [30, 120]); assert.equal(s.ammo, 'bullet'); assert.equal(s.slot, 'ranged');
+  const b = itemDef({ id: 'sling_bullets', reskin: 'ben_wa_bullets' });
+  assert.equal(b.name, 'Ben Wa Bullets');
+  assert.equal(b.kind, 'ammo'); assert.equal(b.ammo, 'bullet');
+});

@@ -251,4 +251,20 @@ export const NIGHTS = [
     freeDc: 11, absentText: 'Takes a cot in the storeroom and sleeps like a person who has stopped asking what the rack is for.',
     after: { rest: { kind: 'long', food: 'inn', water: 'inn' }, effects: [] },
     next: 'The cellar is closed and the latch is known. What they do with a rested morning will decide how far down they go.' },
+  { n: 11, id: 'laid1n11', adventure: 'laid1', title: 'The Velvet Trapdoor', place: 'The Pearl & Paddle \u00b7 the cellar stair', bg: 'city', time: 'Morning', battle: true,
+    prose: [
+      'Previously: Biggus let Peaches and Admiral Squawks have the floor, and the parrot lost a limerick mid-line; Peaches still pressed a sling and a clicking pouch of bullets on Y\u00e4est. Y\u00e4est watched the rack through closing and learned it keeps regular hours. They slept in Ivo\u2019s storeroom, and in the morning the paladin had his smites back and the boa had finally settled on the bard.',
+      'In the quiet hour they pull the joke-vintage latch. The rack pivots as if it has been waiting to be asked, and a narrow stair goes down into red lamplight. Something already on the steps answers by coming up. A hooded figure in a zipped leather mask takes the landing, silent except for the squeak of the hide, and a pale, glossy rug unrolls itself off the stair and across the flagstones as if it has somewhere to be.',
+      'Ivo has the cellar side of the stair and one of the two hooded figures did not come up. This is a close fight on ten-foot squares, not a war. Set where you move, what you do, and a standing order for when things go wrong. One round plays tonight, then the table stops for new orders.',
+    ],
+    quote: { who: 'Ivo the Iron, from the stair', text: '\u201cI have this door. You have the rug. It looks friendlier than it is.\u201d' },
+    playerNote: 'Ivo is holding the cellar stair, so only one Gimp Guard has come up, plus The Latex Rug, which is the larger problem and will try to smother whoever is nearest. This is a fight on ten-foot squares. One round plays, then the table stops for new orders.',
+    moves: [
+      { id: 'close', label: 'Close with the nearest guard and strike', tags: ['fight'], hint: 'The hooded figure came up the stair. Ivo has the landing behind it.' },
+      { id: 'rug', label: 'Keep the Latex Rug off an ally', tags: ['fight'], hint: 'It is already sliding toward the nearest person, and it is not a rug that waits to be asked.' },
+      { id: 'stair', label: 'Hold the stair with Ivo at your back', tags: ['fight'], hint: 'One guard did not come up because Ivo is there. Keep it that way.' },
+    ],
+    freeDc: 11, absentText: 'Fights on their preset stance.',
+    after: { effects: [] },
+    next: 'The stair is open and the fight is on. Orders for the next rounds stay open until everyone locks.' },
 ];

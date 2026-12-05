@@ -144,6 +144,9 @@ export const RESKINS = {
   good_vibrations: { name: 'Good Vibrations', base: 'dagger', plus: 1, note: 'Reskinned +1 Dagger (SRD, Uncommon). A dagger whose blade hums with a faint buzz. The buzz grows louder when a hidden door is within 10 ft (GM rules it: advantage to find secret doors).' },
   ring_of_slippery_swimming: { name: 'The Ring of Slippery Swimming', base: 'ring_of_swimming', note: 'Reskinned Ring of Swimming (SRD, Uncommon, no attunement). A ring shaped like a rubber duck. Swim speed 40 ft (GM rules it).' },
   harness_of_unshakable_footing: { name: 'The Harness of Unshakable Footing', base: 'laid_harness_of_unshakable_footing', note: 'A leather strap-on harness (empty) worn as a belt. Advantage on Athletics checks, and advantage against being shoved or knocked prone (GM rules the shove and prone part).' },
+  // Night 10 gift (Peaches Plunkett)
+  slingshot_of_desire: { name: 'The Slingshot of Desire', base: 'sling', note: 'Reskinned Sling (simple ranged, 1d4, 30/120). A handsome sling with a suggestive curve. Comes with a pouch of Ben Wa Bullets that click together and return after a fight (GM rules it: no ammo tracking).' },
+  ben_wa_bullets: { name: 'Ben Wa Bullets', base: 'sling_bullets', note: 'A pouch of twenty polished sling bullets that click together and return to the pouch after a fight (GM rules it: no ammo tracking).' },
 };
 
 
