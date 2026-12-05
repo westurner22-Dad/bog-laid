@@ -282,12 +282,18 @@ async function signedInStore() {
   OWNER = pid; store = createStore(location.search, { owner: OWNER, now, restAuth: AUTH.restAuth(), emulatorBase: EMULATOR.rtdb }); return true;
 }
 (async function boot() {
-  if ((EMU || LIVE) && !(await signedInStore())) return;
-  // Reforge rule (locked Nov 10, 9:21 PM PT): free rebuilds until the first adventure starts, then sheets lock
-  const camp = await store.campaign().catch(() => ({})); S.locked = !!camp.adventureStarted;
-  if (S.locked || QS.get('view')) { if (camp.adventureStarted) { const T = await import('./table.js'); return T.boot({ store, renderSheet, OWNER, now }); } }
-  await PA.ready(); S.heroes = await store.listHeroes(); PA.verify(S.heroes.map(h => { try { return PA.paintingFor(PA.lookOf(h.draft, h.ch)); } catch { return null; } }), () => render()); const saved = await store.getDraft(OWNER);
-  if (saved && saved.id) { S.draft = { ...F.newDraft(saved.id), ...saved }; S.step = Math.min(maxReach(), STEPS.length - 1); }
-  window.__bog5 = { S, F, render, store };  // test hook
-  render();
+  try {
+    if ((EMU || LIVE) && !(await signedInStore())) return;
+    // Reforge rule (locked Nov 10, 9:21 PM PT): free rebuilds until the first adventure starts, then sheets lock
+    const camp = await store.campaign().catch(() => ({})); S.locked = !!camp.adventureStarted;
+    if (S.locked || QS.get('view')) { if (camp.adventureStarted) { const T = await import('./table.js'); return T.boot({ store, renderSheet, OWNER, now }); } }
+    await PA.ready(); S.heroes = await store.listHeroes(); PA.verify(S.heroes.map(h => { try { return PA.paintingFor(PA.lookOf(h.draft, h.ch)); } catch { return null; } }), () => render()); const saved = await store.getDraft(OWNER);
+    if (saved && saved.id) { S.draft = { ...F.newDraft(saved.id), ...saved }; S.step = Math.min(maxReach(), STEPS.length - 1); }
+    window.__bog5 = { S, F, render, store };  // test hook
+    render();
+  } catch (e) {
+    console.error(e);
+    const el = document.getElementById('app');
+    if (el) el.innerHTML = `<div class="card" style="margin:40px 14px"><h2>The table did not load</h2><p class="meta">Try a hard refresh (reload, bypassing cache). If it is still stuck, send the GM this line:</p><div class="note">${esc(e && e.message ? e.message : String(e))}</div></div>`;
+  }
 })();

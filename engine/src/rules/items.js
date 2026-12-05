@@ -152,7 +152,12 @@ export const RESKINS = {
 
 export function itemDef(inst) {
   if (!inst) return null;
-  if (inst.reskin) { const r = RESKINS[inst.reskin]; const b = itemDef({ ...inst, reskin: null, id: r.base, plus: inst.plus ?? r.plus }); return { ...b, name: inst.name || r.name, reskin: inst.reskin, note: r.note }; }
+  if (inst.reskin) {
+    const r = RESKINS[inst.reskin];
+    // Unknown reskin (stale cached catalog after a new gift publishes): fall back to the instance's base id so the table still loads.
+    if (!r) return itemDef({ ...inst, reskin: null });
+    const b = itemDef({ ...inst, reskin: null, id: r.base, plus: inst.plus ?? r.plus }); return { ...b, name: inst.name || r.name, reskin: inst.reskin, note: r.note };
+  }
   if (inst.scroll && !ITEMS[inst.id]) inst = { ...inst, id: 'spell_scroll' };
   const b = inst.id === 'spell_scroll' ? { id: 'spell_scroll', kind: 'scroll', weight: 0 } : ITEMS[inst.id]; if (!b) throw new Error('unknown item ' + inst.id);
   const d = { ...b, plus: inst.plus || 0 }; if ((b.kind === 'keepsake' || b.kind === 'valuable') && inst.name) d.name = inst.name;

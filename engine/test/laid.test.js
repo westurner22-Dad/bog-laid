@@ -133,3 +133,10 @@ test('Night 10 reskins: Slingshot of Desire is a sling, Ben Wa Bullets are sling
   assert.equal(b.name, 'Ben Wa Bullets');
   assert.equal(b.kind, 'ammo'); assert.equal(b.ammo, 'bullet');
 });
+
+test('itemDef tolerates an unknown reskin and still returns the base item', () => {
+  const d = itemDef({ id: 'sling', reskin: 'not_in_this_catalog' });
+  assert.equal(d.kind, 'weapon'); assert.equal(d.dice, '1d4'); assert.ok(d.name);
+  const bullets = itemDef({ id: 'sling_bullets', reskin: 'also_unknown', qty: 20 });
+  assert.equal(bullets.kind, 'ammo');
+});
