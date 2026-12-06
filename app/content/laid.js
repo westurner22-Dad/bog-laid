@@ -284,4 +284,21 @@ export const NIGHTS = [
     freeDc: 11, absentText: 'Fights on their preset stance.',
     after: { effects: [] },
     next: 'The fight on the stair goes on. Orders for the next rounds stay open until everyone locks.' },
+  { n: 13, id: 'laid1n13', adventure: 'laid1', title: 'The Velvet Trapdoor', place: 'The Pearl & Paddle \u00b7 the cellar stair', bg: 'city', time: 'Morning', battle: true,
+    prose: [
+      'Previously: Y\u00e4est\u2019s Vicious Mockery slid off The Latex Rug and did it no harm; the rug folded itself around Biggus for 13 bludgeoning, and a natural 20 and a Divine Smite finished it. The Gimp Guard\u2019s mace missed.',
+      'Round 3. The rug is only a rug now, flat and still on the flagstones. Ivo still has the cellar side of the stair. The Gimp Guard is unhurt and standing next to Biggus, who is at 15 of 28. Y\u00e4est is at 18 of 21, a few squares back with a clear line down the room.',
+      'This is still a close fight on ten-foot squares. Set where you move, what you do, and a standing order for when things go wrong. One round plays tonight, then the table stops for new orders.',
+    ],
+    quote: { who: 'Ivo the Iron, from the stair', text: '\u201cOne down. I still have this door, and I would like my rug back in one piece, which I can see is a request that comes too late.\u201d' },
+    playerNote: 'Ivo is still holding the cellar stair. The Latex Rug is down, so only the Gimp Guard is left up here, unhurt and next to Biggus. This is a fight on ten-foot squares. One round plays, then the table stops for new orders.',
+    moves: [
+      { id: 'close', label: 'Strike the Gimp Guard next to Biggus', tags: ['fight'], hint: 'It is the last one up the stair, and it is unhurt.' },
+      { id: 'mend', label: 'Steady Biggus before the next exchange', tags: ['fight'], hint: 'He is at 15 of 28 and the guard is standing right beside him.' },
+      { id: 'stair', label: 'Hold the stair with Ivo at your back', tags: ['fight'], hint: 'Ivo has the cellar side. Keep the landing clear.' },
+    ],
+    freeDc: 11, absentText: 'Fights on their preset stance.',
+    after: { effects: [] },
+    next: 'The fight on the stair goes on. Orders for the next rounds stay open until everyone locks.' },
 ];
+
