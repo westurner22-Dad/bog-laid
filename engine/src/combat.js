@@ -73,6 +73,9 @@ export const ENEMY_AC_V3 = { Easy: 12, Medium: 13, Hard: 14 };
 export const FOE_FIX_NIGHT = 12; export const FOE_FIX_NIGHT_BOG5 = 81;
 export const foeFixOn = g => { const n = (g?.state?.meta?.night) || 0; return (allRulesOn(g) && n >= FOE_FIX_NIGHT) || n >= FOE_FIX_NIGHT_BOG5; };
 // L.A.I.D. audit: on 10-ft squares a Large creature (10 ft across) fills one square, not a 2x2 block (20 ft); Huge/Gargantuan fill 2x2.
+// Night 14+ (Wes, Dec 6 2026): a failed save on a push spell (Thunderwave) moves the creature; earlier rounds replay as played
+export const PUSH_SPELL_NIGHT = 14;
+export const pushSpellOn = g => allRulesOn(g) && ((g?.state?.meta?.night) || 0) >= PUSH_SPELL_NIGHT;
 export const gridSize = (g, s = 1) => (foeFixOn(g) && squareFt(g) === 10 ? Math.max(1, Math.ceil((s || 1) / 2)) : s);
 // 2024 single-target save spells (the engine used to spread every save spell to up to 3 foes within 5 ft of the target)
 export const SINGLE_TARGET_SAVE = new Set(['vicious_mockery', 'sacred_flame', 'dissonant_whispers', 'phantasmal_force', 'phantasmal_killer', 'mind_spike', 'blight', 'contagion', 'bestow_curse', 'befuddlement', 'harm', 'finger_of_death', 'disintegrate', 'inflict_wounds', 'hellish_rebuke', 'ensnaring_strike', 'toll_the_dead', 'mind_sliver', 'heat_metal', 'poison_spray']);
@@ -535,6 +538,7 @@ export function castSpell(g, T, c, id, L, targets, opt = {}) {
       const d = dmgDice(m.dice, m.upcast); const dmg = g.roll(d, {}, sp.name + ' damage').total + affinity(g, c, m.type, T);
       for (const t of targets) { const tt = C(g, t.uid); if (!up(g, tt)) continue; const r = saveRoll(g, tt, m.save, dc, sp.name); let v = r.ok ? (m.half || (evoker && sp.level === 0) ? Math.floor(dmg / 2) : 0) : dmg;
         if (m.save === 'dex' && tt.kind === 'pc' && ((ch(g, tt).cls === 'rogue' && ch(g, tt).level >= 7) || (ch(g, tt).cls === 'monk' && ch(g, tt).level >= 7)) && m.half && conscious(g, tt)) v = r.ok ? 0 : Math.floor(dmg / 2); const fs = failedSave(g, v, r, dc); v = fs.v; say(g, `${tt.name} ${r.ok ? 'saves' : 'fails'} (${r.total} vs DC ${dc}): ${v} ${m.type}.${fs.tag}`); if (v) applyDamage(g, T, tt, v, m.type, { magical: true });
+        if (!r.ok && m.push && pushSpellOn(g) && (tt.size || 1) <= 2 && up(g, C(g, tt.uid))) { const cur = C(g, tt.uid), dx = Math.sign(cur.pos[0] - c.pos[0]), dy = Math.sign(cur.pos[1] - c.pos[1]); let p = [...cur.pos]; for (let i = 0; i < Math.max(1, Math.round(m.push / squareFt(g))); i++) { const n = [p[0] + dx, p[1] + dy]; if (!inMap(g, n[0], n[1], cur.size) || occupied(g, cur, n[0], n[1]) || terrain(g, n[0], n[1]) === 'wall') break; p = n; } if (p[0] !== cur.pos[0] || p[1] !== cur.pos[1]) { g.set(['encounter', 'combatants', cur.uid, 'pos'], p); say(g, `${cur.name} is pushed ${m.push} feet.`); } }
         if (!r.ok && id === 'vicious_mockery' && foeFixOn(g) && up(g, C(g, tt.uid))) { addEff(g, C(g, tt.uid), { id: 'mockery', src: c.uid, rounds: 1 }); say(g, `${tt.name} has Disadvantage on its next attack roll (Vicious Mockery).`); } }
       break; }
     case 'heal': { for (const t of targets) { const amt = g.roll(dmgDice(m.dice, m.upcast), {}, sp.name).total + (m.addMod ? smod : 0) + (life ? 2 + L : 0); heal(g, t, amt, sp.name + (life ? ' + Disciple of Life' : '')); } break; }

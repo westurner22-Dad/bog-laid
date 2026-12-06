@@ -49,3 +49,20 @@ test('the spy’s 2d6 poison lands once per turn from the fix night (it was on e
     return lines(g).filter(l => /poison/.test(l)).length; };
   assert.equal(run(11), 2); assert.equal(run(12), 1);
 });
+
+test('Thunderwave pushes a foe that fails its save 10 ft (one square) away from Night 14; earlier rounds replay as played', async () => {
+  const { Dice } = await import('../src/index.js');
+  const GIMP = [{ monster: 'tough', uid: 'gimp1', name: 'Gimp Guard', pos: [4, 3], tier: 'Medium' }];
+  const run = (night, seed) => { const g = fight(night, GIMP, { dice: new Dice('tw' + seed), party: [['bard3', [2, 3]], ['paladin3', [3, 5]]] });
+    resolveBattle(g, { bard3: { thisRound: { move: 'hold', action: { do: 'cast', spell: 'thunderwave', target: 'gimp1' } } }, paladin3: { thisRound: { move: 'hold', action: { do: 'dodge' } } } }, { maxRounds: 1 });
+    return { g, L: lines(g) }; };
+  let fails = 0, saves = 0;
+  for (let i = 0; i < 24; i++) {
+    const a = run(14, i), b = run(13, i);
+    const failed = a.L.some(l => /^Gimp Guard fails .*thunder/.test(l));
+    assert.equal(b.L.some(l => /pushed/.test(l)), false, 'Night 13 never pushes');
+    if (failed) { fails++; assert.ok(a.L.some(l => /Gimp Guard is pushed 10 feet\./.test(l)), a.L.join('\n')); }
+    else { saves++; assert.ok(!a.L.some(l => /pushed/.test(l))); }
+  }
+  assert.ok(fails > 0 && saves > 0, `need both outcomes (fails ${fails}, saves ${saves})`);
+});
