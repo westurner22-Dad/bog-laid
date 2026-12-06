@@ -4,7 +4,7 @@ import { deriveSheet, mod, twoWeaponOn, marginDamageOn, MARGIN_DAMAGE_NIGHT, all
 import { itemDef, componentFor } from './rules/items.js';
 import { spellModel, cantripDice } from './rules/spellEffects.js';
 import { CONDITIONS, flag } from './rules/conditions.js';
-import { monsterTemplate } from './monsters.js';
+import { monsterTemplate, NPC_ON_HIT } from './monsters.js';
 import { SPECIES } from './rules/origins.js';
 import SRD from '../srd/data/srd.js';
 
@@ -64,10 +64,24 @@ export const ENEMY_AC = { Easy: 8, Medium: 10, Hard: 13 };
 // Content can nudge a foe with acAdj (-1, 0 or +1: soft or small foes -1, armoured or hard-to-hit foes +1), so a side-board crowd runs AC 11 to 12.
 // Untagged foes are Medium (main quest), untagged bosses are Hard. Attack bonuses still drop by whatever the AC fell from the template.
 export const ENEMY_AC_V3 = { Easy: 12, Medium: 13, Hard: 14 };
-export function flattenFoe(tpl, f = {}, v3 = false) {
+// Foe fix (Wes, Dec 6 2026 8:33 AM PT: "Yes, fix all enemy attacks ... make sure all attacks spells and movements work for both the Enemy
+// and the players"). From the fix night on (Night 81 in BoG V; Night 12 in L.A.I.D.): foe attack bonuses keep their SRD value (the flattened AC no longer drags them down, which had left the
+// Clerk-Armor, guards and goblins at +0 or +1), the missing Homunculus bite and fly speeds are back, foes path around blockers, archers shoot,
+// melee foes Dash when they can't reach, single-target save spells hit one target, and Dodge no longer roots a hero who ordered a move.
+// BoG: L.A.I.D. (allRulesOn tables): the open Velvet Trapdoor round 2 (Night 12) is the first round under the fix. Saves without
+// allRulesOn keep the shared BoG V gate (Night 81), so the inherited engine tests and every earlier Laid round replay as before.
+export const FOE_FIX_NIGHT = 12; export const FOE_FIX_NIGHT_BOG5 = 81;
+export const foeFixOn = g => { const n = (g?.state?.meta?.night) || 0; return (allRulesOn(g) && n >= FOE_FIX_NIGHT) || n >= FOE_FIX_NIGHT_BOG5; };
+// L.A.I.D. audit: on 10-ft squares a Large creature (10 ft across) fills one square, not a 2x2 block (20 ft); Huge/Gargantuan fill 2x2.
+export const gridSize = (g, s = 1) => (foeFixOn(g) && squareFt(g) === 10 ? Math.max(1, Math.ceil((s || 1) / 2)) : s);
+// 2024 single-target save spells (the engine used to spread every save spell to up to 3 foes within 5 ft of the target)
+export const SINGLE_TARGET_SAVE = new Set(['vicious_mockery', 'sacred_flame', 'dissonant_whispers', 'phantasmal_force', 'phantasmal_killer', 'mind_spike', 'blight', 'contagion', 'bestow_curse', 'befuddlement', 'harm', 'finger_of_death', 'disintegrate', 'inflict_wounds', 'hellish_rebuke', 'ensnaring_strike', 'toll_the_dead', 'mind_sliver', 'heat_metal', 'poison_spray']);
+// self-range area spells start at the caster: the target has to be within the area's size (Thunderwave 15 ft cube, Burning Hands 15 ft cone)
+export const selfAreaFt = sp => { if (!/^self/i.test(String(sp?.range || ''))) return null; const m = String(sp.text || '').match(/\b(\d+)-foot(?:-radius)?[- ](?:radius|cube|cone|line|sphere|emanation|cylinder)/i); return m ? +m[1] : null; };
+export function flattenFoe(tpl, f = {}, v3 = false, keepToHit = false) {
   const table = v3 ? ENEMY_AC_V3 : ENEMY_AC; const tier = table[f.tier] ? f.tier : f.boss ? 'Hard' : 'Medium'; const ac = table[tier] + (v3 ? Math.max(-1, Math.min(1, +f.acAdj || 0)) : 0); const drop = Math.max(0, tpl.ac - ac);
   // Wes, Nov 19 2026: attack bonuses drop with AC but never below +0; ones already at +0 or lower stay as they are
-  return { ...tpl, ac, attacks: (tpl.attacks || []).map(a => ({ ...a, toHit: a.toHit > 0 ? Math.max(0, a.toHit - drop) : a.toHit })), ...(f.metal ? { metalBody: true } : {}) };
+  return { ...tpl, ac, attacks: (tpl.attacks || []).map(a => ({ ...a, toHit: keepToHit ? a.toHit : a.toHit > 0 ? Math.max(0, a.toHit - drop) : a.toHit })), ...(f.metal ? { metalBody: true } : {}) };
 }
 // creatures that are themselves the metal (Heat Metal can't be dropped). Content can mark any foe with metal: true.
 export const METAL_FOES = new Set(['animated_armor', 'animated_flying_sword', 'iron_golem', 'shield_guardian']);
@@ -82,17 +96,40 @@ function speedOf(g, c) {
   return s;
 }
 // greedy step-by-step movement toward a goal distance; triggers opportunity attacks; returns feet used
+// shortest path (Dijkstra over free squares, difficult terrain costs double) to the nearest square within wantDist of the goal;
+// if none is reachable, toward the reachable square closest to the goal. Returns the list of steps [{x, y, cost}], or null.
+function pathToward(g, c, goal, wantDist) {
+  const e = enc(g); const W = e.map.w, H = e.map.h, sq = squareFt(g); const key = (x, y) => y * W + x;
+  const distTo = (x, y) => D(g, { pos: [x, y], size: c.size }, goal);
+  const best = new Map([[key(c.pos[0], c.pos[1]), { x: c.pos[0], y: c.pos[1], g: 0, prev: null }]]); const open = [best.get(key(c.pos[0], c.pos[1]))]; const done = new Set();
+  while (open.length) {
+    open.sort((a, b) => a.g - b.g || distTo(a.x, a.y) - distTo(b.x, b.y)); const n = open.shift(); const k = key(n.x, n.y); if (done.has(k)) continue; done.add(k);
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+      if (!dx && !dy) continue; const x = n.x + dx, y = n.y + dy;
+      if (!inMap(g, x, y, c.size) || occupied(g, c, x, y) || terrain(g, x, y) === 'wall') continue;
+      const cost = n.g + (terrain(g, x, y) === 'difficult' ? 2 * sq : sq); const kk = key(x, y);
+      if (!best.has(kk) || best.get(kk).g > cost) { const m = { x, y, g: cost, prev: n }; best.set(kk, m); open.push(m); }
+    }
+  }
+  const nodes = [...best.values()].filter(n => n.prev); if (!nodes.length) return null;
+  const inReach = nodes.filter(n => distTo(n.x, n.y) <= wantDist);
+  const here = distTo(c.pos[0], c.pos[1]);
+  const pick = inReach.length ? inReach.sort((a, b) => a.g - b.g || distTo(a.x, a.y) - distTo(b.x, b.y))[0] : nodes.filter(n => distTo(n.x, n.y) < here).sort((a, b) => distTo(a.x, a.y) - distTo(b.x, b.y) || a.g - b.g)[0];
+  if (!pick) return null; const steps = []; for (let n = pick; n.prev; n = n.prev) steps.unshift({ x: n.x, y: n.y, cost: n.g - n.prev.g }); return steps;
+}
 function moveToward(g, T, c, goal, wantDist, budget) {
   budget = squaresBudget(g, budget); let used = 0; const st = enc(g);
+  const path = foeFixOn(g) && D(g, c, goal) > wantDist ? pathToward(g, c, goal, wantDist) || [] : null;
   while (used < budget && D(g, c, goal) > wantDist && up(g, c)) {
     let best = null;
+    if (path) { const s = path.shift(); if (!s || used + s.cost > budget || occupied(g, c, s.x, s.y)) break; best = { ...s, d: D(g, { pos: [s.x, s.y], size: c.size }, goal) }; } else {
     for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
       if (!dx && !dy) continue; const x = c.pos[0] + dx, y = c.pos[1] + dy;
       if (!inMap(g, x, y, c.size) || occupied(g, c, x, y) || terrain(g, x, y) === 'wall') continue;
       const sq = squareFt(g); const cost = terrain(g, x, y) === 'difficult' ? 2 * sq : sq; if (used + cost > budget) continue;
       const d = D(g, { pos: [x, y], size: c.size }, goal); if (!best || d < best.d || (d === best.d && cost < best.cost)) best = { x, y, d, cost };
     }
-    if (!best || best.d >= D(g, c, goal)) break;
+    if (!best || best.d >= D(g, c, goal)) break; }
     // opportunity attacks: leaving an enemy's reach
     if (!T.disengaged) for (const f of foesOf(g, c)) {
       if (!conscious(g, f) || !st.combatants[f.uid].reaction) continue;
@@ -241,6 +278,7 @@ export function attack(g, T, a, t, atk, opt = {}) {
   if (effects(g, a).some(e => e.id === 'vex' && e.target === t.uid)) { adv = true; remEff(g, a, e => e.id === 'vex' && e.target === t.uid); why.push('Vex'); }
   if (hasEff(g, a, 'heat_metal_dis')) { dis = true; why.push('holding red-hot metal'); }
   if (hasEff(g, a, 'sap')) { dis = true; remEff(g, a, e => e.id === 'sap'); why.push('Sapped'); }
+  if (hasEff(g, a, 'mockery')) { dis = true; remEff(g, a, e => e.id === 'mockery'); why.push('Vicious Mockery'); }
   if (hasEff(g, a, 'help')) { adv = true; remEff(g, a, e => e.id === 'help'); }
   if (opt.reckless) adv = true;
   if (!atk.melee && foesOf(g, a).some(f => conscious(g, f) && D(g, a, f) <= 5)) { dis = true; why.push('enemy adjacent to a ranged attacker'); }
@@ -295,7 +333,14 @@ export function attack(g, T, a, t, atk, opt = {}) {
     if (atk.trueStrike) extra.push([atk.trueStrike, 'radiant', 'True Strike']);
     if (atk.spell && atk.agonizing) flat += P.mods.cha;
     if (P.gwf && !atk.spell && atk.melee && (atk.twoHanded || atk.properties.includes('versatile'))) opt.gwf = true;
-  } else if (atk.extra) extra.push([atk.extra.dice, atk.extra.type, 'rider']);
+  } else if (atk.extra) {
+    // Foe fix (Wes, Dec 6 2026 8:50 AM PT): the spy's 2d6 poison is Sneak Attack, once per turn, as in the 2024 statblock.
+    // Tracked on the in-memory turn object (T), not in the save. Battles before the fix night still apply it on every hit.
+    if (!(foeFixOn(g) && a.monster === 'spy' && T.spyPoison)) {
+      extra.push([atk.extra.dice, atk.extra.type, 'rider']);
+      if (foeFixOn(g) && a.monster === 'spy') T.spyPoison = true;
+    }
+  }
   let main;
   if (pc) {
     main = g.roll(dice, { crit, minFace: opt.gwf ? 3 : 0 }, `${atk.name} damage`);
@@ -318,6 +363,8 @@ export function attack(g, T, a, t, atk, opt = {}) {
   if (pc && up(g, C(g, t.uid)) && ch(g, a).cls === 'monk' && ch(g, a).level >= 5 && atk.melee && !atk.spell && !T.stunUsed && T.orders?.[a.cid]?.stunningStrike && P.resources.focus?.left > 0) { T.stunUsed = true; g.set(['chars', a.cid, 'resSpent', 'focus'], (ch(g, a).resSpent.focus || 0) + 1); const sr = saveRoll(g, C(g, t.uid), 'con', 8 + P.mods.wis + P.pb, 'Stunning Strike'); if (!sr.ok) { addCond(g, C(g, t.uid), { id: 'stunned', src: a.uid, untilSrcTurn: true }); say(g, `${t.name} is Stunned.`); } else addEff(g, C(g, t.uid), { id: 'stun_half_speed', src: a.uid, rounds: 1 }); }
   // mastery riders (pc)
   if (pc && atk.mastery && up(g, t)) mastery(g, a, t, atk, P);
+  // monster on-hit riders (foe fix, Night 81 on): a failed save gives the condition until the start of the attacker's next turn
+  { const oh = !pc && foeFixOn(g) && NPC_ON_HIT[a.monster]; const tt = C(g, t.uid); if (oh && oh.attack === atk.name && up(g, tt)) { const sr = saveRoll(g, tt, oh.save, oh.dc, oh.why); if (!sr.ok && addCond(g, tt, { id: oh.condition, src: a.uid, untilSrcTurn: true })) say(g, `${t.name} is ${oh.condition} (${oh.why}, ${oh.save.toUpperCase()} ${sr.total} vs DC ${oh.dc}).`); else if (sr.ok) say(g, `${t.name} shrugs off ${oh.why} (${oh.save.toUpperCase()} ${sr.total} vs DC ${oh.dc}).`); } }
   return { hit: true, crit, dealt, ...(mgn ? { margin: mgn.margin, marginBand: mgn.band, marginAdj: mgn.adj } : {}) };
 }
 const fmt = n => (n >= 0 ? '+' + n : '' + n);
@@ -487,7 +534,8 @@ export function castSpell(g, T, c, id, L, targets, opt = {}) {
     case 'save': {
       const d = dmgDice(m.dice, m.upcast); const dmg = g.roll(d, {}, sp.name + ' damage').total + affinity(g, c, m.type, T);
       for (const t of targets) { const tt = C(g, t.uid); if (!up(g, tt)) continue; const r = saveRoll(g, tt, m.save, dc, sp.name); let v = r.ok ? (m.half || (evoker && sp.level === 0) ? Math.floor(dmg / 2) : 0) : dmg;
-        if (m.save === 'dex' && tt.kind === 'pc' && ((ch(g, tt).cls === 'rogue' && ch(g, tt).level >= 7) || (ch(g, tt).cls === 'monk' && ch(g, tt).level >= 7)) && m.half && conscious(g, tt)) v = r.ok ? 0 : Math.floor(dmg / 2); const fs = failedSave(g, v, r, dc); v = fs.v; say(g, `${tt.name} ${r.ok ? 'saves' : 'fails'} (${r.total} vs DC ${dc}): ${v} ${m.type}.${fs.tag}`); if (v) applyDamage(g, T, tt, v, m.type, { magical: true }); }
+        if (m.save === 'dex' && tt.kind === 'pc' && ((ch(g, tt).cls === 'rogue' && ch(g, tt).level >= 7) || (ch(g, tt).cls === 'monk' && ch(g, tt).level >= 7)) && m.half && conscious(g, tt)) v = r.ok ? 0 : Math.floor(dmg / 2); const fs = failedSave(g, v, r, dc); v = fs.v; say(g, `${tt.name} ${r.ok ? 'saves' : 'fails'} (${r.total} vs DC ${dc}): ${v} ${m.type}.${fs.tag}`); if (v) applyDamage(g, T, tt, v, m.type, { magical: true });
+        if (!r.ok && id === 'vicious_mockery' && foeFixOn(g) && up(g, C(g, tt.uid))) { addEff(g, C(g, tt.uid), { id: 'mockery', src: c.uid, rounds: 1 }); say(g, `${tt.name} has Disadvantage on its next attack roll (Vicious Mockery).`); } }
       break; }
     case 'heal': { for (const t of targets) { const amt = g.roll(dmgDice(m.dice, m.upcast), {}, sp.name).total + (m.addMod ? smod : 0) + (life ? 2 + L : 0); heal(g, t, amt, sp.name + (life ? ' + Disciple of Life' : '')); } break; }
     case 'buff': {
@@ -523,7 +571,7 @@ export function startEncounter(g, { name, map = { w: 16, h: 12, terrain: {} }, p
   return g.event('battle_start', { name }, () => {
     const cmb = {};
     for (const p of party) { const c0 = g.state.chars[p.cid]; cmb[p.cid] = { uid: p.cid, cid: p.cid, kind: 'pc', side: 'party', name: c0.name, pos: p.pos, size: 1, reaction: true }; }
-    const v2 = allRulesOn(g) || (g.state.meta?.night || 0) >= RULES_V2_NIGHT; const v3 = marginDamageOn(g); const tpl = f => (v2 ? flattenFoe(monsterTemplate(f.monster, { name: f.name || null }), f, v3) : monsterTemplate(f.monster, { name: f.name || null }));
+    const v2 = allRulesOn(g) || (g.state.meta?.night || 0) >= RULES_V2_NIGHT; const v3 = marginDamageOn(g); const fx = foeFixOn(g); const tpl0 = f => (v2 ? flattenFoe(monsterTemplate(f.monster, { name: f.name || null }, { fixed: fx }), f, v3, fx) : monsterTemplate(f.monster, { name: f.name || null })); const tpl = f => { const t = tpl0(f); return fx ? { ...t, size: gridSize(g, t.size) } : t; };
     foes.forEach((f, i) => { const uid = f.uid || `f${i + 1}`; cmb[uid] = { uid, side: 'foe', ...tpl(f), name: f.name || `${monsterTemplate(f.monster).name} ${i + 1}`, pos: f.pos, boss: !!f.boss, tactics: f.tactics || {}, reaction: true, ...(f.defeatText ? { defeatText: f.defeatText } : {}) }; });
     g.set(['encounter'], { name, location, map, round: 1, turn: 0, order: [], combatants: cmb, status: 'active', stop: null, batch: null, script, ammoSpent: {}, startedNight: g.state.meta.night, pause: null, xpAwarded: false });
     // initiative
@@ -638,7 +686,7 @@ export function takeTurn(g, uid, orders) {
   try {
     // round-start script (new enemies)
     if (e.turn === 0) for (const s of e.script || []) if (s.round === e.round && !s.done) {
-      if (s.add) { s.add.forEach((f, i) => { const u = f.uid || `r${e.round}_${i}`; g.set(['encounter', 'combatants', u], { uid: u, side: 'foe', ...(rulesV2(g) ? flattenFoe(monsterTemplate(f.monster), f, allRulesOn(g) || (enc(g).startedNight || 0) >= MARGIN_DAMAGE_NIGHT) : monsterTemplate(f.monster)), name: f.name || monsterTemplate(f.monster).name, pos: f.pos, boss: !!f.boss, tactics: f.tactics || {}, reaction: true, init: 0 }); g.set(['encounter', 'order'], [...enc(g).order, u]); }); }
+      if (s.add) { s.add.forEach((f, i) => { const u = f.uid || `r${e.round}_${i}`; g.set(['encounter', 'combatants', u], { uid: u, side: 'foe', ...(rulesV2(g) ? flattenFoe(monsterTemplate(f.monster, {}, { fixed: foeFixOn(g) }), f, allRulesOn(g) || (enc(g).startedNight || 0) >= MARGIN_DAMAGE_NIGHT, foeFixOn(g)) : monsterTemplate(f.monster)), ...(foeFixOn(g) ? { size: gridSize(g, monsterTemplate(f.monster).size) } : {}), name: f.name || monsterTemplate(f.monster).name, pos: f.pos, boss: !!f.boss, tactics: f.tactics || {}, reaction: true, init: 0 }); g.set(['encounter', 'order'], [...enc(g).order, u]); }); }
       if (s.saveBurst) { if (s.text) say(g, s.text); applyScriptedSaveBurst(g, T, s.saveBurst); }
       g.set(['encounter', 'script', e.script.indexOf(s), 'done'], true);
       if (s.add) { say(g, `Round ${e.round}: ${s.text || 'new enemies arrive'}!`); trig(g, 'new_enemy', s.text || 'reinforcements'); }
@@ -757,7 +805,7 @@ function pcTurn(g, T, c, o) {
   if (['help', 'stabilize', 'lay_on_hands', 'healing_hands', 'potion'].includes(act.do)) { target = act.do === 'potion' ? pickAlly(g, c, act.target || 'self') : pickAlly(g, c, act.target); want = 5; }
   if (['grapple', 'shove'].includes(act.do)) { target = pickTarget(g, c, act.target); want = 5; }
   if (act.do === 'check' && act.target && !['dodge', 'dash'].includes(act.target)) { const ally = act.target === 'self' || act.target === 'ally_lowest' || (act.target && alliesOf(g, c).some(a => a.uid === act.target || a.cid === act.target)); target = ally ? pickAlly(g, c, act.target) : pickTarget(g, c, act.target); }
-  if (T.dash) budget *= 2; if (plan.move === 'hold' || act.do === 'dodge' || T.steady) budget = 0;
+  if (T.dash) budget *= 2; if (plan.move === 'hold' || (act.do === 'dodge' && !(foeFixOn(g) && Array.isArray(plan.move))) || T.steady) budget = 0;
   if (Array.isArray(plan.move)) moveToward(g, T, c, { pos: plan.move, size: 1 }, 0, budget); else if (target && target.uid !== c.uid && budget > 0) moveToward(g, T, c, target, want, budget);
   c = C(g, c.uid); if (!conscious(g, c)) return;
   doAction(g, T, c, act, target);
@@ -798,7 +846,7 @@ function doAction(g, T, c, act, target) {
     case 'cast': {
       const sp = SRD.spells[act.spell]; if (!sp) { trig(g, 'order_impossible', `unknown spell ${act.spell}`); return; }
       const mdl = spellModel(act.spell); let L = act.level || sp.level; if (L > 0 && !canCastNow(g, c, act.spell, L)) L = pickSlot(g, c, L) || 0;
-      let targets = []; if (['save'].includes(mdl.kind) && target && !(rulesV2(g) && act.spell === 'heat_metal')) targets = foesOf(g, c).filter(f => up(g, f) && D(g, f, target) <= (act.radius ?? 5)).slice(0, act.maxTargets || 3); else if (target) targets = [target];
+      let targets = []; if (['save'].includes(mdl.kind) && target && foeFixOn(g) && SINGLE_TARGET_SAVE.has(act.spell)) targets = [target]; else if (['save'].includes(mdl.kind) && target && !(rulesV2(g) && act.spell === 'heat_metal')) targets = foesOf(g, c).filter(f => up(g, f) && D(g, f, target) <= (act.radius ?? 5)).slice(0, act.maxTargets || 3); else if (target) targets = [target];
       if (((mdl.kind === 'buff') || (mdl.kind === 'heal' && mdl.targets)) && Array.isArray(act.targets) && act.targets.length) { // multi-target ally spells (Bless, Aid...): every pick must be alive and in range
         const rngT = parseInt(sp.range) || (/touch/i.test(sp.range) ? 5 : 60); const picked = [...new Set(act.targets.map(u => u === 'self' ? c.uid : u))].map(u => C(g, u)).filter(t => t && !isDead(g, t));
         const near = picked.filter(t => t.uid === c.uid || D(g, c, t) <= rngT); const far = picked.filter(t => !near.includes(t)); if (far.length) say(g, `${far.map(t => t.name).join(' and ')} ${far.length > 1 ? 'are' : 'is'} out of ${sp.name}'s range.`);
@@ -807,9 +855,9 @@ function doAction(g, T, c, act, target) {
         const rngT = parseInt(sp.range) || 120;
         const picked = act.targets.map(u => C(g, u)).filter(t => t && up(g, t) && D(g, c, t) <= rngT);
         if (picked.length) { targets = picked; if (!target || !picked.some(t => t.uid === target.uid)) target = picked[0]; } }
-      const okRange = target && D(g, c, target) <= (parseInt(sp.range) || (/touch/i.test(sp.range) ? 5 : 60));
-      if (rulesV2(g) && castRounds(sp) > 1 && castRounds(sp) <= 10) { if ((sp.level === 0 || L) && canCastNow(g, c, act.spell, L || 0) && (okRange || /self|touch/i.test(sp.range))) { startLongCast(g, T, c, sp, act.spell, L, target); return; } }
-      const res = (sp.level === 0 || L) && (okRange || /self/i.test(sp.range)) ? castSpell(g, T, c, act.spell, L, targets.length ? targets : [c], { dtype: act.dtype, markTarget: target }) : { ok: false, why: okRange ? 'no slot left' : 'out of range' };
+      const okRange = target && D(g, c, target) <= (parseInt(sp.range) || (/touch/i.test(sp.range) ? 5 : foeFixOn(g) && selfAreaFt(sp) ? selfAreaFt(sp) : 60));
+      if (rulesV2(g) && castRounds(sp) > 1 && castRounds(sp) <= 10) { if ((sp.level === 0 || L) && canCastNow(g, c, act.spell, L || 0) && (okRange || (/self|touch/i.test(sp.range) && !(foeFixOn(g) && selfAreaFt(sp))))) { startLongCast(g, T, c, sp, act.spell, L, target); return; } }
+      const res = (sp.level === 0 || L) && (okRange || (/self/i.test(sp.range) && !(foeFixOn(g) && selfAreaFt(sp)))) ? castSpell(g, T, c, act.spell, L, targets.length ? targets : [c], { dtype: act.dtype, markTarget: target }) : { ok: false, why: okRange ? 'no slot left' : 'out of range' };
       if (!res.ok) { say(g, `${c.name} can't cast ${sp.name} (${res.why}); attacks instead.`); trig(g, 'order_impossible', `${c.name}: ${sp.name} — ${res.why}`); const t = pickTarget(g, c, 'nearest'); if (t) attackAction(g, T, c, t, {}); }
       return; }
     case 'attack': default: if (target) attackAction(g, T, c, target, act); else say(g, `${c.name} has no target in reach.`);
@@ -960,6 +1008,7 @@ function npcTurn(g, T, c) {
       return;
     }
   }
+  if (foeFixOn(g)) return npcTurnV2(g, T, c);
   const pcs = foesOf(g, c).filter(p => !isDead(g, p)); let pool = pcs.filter(p => hpOf(g, p) > 0); if (c.tactics?.finisher) pool = pcs; if (!pool.length) return;
   const melee = c.attacks.find(a => a.melee) || null; const ranged = c.attacks.find(a => a.ranged && !a.melee) || c.attacks.find(a => a.ranged);
   let t = [...pool].sort((a, b) => D(g, c, a) - D(g, c, b) || hpOf(g, a) - hpOf(g, b))[0];
@@ -968,5 +1017,33 @@ function npcTurn(g, T, c) {
   else if (ranged) { atk = ranged; if (D(g, c, t) > ranged.range) moveToward(g, T, c, t, ranged.range, speedOf(g, c)); }
   if (!atk) { say(g, `${c.name}: no automated attack (GM runs its actions).`); return; }
   for (let i = 0; i < c.multi; i++) { t = C(g, t.uid); if (isDead(g, t) || (hpOf(g, t) === 0 && !c.tactics?.finisher)) { const n = pool.filter(p => up(g, p) && D(g, C(g, c.uid), p) <= (atk.melee ? 5 : atk.range)); if (!n.length) return; t = n[0]; } attack(g, T, C(g, c.uid), t, atk); if (!up(g, C(g, c.uid))) return; }
+}
+// Foe AI from the fix night (foe fix): attack an adjacent hero in melee; archers (a ranged weapon at least as good as their melee one, or
+// tactics.ranged) shoot from where they stand and only walk until they are in range; melee foes path to the nearest hero, fall back to a
+// ranged or thrown attack when they can't get there, and otherwise Dash. Multiattack retargets to anyone still in reach.
+function npcTurnV2(g, T, c) {
+  if (c.tactics?.flee && hpOf(g, c) <= c.maxHp / 4 && !c.boss) { g.set(['encounter', 'combatants', c.uid, 'fled'], true); say(g, `${c.name} flees!`); return; }
+  const pcs = foesOf(g, c).filter(p => !isDead(g, p)); let pool = pcs.filter(p => hpOf(g, p) > 0); if (c.tactics?.finisher) pool = pcs; if (!pool.length) return;
+  const atks = c.attacks || []; if (!atks.length) { say(g, `${c.name}: no automated attack (GM runs its actions).`); return; }
+  const melee = atks.find(a => a.melee) || null; const ranged = atks.find(a => a.ranged && !a.melee) || null; const thrown = atks.find(a => a.ranged && a.melee) || null;
+  const me = () => C(g, c.uid); const near = list => [...list].sort((a, b) => D(g, me(), a) - D(g, me(), b) || hpOf(g, a) - hpOf(g, b))[0];
+  const adjacent = () => pool.filter(p => up(g, C(g, p.uid)) && D(g, me(), C(g, p.uid)) <= (melee?.reach || 5)).map(p => C(g, p.uid));
+  const archer = ranged && (c.tactics?.ranged || !melee || (ranged.toHit >= melee.toHit && avg(ranged.dice) >= avg(melee.dice)));
+  let t = near(pool), atk = null, mode = 'melee'; const speed = speedOf(g, c);
+  if (melee && adjacent().length) { t = near(adjacent()); atk = melee; }
+  else if (archer) { atk = ranged; mode = 'ranged'; if (D(g, me(), t) > ranged.range) { moveToward(g, T, c, t, ranged.range, speed); if (!up(g, me())) return; t = C(g, t.uid); if (D(g, me(), t) > ranged.range) { say(g, `${c.name} moves up to get a shot.`); return; } } }
+  else if (melee) {
+    moveToward(g, T, c, t, melee.reach || 5, speed); if (!up(g, me())) return; t = C(g, t.uid);
+    if (D(g, me(), t) <= (melee.reach || 5)) atk = melee;
+    else if (adjacent().length) { t = near(adjacent()); atk = melee; }
+    else if (ranged && D(g, me(), t) <= ranged.range * 4) { atk = ranged; mode = 'ranged'; }
+    else if (thrown && D(g, me(), t) <= thrown.range) { atk = thrown; mode = 'thrown'; }
+    else { if (speed > 0) { say(g, `${c.name} dashes.`); moveToward(g, T, me(), t, melee.reach || 5, speed); } else say(g, `${c.name} can't move.`); return; }
+  } else if (ranged) { atk = ranged; mode = 'ranged'; }
+  const reachOf = () => (mode === 'melee' ? atk.reach || 5 : mode === 'thrown' ? atk.range : atk.range * 4);
+  for (let i = 0; i < (c.multi || 1); i++) {
+    t = C(g, t.uid); if (isDead(g, t) || (hpOf(g, t) === 0 && !c.tactics?.finisher) || D(g, me(), t) > reachOf()) { const n = pool.map(p => C(g, p.uid)).filter(p => up(g, p) && D(g, me(), p) <= reachOf()); if (!n.length) return; t = near(n); }
+    attack(g, T, me(), t, atk); if (!up(g, me())) return;
+  }
 }
 export { sheet as pcSheet, C as combatant, up as isUp, isDead };
