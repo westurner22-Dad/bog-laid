@@ -348,7 +348,24 @@ export const NIGHTS = [
     freeDc: 11, absentText: 'Fights on their preset stance.',
     after: { effects: [] },
     next: 'The fight on the stair goes on. Orders for the next rounds stay open until everyone locks.' },
+  { n: 17, id: 'laid1n17', adventure: 'laid1', title: 'The Velvet Trapdoor', place: 'The Pearl & Paddle \u00b7 the cellar stair', bg: 'city', time: 'Morning', battle: true,
+    prose: [
+      'Previously: Y\u00e4est\u2019s True Strike hit the Gimp Guard for 8 radiant and gave Biggus a Bardic Inspiration die; the guard\u2019s mace missed the bard; Biggus\u2019s longsword and his last Divine Smite left the guard at 1 hit point.',
+      'Round 7. The Latex Rug is still down and flat on the flagstones. Ivo still has the cellar side of the stair. The Gimp Guard is at 1 of 32 and swaying at the near end of the landing, next to Biggus, who is at 24 of 28 with Shield of Faith on Y\u00e4est and a d6 of inspiration to spend. Y\u00e4est is at 21 of 21, right beside the paladin.',
+      'This is still a close fight on ten-foot squares. Set where you move, what you do, and a standing order for when things go wrong. One round plays tonight, then the table stops for new orders.',
+    ],
+    quote: { who: 'Ivo the Iron, from the stair', text: '\u201cOne hit point. I have seen a candle with more fight in it. Finish it before it remembers it is a guard.\u201d' },
+    playerNote: 'Ivo is still holding the cellar stair. The Latex Rug is down, so only the Gimp Guard is left up here, nearly spent and next to Biggus. This is a fight on ten-foot squares. One round plays, then the table stops for new orders.',
+    moves: [
+      { id: 'close', label: 'Finish the Gimp Guard next to Biggus', tags: ['fight'], hint: 'It has 1 hit point left. Anything that lands will do.' },
+      { id: 'press', label: 'Finish it from range', tags: ['fight'], hint: 'Y\u00e4est has a clear line, and a cantrip is enough.' },
+      { id: 'stair', label: 'Hold the stair with Ivo at your back', tags: ['fight'], hint: 'Ivo has the cellar side. Keep the landing clear.' },
+    ],
+    freeDc: 11, absentText: 'Fights on their preset stance.',
+    after: { effects: [] },
+    next: 'The fight on the stair goes on. Orders for the next rounds stay open until everyone locks.' },
 ];
+
 
 
 
