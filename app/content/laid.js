@@ -300,5 +300,22 @@ export const NIGHTS = [
     freeDc: 11, absentText: 'Fights on their preset stance.',
     after: { effects: [] },
     next: 'The fight on the stair goes on. Orders for the next rounds stay open until everyone locks.' },
+  { n: 14, id: 'laid1n14', adventure: 'laid1', title: 'The Velvet Trapdoor', place: 'The Pearl & Paddle \u00b7 the cellar stair', bg: 'city', time: 'Morning', battle: true,
+    prose: [
+      'Previously: Y\u00e4est\u2019s Healing Word and Biggus\u2019s Healing Hands put the paladin back at 28 of 28, Y\u00e4est\u2019s True Strike dart glanced the Gimp Guard for 2 radiant, and the guard\u2019s mace missed.',
+      'Round 4. The Latex Rug is still down and flat on the flagstones. Ivo still has the cellar side of the stair. The Gimp Guard is at 30 of 32 and standing next to Biggus, who is at 28 of 28. Y\u00e4est is at 18 of 21, two squares away with a clear line.',
+      'This is still a close fight on ten-foot squares. Set where you move, what you do, and a standing order for when things go wrong. One round plays tonight, then the table stops for new orders.',
+    ],
+    quote: { who: 'Ivo the Iron, from the stair', text: '\u201cThat is a lot of healing for one mace. I still have this door.\u201d' },
+    playerNote: 'Ivo is still holding the cellar stair. The Latex Rug is down, so only the Gimp Guard is left up here, wounded and next to Biggus. This is a fight on ten-foot squares. One round plays, then the table stops for new orders.',
+    moves: [
+      { id: 'close', label: 'Strike the Gimp Guard next to Biggus', tags: ['fight'], hint: 'It is the last one up the stair, and it has taken only a glancing dart.' },
+      { id: 'press', label: 'Pin the guard from range', tags: ['fight'], hint: 'Y\u00e4est has a clear line and a few slots left.' },
+      { id: 'stair', label: 'Hold the stair with Ivo at your back', tags: ['fight'], hint: 'Ivo has the cellar side. Keep the landing clear.' },
+    ],
+    freeDc: 11, absentText: 'Fights on their preset stance.',
+    after: { effects: [] },
+    next: 'The fight on the stair goes on. Orders for the next rounds stay open until everyone locks.' },
 ];
+
 
