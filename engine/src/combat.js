@@ -76,6 +76,14 @@ export const foeFixOn = g => { const n = (g?.state?.meta?.night) || 0; return (a
 // Night 14+ (Wes, Dec 6 2026): a failed save on a push spell (Thunderwave) moves the creature; earlier rounds replay as played
 export const PUSH_SPELL_NIGHT = 14;
 export const pushSpellOn = g => allRulesOn(g) && ((g?.state?.meta?.night) || 0) >= PUSH_SPELL_NIGHT;
+// Night 16+ (Wes, Dec 6 2026): a failed order (Thunderwave out of range, no slot, and the like) loses only that action; movement, a valid bonus, the rest of the turn and the rest of the round play on. A corrupt order still hard-stops. Earlier nights replay as played.
+export const ORDER_CONTINUE_NIGHT = 16;
+export const orderContinueOn = g => allRulesOn(g) && ((g?.state?.meta?.night) || 0) >= ORDER_CONTINUE_NIGHT;
+const failOrder = (g, detail, { corrupt = false, line } = {}) => {
+  if (line && orderContinueOn(g) && !corrupt) say(g, line);
+  if (corrupt || !orderContinueOn(g)) trig(g, 'order_impossible', detail);
+  else trig(g, 'order_failed', detail);
+};
 export const gridSize = (g, s = 1) => (foeFixOn(g) && squareFt(g) === 10 ? Math.max(1, Math.ceil((s || 1) / 2)) : s);
 // 2024 single-target save spells (the engine used to spread every save spell to up to 3 foes within 5 ft of the target)
 export const SINGLE_TARGET_SAVE = new Set(['vicious_mockery', 'sacred_flame', 'dissonant_whispers', 'phantasmal_force', 'phantasmal_killer', 'mind_spike', 'blight', 'contagion', 'bestow_curse', 'befuddlement', 'harm', 'finger_of_death', 'disintegrate', 'inflict_wounds', 'hellish_rebuke', 'ensnaring_strike', 'toll_the_dead', 'mind_sliver', 'heat_metal', 'poison_spray']);
@@ -269,7 +277,7 @@ function spendAmmo(g, c, a) {
 export function attack(g, T, a, t, atk, opt = {}) {
   a = C(g, a.uid); t = C(g, t.uid); if (!up(g, t) && t.kind === 'npc') return { miss: true };
   const pc = a.kind === 'pc'; const d = D(g, a, t); const melee = atk.melee && d <= (atk.reach || 5);
-  if (pc && atk.ammo && !melee) { if (!spendAmmo(g, a, atk)) { say(g, `${a.name} is out of ammunition!`); trig(g, 'order_impossible', `${a.name} has no ammunition`); return { miss: true, noAmmo: true }; } }
+  if (pc && atk.ammo && !melee) { if (!spendAmmo(g, a, atk)) { say(g, `${a.name} is out of ammunition!`); failOrder(g, `${a.name} has no ammunition`); return { miss: true, noAmmo: true }; } }
   let adv = !!opt.adv, dis = !!opt.dis; const why = [];
   const tc = conds(g, t);
   if (flag(tc, 'attackedAdv')) { adv = true; why.push('target ' + tc.map(x => x.id).join('/')); }
@@ -530,7 +538,7 @@ export function castSpell(g, T, c, id, L, targets, opt = {}) {
         break; }
       for (let i = 0; i < n; i++) { const t = targets[i % targets.length]; if (t && up(g, C(g, t.uid))) applyDamage(g, T, t, g.roll(m.dice, {}, 'dart').total, m.type, { magical: true }); } break; }
     case 'true_strike': { const t = targets[0] && C(g, targets[0].uid); if (!t || !up(g, t) || !c.side) { say(g, `${c.name} has no target for True Strike.`); break; }
-      const w = trueStrikeWeapon(g, c, t, smod); if (!w) { say(g, `${c.name} has no weapon that can reach ${t.name} for True Strike.`); trig(g, 'order_impossible', `${c.name}: True Strike needs a weapon in reach`); break; }
+      const w = trueStrikeWeapon(g, c, t, smod); if (!w) { say(g, `${c.name} has no weapon that can reach ${t.name} for True Strike.`); failOrder(g, `${c.name}: True Strike needs a weapon in reach`); break; }
       const resists = t.kind === 'npc' && ([...(t.resist || []), ...(t.immune || [])].includes('radiant')); const lvl = c0.level; const bonus = lvl >= 17 ? '3d6' : lvl >= 11 ? '2d6' : lvl >= 5 ? '1d6' : null;
       attack(g, T, c, t, { ...w, name: `${w.name}, True Strike`, type: resists ? w.type : 'radiant', magical: true, trueStrike: bonus }, {}); break; }
     case 'heat_metal': { const t = targets[0] && C(g, targets[0].uid); if (!t || !up(g, t)) break; heatMetalBurn(g, T, c, t, dmgDice(m.dice, m.upcast), dc, sp.name); break; }
@@ -622,7 +630,7 @@ export function resolveBattle(g, orders = {}, { maxRounds = 1, cutoffAfterTurns 
     if (turns >= cutoffAfterTurns) { pauseAtCutoff(g); return { stop: { reason: 'cutoff' }, paused: true }; }
     const uid = e.order[e.turn]; g.triggers = []; takeTurn(g, uid, orders); turns++;
     e = enc(g); const end = checkEnd(g); if (end) return end;
-    const note = g.triggers.filter(t => notices.includes(t.id)), stops = g.triggers.filter(t => !notices.includes(t.id));
+    const note = g.triggers.filter(t => notices.includes(t.id)), stops = g.triggers.filter(t => !notices.includes(t.id) && t.id !== 'order_failed');
     if (note.length) g.event('battle_notice', { notices: note }, () => { const e2 = enc(g); g.set(['encounter', 'notices'], [...(e2.notices || []), ...note.map(t => ({ ...t, text: STOP[t.id], round: e2.round }))]); for (const t of note) say(g, `Notice: ${STOP[t.id]}${t.detail ? ' — ' + t.detail : ''}. Orders keep running.`); });
     // Mid-round resume + reinforcements: do not skip unused thisRound orders. new_enemy
     // still stops the batch once every conscious present hero with a thisRound order has acted.
@@ -780,7 +788,7 @@ function longCastTurn(g, T, c, plan) {
   if (left > 0) { setEffects(g, c, effects(g, c).map(e => (e.id === 'casting' ? { ...e, left } : e))); say(g, `${c.name} keeps casting ${sp.name} (${left} more round${left === 1 ? '' : 's'}).`); return true; }
   remEff(g, c, e => e.id === 'casting'); g.set([...base(c), 'conc'], null);
   const m = spellModel(k.spell); const ally = ['heal', 'buff', 'cure'].includes(m?.kind); let t = k.target ? C(g, k.target) : null; if (!t || isDead(g, t) || (!ally && !up(g, t))) t = ally ? c : pickTarget(g, c, 'nearest');
-  const r = castSpell(g, T, c, k.spell, k.level, t ? [t] : [c], { markTarget: t }); if (!r.ok) { say(g, `${c.name} finishes the words, but ${sp.name} fizzles (${r.why}).`); trig(g, 'order_impossible', `${c.name}: ${sp.name} — ${r.why}`); }
+  const r = castSpell(g, T, c, k.spell, k.level, t ? [t] : [c], { markTarget: t }); if (!r.ok) { say(g, `${c.name} finishes the words, but ${sp.name} fizzles (${r.why}).`); failOrder(g, `${c.name}: ${sp.name} — ${r.why}`); }
   return true;
 }
 // keep a running concentration spell going (orders: thisRound.keep !== false), or let it end; Heat Metal burns again as a bonus action
@@ -842,13 +850,13 @@ function doAction(g, T, c, act, target) {
       const r = d20Test(g, c, 'check', { why: 'Medicine DC 10' }); const tot = r.nat + s.skills.medicine.v + r.bonus; if (tot >= 10) { g.set(['chars', target.cid, 'death', 'stable'], true); say(g, `${c.name} stabilizes ${target.name} (Medicine ${tot}).`); } else say(g, `${c.name} fails to stabilize ${target.name} (Medicine ${tot}).`); return; }
     case 'potion': return usePotionInCombat(g, T, c, act, target);
     case 'check': case 'grapple': case 'shove': case 'hide': return writeInAction(g, T, c, act, target);
-    case 'preserve_life': { if (!(c0.cls === 'cleric' && c0.subclass === 'life' && s.resources.channel_divinity?.left > 0)) { trig(g, 'order_impossible', `${c.name} can't use Preserve Life`); return; } g.set(['chars', c.cid, 'resSpent', 'channel_divinity'], (c0.resSpent.channel_divinity || 0) + 1);
+    case 'preserve_life': { if (!(c0.cls === 'cleric' && c0.subclass === 'life' && s.resources.channel_divinity?.left > 0)) { failOrder(g, `${c.name} can't use Preserve Life`, { line: `${c.name} can't use Preserve Life.` }); return; } g.set(['chars', c.cid, 'resSpent', 'channel_divinity'], (c0.resSpent.channel_divinity || 0) + 1);
       let pool = 5 * c0.level; const hurt = alliesOf(g, c).filter(a => !isDead(g, a) && D(g, c, a) <= 30 && hpOf(g, a) < maxHp(g, a) / 2).sort((x, y) => hpOf(g, x) - hpOf(g, y));
       say(g, `${c.name} channels Preserve Life (${pool} HP).`); for (const a of hurt) { const cap = Math.floor(maxHp(g, a) / 2) - hpOf(g, a); const h = Math.min(cap, pool); if (h > 0) { heal(g, a, h, 'Preserve Life'); pool -= h; } } return; }
-    case 'healing_hands': { if (!target || !(s.resources.healing_hands?.left > 0) || D(g, c, target) > 5) { trig(g, 'order_impossible', `${c.name} can't use Healing Hands`); return; } g.set(['chars', c.cid, 'resSpent', 'healing_hands'], (c0.resSpent.healing_hands || 0) + 1); heal(g, target, g.roll(`${s.pb}d4`, {}, 'Healing Hands').total, 'Healing Hands'); return; }
-    case 'lay_on_hands': { const pool = s.resources.lay_on_hands?.left || 0; if (!target || !pool || D(g, c, target) > 5) { trig(g, 'order_impossible', `${c.name} can't Lay on Hands`); return; } const need = Math.min(pool, act.amount || maxHp(g, target) - hpOf(g, target)); g.set(['chars', c.cid, 'resSpent', 'lay_on_hands'], (c0.resSpent.lay_on_hands || 0) + need); heal(g, target, need, 'Lay on Hands'); return; }
+    case 'healing_hands': { if (!target || !(s.resources.healing_hands?.left > 0) || D(g, c, target) > 5) { failOrder(g, `${c.name} can't use Healing Hands`, { line: `${c.name} can't use Healing Hands.` }); return; } g.set(['chars', c.cid, 'resSpent', 'healing_hands'], (c0.resSpent.healing_hands || 0) + 1); heal(g, target, g.roll(`${s.pb}d4`, {}, 'Healing Hands').total, 'Healing Hands'); return; }
+    case 'lay_on_hands': { const pool = s.resources.lay_on_hands?.left || 0; if (!target || !pool || D(g, c, target) > 5) { failOrder(g, `${c.name} can't Lay on Hands`, { line: `${c.name} can't Lay on Hands.` }); return; } const need = Math.min(pool, act.amount || maxHp(g, target) - hpOf(g, target)); g.set(['chars', c.cid, 'resSpent', 'lay_on_hands'], (c0.resSpent.lay_on_hands || 0) + need); heal(g, target, need, 'Lay on Hands'); return; }
     case 'cast': {
-      const sp = SRD.spells[act.spell]; if (!sp) { trig(g, 'order_impossible', `unknown spell ${act.spell}`); return; }
+      const sp = SRD.spells[act.spell]; if (!sp) { failOrder(g, `unknown spell ${act.spell}`, { corrupt: true }); return; }
       const mdl = spellModel(act.spell); let L = act.level || sp.level; if (L > 0 && !canCastNow(g, c, act.spell, L)) L = pickSlot(g, c, L) || 0;
       let targets = []; if (['save'].includes(mdl.kind) && target && foeFixOn(g) && SINGLE_TARGET_SAVE.has(act.spell)) targets = [target]; else if (['save'].includes(mdl.kind) && target && !(rulesV2(g) && act.spell === 'heat_metal')) targets = foesOf(g, c).filter(f => up(g, f) && D(g, f, target) <= (act.radius ?? 5)).slice(0, act.maxTargets || 3); else if (target) targets = [target];
       if (((mdl.kind === 'buff') || (mdl.kind === 'heal' && mdl.targets)) && Array.isArray(act.targets) && act.targets.length) { // multi-target ally spells (Bless, Aid...): every pick must be alive and in range
@@ -862,7 +870,16 @@ function doAction(g, T, c, act, target) {
       const okRange = target && D(g, c, target) <= (parseInt(sp.range) || (/touch/i.test(sp.range) ? 5 : foeFixOn(g) && selfAreaFt(sp) ? selfAreaFt(sp) : 60));
       if (rulesV2(g) && castRounds(sp) > 1 && castRounds(sp) <= 10) { if ((sp.level === 0 || L) && canCastNow(g, c, act.spell, L || 0) && (okRange || (/self|touch/i.test(sp.range) && !(foeFixOn(g) && selfAreaFt(sp))))) { startLongCast(g, T, c, sp, act.spell, L, target); return; } }
       const res = (sp.level === 0 || L) && (okRange || (/self/i.test(sp.range) && !(foeFixOn(g) && selfAreaFt(sp)))) ? castSpell(g, T, c, act.spell, L, targets.length ? targets : [c], { dtype: act.dtype, markTarget: target }) : { ok: false, why: okRange ? 'no slot left' : 'out of range' };
-      if (!res.ok) { say(g, `${c.name} can't cast ${sp.name} (${res.why}); attacks instead.`); trig(g, 'order_impossible', `${c.name}: ${sp.name} — ${res.why}`); const t = pickTarget(g, c, 'nearest'); if (t) attackAction(g, T, c, t, {}); }
+      if (!res.ok) {
+        if (orderContinueOn(g)) {
+          say(g, res.why === 'out of range' ? `${c.name}'s ${sp.name} fizzles, out of reach.` : `${c.name}'s ${sp.name} fizzles (${res.why}).`);
+          failOrder(g, `${c.name}: ${sp.name} — ${res.why}`);
+        } else {
+          say(g, `${c.name} can't cast ${sp.name} (${res.why}); attacks instead.`);
+          trig(g, 'order_impossible', `${c.name}: ${sp.name} — ${res.why}`);
+          const t = pickTarget(g, c, 'nearest'); if (t) attackAction(g, T, c, t, {});
+        }
+      }
       return; }
     case 'attack': default: if (target) attackAction(g, T, c, target, act); else say(g, `${c.name} has no target in reach.`);
   }
@@ -932,15 +949,15 @@ function bonusAction(g, T, c, b) {
   if (b.do === 'cast') { const sp = SRD.spells[b.spell]; const m = spellModel(b.spell); if (!m?.bonusAction) return; const ally = ['heal', 'buff', 'cure'].includes(m.kind) && m.effect !== 'hunters_mark' && m.effect !== 'hex'; const t = ally ? pickAlly(g, c, b.target || 'ally_lowest') : pickTarget(g, c, b.target || 'nearest');
     if (!t) return; if ((m.effect === 'hunters_mark' || m.effect === 'hex') && effects(g, c).some(e => e.id === m.effect && up(g, C(g, e.target) || {}) )) return;
     if (ally && m.kind === 'heal' && b.onlyIfDown && hpOf(g, t) > 0) return;
-    const rng = parseInt(sp.range) || 60; if (D(g, c, t) > rng) { trig(g, 'order_impossible', `${c.name}: ${sp.name} out of range`); return; }
+    const rng = parseInt(sp.range) || 60; if (D(g, c, t) > rng) { failOrder(g, `${c.name}: ${sp.name} out of range`, { line: `${c.name}'s ${sp.name} fizzles, out of reach.` }); return; }
     const fe = b.spell === 'hunters_mark' && s.resources.favored_enemy?.left > 0; if (fe) { g.set(['chars', c.cid, 'resSpent', 'favored_enemy'], (c0.resSpent.favored_enemy || 0) + 1); const r = castSpell(g, T, c, b.spell, 1, [t], { markTarget: t, freeCast: true }); if (r.ok) T.bonusUsed = true; return; }
-    const L = sp.level ? pickSlot(g, c, b.level || sp.level) : 0; const r = castSpell(g, T, c, b.spell, L, [t], { markTarget: t }); if (r.ok) { T.bonusUsed = true; if (b.spell === 'spiritual_weapon') T.castSW = true; } else trig(g, 'order_impossible', `${c.name}: ${sp.name} — ${r.why}`); return; }
+    const L = sp.level ? pickSlot(g, c, b.level || sp.level) : 0; const r = castSpell(g, T, c, b.spell, L, [t], { markTarget: t }); if (r.ok) { T.bonusUsed = true; if (b.spell === 'spiritual_weapon') T.castSW = true; } else failOrder(g, `${c.name}: ${sp.name} — ${r.why}`, { line: `${c.name}'s ${sp.name} fizzles (${r.why}).` }); return; }
 }
 function writeInAction(g, T, c, act, target) {
   const skill = act.skill; const dc = act.dc; const s = sheet(g, c);
   if (!skill || dc == null) { say(g, `${c.name}'s write-in was not ruled, so the locked Action stands.`); return; }
   if (['grapple', 'shove'].includes(act.do)) {
-    if (!target || !up(g, target) || D(g, c, target) > 5) { say(g, `${c.name} can't reach a target to ${act.do}.`); trig(g, 'order_impossible', `${c.name} can't reach to ${act.do}`); return; }
+    if (!target || !up(g, target) || D(g, c, target) > 5) { say(g, `${c.name} can't reach a target to ${act.do}.`); failOrder(g, `${c.name} can't reach to ${act.do}`); return; }
   }
   const sk = s.skills[skill] || { v: s.mods[skill] || 0, parts: [{ src: skill, v: s.mods[skill] || 0 }] };
   const r = d20Test(g, c, 'check', { why: `${skill.replace(/_/g, ' ')} vs DC ${dc}` });
@@ -958,7 +975,7 @@ function writeInAction(g, T, c, act, target) {
 }
 function usePotionInCombat(g, T, c, act, target) {
   const c0 = ch(g, c); target = target || c; const idx = c0.inventory.findIndex(i => (act.item ? i.uid === act.item || i.id === act.item : /^potion_of_healing/.test(i.id)) && i.qty > 0);
-  if (idx < 0) { say(g, `${c.name} has no potion.`); trig(g, 'order_impossible', `${c.name} has no potion`); return; }
+  if (idx < 0) { say(g, `${c.name} has no potion.`); failOrder(g, `${c.name} has no potion`); return; }
   if (D(g, c, target) > 5) { say(g, `${target.name} is out of reach for a potion.`); return; }
   const it = c0.inventory[idx]; const d = itemDef(it); g.set(['chars', c.cid, 'inventory', idx, 'qty'], it.qty - 1); T.bonusUsed = true;
   if (d.use?.heal) heal(g, target, g.roll(d.use.heal, {}, d.name).total, d.name);

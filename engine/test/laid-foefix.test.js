@@ -66,3 +66,55 @@ test('Thunderwave pushes a foe that fails its save 10 ft (one square) away from 
   }
   assert.ok(fails > 0 && saves > 0, `need both outcomes (fails ${fails}, saves ${saves})`);
 });
+
+test('from Night 16 a failed order loses only that action; the rest of the turn and the round play on; earlier nights still stop', async () => {
+  const { orderContinueOn, ORDER_CONTINUE_NIGHT } = await import('../src/combat.js');
+  const { rebuild } = await import('../src/game.js');
+  const { Dice } = await import('../src/index.js');
+  assert.equal(ORDER_CONTINUE_NIGHT, 16);
+  const GIMP = [{ monster: 'tough', uid: 'gimp1', name: 'Gimp Guard', pos: [4, 3], tier: 'Medium' }];
+  const orders = {
+    bard3: { thisRound: { move: [1, 4], bonus: { do: 'cast', spell: 'healing_word', target: 'self' }, action: { do: 'cast', spell: 'thunderwave', target: 'gimp1' } } },
+    paladin3: { thisRound: { move: 'hold', action: { do: 'dodge' } } },
+  };
+  const run = (night, seed = 'oor') => {
+    const g = fight(night, GIMP, { dice: new Dice(seed), party: [['bard3', [2, 3]], ['paladin3', [3, 3]]] });
+    tx(g, () => g.set(['encounter', 'order'], ['bard3', 'gimp1', 'paladin3']));
+    const r = resolveBattle(g, orders, { maxRounds: 1 });
+    return { g, r, L: lines(g), pos: C(g, 'bard3').pos.slice() };
+  };
+  assert.equal(orderContinueOn(fight(15, GIMP)), false);
+  assert.equal(orderContinueOn(fight(16, GIMP)), true);
+  assert.equal(orderContinueOn(fight(16, GIMP, { allRules: false })), false);
+
+  const old = run(15);
+  assert.equal(old.r.stop.reason, 'order_impossible', old.L.join('\n'));
+  assert.deepEqual(old.pos, [1, 4], 'Night 15 still moves before the failed spell');
+  assert.ok(old.L.some(l => /regains \d+ HP \(Healing Word\)/.test(l)), 'Night 15 still resolves a valid bonus');
+  assert.ok(old.L.some(l => /can't cast Thunderwave \(out of range\); attacks instead/.test(l)), old.L.join('\n'));
+  assert.ok(old.L.some(l => /Battle stops: An order could not be carried out/.test(l)));
+  assert.ok(!old.L.some(l => /takes the Dodge action/.test(l)), 'Night 15 still cuts the rest of the round');
+  assert.ok(!old.L.some(l => /^Gimp Guard → /.test(l)), old.L.join('\n'));
+  assert.deepEqual(rebuild(old.g.log, old.g.initial), old.g.state, 'Night 15 log still replays');
+
+  const neu = run(16);
+  assert.equal(neu.r.stop.reason, 'round_limit', neu.L.join('\n'));
+  assert.deepEqual(neu.pos, [1, 4], 'Night 16 still moves');
+  assert.ok(neu.L.some(l => /regains \d+ HP \(Healing Word\)/.test(l)), 'Night 16 still resolves a valid bonus');
+  assert.ok(neu.L.some(l => /Thunderwave fizzles, out of reach/.test(l)), neu.L.join('\n'));
+  assert.ok(!neu.L.some(l => /attacks instead/.test(l)), 'the failed action is lost, not replaced');
+  assert.ok(!neu.L.some(l => /Battle stops: An order could not be carried out/.test(l)));
+  assert.ok(neu.L.some(l => /takes the Dodge action/.test(l)), 'the other hero still acts');
+  assert.ok(neu.L.some(l => /^Gimp Guard → /.test(l)), 'foes still act');
+  assert.deepEqual(rebuild(neu.g.log, neu.g.initial), neu.g.state);
+
+  // a corrupt order (unknown spell) still hard-stops
+  const g = fight(16, GIMP, { dice: new Dice('corrupt'), party: [['bard3', [2, 3]], ['paladin3', [3, 3]]] });
+  tx(g, () => g.set(['encounter', 'order'], ['bard3', 'gimp1', 'paladin3']));
+  const r = resolveBattle(g, { bard3: { thisRound: { move: [1, 4], action: { do: 'cast', spell: 'not_a_real_spell', target: 'gimp1' } } }, paladin3: { thisRound: { move: 'hold', action: { do: 'dodge' } } } }, { maxRounds: 1 });
+  const L = lines(g);
+  assert.equal(r.stop.reason, 'order_impossible', L.join('\n'));
+  assert.deepEqual(C(g, 'bard3').pos, [1, 4], 'a corrupt order still allows a valid move, then hard-stops');
+  assert.ok(L.some(l => /Battle stops: An order could not be carried out/.test(l)));
+  assert.ok(!L.some(l => /takes the Dodge action/.test(l)), 'a corrupt order still hard-stops the round');
+});
