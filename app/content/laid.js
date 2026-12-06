@@ -267,4 +267,21 @@ export const NIGHTS = [
     freeDc: 11, absentText: 'Fights on their preset stance.',
     after: { effects: [] },
     next: 'The stair is open and the fight is on. Orders for the next rounds stay open until everyone locks.' },
+
+  { n: 12, id: 'laid1n12', adventure: 'laid1', title: 'The Velvet Trapdoor', place: 'The Pearl & Paddle \u00b7 the cellar stair', bg: 'city', time: 'Morning', battle: true,
+    prose: [
+      'Previously: Y\u00e4est\u2019s Vicious Mockery washed off the Gimp Guard and The Latex Rug; the guard\u2019s glancing crossbow bolt caught the bard; the rug slid closer; Biggus\u2019s longsword and Divine Smite bloodied the rug and sapped it.',
+      'Round 2. Ivo still has the cellar side of the stair, and the second hooded figure has not come up. Biggus has closed with the rug and is also within reach of the Gimp Guard. Y\u00e4est is still where he stood when the bolt landed, a little worse for it. The Latex Rug is bloodied, sapped, and close enough to try a wrap. The Gimp Guard is unhurt and close.',
+      'This is still a close fight on ten-foot squares. Set where you move, what you do, and a standing order for when things go wrong. One round plays tonight, then the table stops for new orders.',
+    ],
+    quote: { who: 'Ivo the Iron, from the stair', text: '\u201cIt looks less friendly than it did. I still have this door.\u201d' },
+    playerNote: 'Ivo is still holding the cellar stair, so only one Gimp Guard is up, plus The Latex Rug, which is hurt and will try to smother whoever is nearest. The last cut sapped the rug. This is a fight on ten-foot squares. One round plays, then the table stops for new orders.',
+    moves: [
+      { id: 'close', label: 'Press the wounded rug, or the guard now in reach', tags: ['fight'], hint: 'Biggus is already close to both. The rug is hurt; the hooded figure is not.' },
+      { id: 'rug', label: 'Keep the Latex Rug from smothering an ally', tags: ['fight'], hint: 'It is next to Biggus now, and a rug like that does not wait to be asked twice.' },
+      { id: 'stair', label: 'Hold the stair with Ivo at your back', tags: ['fight'], hint: 'One guard did not come up because Ivo is there. Keep it that way.' },
+    ],
+    freeDc: 11, absentText: 'Fights on their preset stance.',
+    after: { effects: [] },
+    next: 'The fight on the stair goes on. Orders for the next rounds stay open until everyone locks.' },
 ];
