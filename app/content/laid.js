@@ -386,6 +386,28 @@ export const NIGHTS = [
     freeDc: 11, absentText: 'Takes a cot in the storeroom and sleeps like a person who has finally stopped counting lamps.',
     after: { rest: { kind: 'long', food: 'inn', water: 'inn' }, effects: [] },
     next: 'The house is paying and the stair is open. What they do with a rested morning, and a level apiece, decides how far down they go.' },
+  { n: 19, id: 'laid1n19', adventure: 'laid1', title: 'The Waiting Room', place: 'The Undercroft \u00b7 the foot of the stair', bg: 'city', time: 'Morning', battle: false,
+    prose: [
+      'Previously: Mother Gussetta paid the bill, poured one drink each, and kept the rest behind her gold tooth, while Y\u00e4est\u2019s look down the stair found nothing but red lamplight. A long rest on the house put both heroes at full strength, and both reached level 4.',
+      'There is only one way to go from a lit stair, and it is down. At the bottom the red lamps give way to a velvet parlor with a carpet that has seen things, a low brass rail, and a rope on posts with a line of very patient chairs behind it. A bouncer the size of a wardrobe stands at the rope with a clipboard, a gentle expression, and the settled courtesy of a man who has never once had to raise his voice. Past him is a membership desk with a bell and a brass lamp, and along the far wall a cloakroom whose hooks hold coats of a very specific kind, all of them labeled, none of them unclaimed.',
+      'A sign over the inner door says that membership is a privilege and that waiting is half the pleasure. The bouncer looks at Biggus and then at Y\u00e4est and then at his clipboard, and says in a voice like a pleasant cellar that tonight, as every night, everyone is welcome to wait.',
+    ],
+    quote: { who: 'The bouncer at the rope', text: '\u201cGood morning, and welcome. The line forms behind the rope, the desk is open to members, and I do ask that nobody touches the coats.\u201d' },
+    playerNote: 'The stair ends in a velvet waiting room with a bouncer at the rope, a membership desk, and a cloakroom full of very specific coats. The inner door is shut, and nobody is hurrying anybody.',
+    moves: [
+      { id: 'gregor', label: 'Mind your manners and join the line like proper customers', tags: ['talk'], check: { skill: 'persuasion', dc: 11 }, hint: 'The bouncer is polite to a fault, and the fault is that he respects anyone who is polite back.',
+        success: { text: 'You queue, you ask after his evening, and you compliment the clipboard. The bouncer, whose name turns out to be Gregor, admits he does not get many people who ask, and tells you in confidence that he has never pushed anyone who stood properly in line and does not plan to start.', effects: [{ flag: 'gregor_manners', flagText: 'Gregor the bouncer respects people who queue and ask politely' }, { xp: 25, who: 'self', why: 'minded manners at the rope' }] },
+        failure: { text: 'You join the line and promptly try to improve it. Gregor thanks you for your suggestions, notes them on the clipboard, and moves you one chair back.', effects: [] } },
+      { id: 'desk', label: 'Charm the membership desk and read the sign-in book', tags: ['notice'], check: { skill: 'investigation', dc: 11 }, hint: 'The clerk is bored, the book is open, and nobody has ever checked what is written in it.',
+        success: { text: 'The clerk is bored enough to be charmed, and while she checks a name that is not yours, you read the book upside down. Several of the Row\u2019s shuttered houses are entered as members, all paid up in the week before they closed, and a note in the margin says only: closed eye, as agreed.', effects: [{ flag: 'desk_book', flagText: 'the sign-in book lists the Row\u2019s shuttered houses as paid-up members the week before they closed' }, { xp: 25, who: 'self', why: 'read the sign-in book' }] },
+        failure: { text: 'The clerk turns the book face-down with a practiced hand and offers you a mint, a pamphlet, and a long look. She does not offer a pen.', effects: [] } },
+      { id: 'coats', label: 'Look through the cloakroom coats while nobody is looking', tags: ['sneak'], check: { skill: 'sleight_of_hand', dc: 11 }, hint: 'Every coat has a label and every pocket has a story, and the cloakroom attendant has stepped out.',
+        success: { text: 'You are fast, you are quiet, and you are in a pocket before the nearest hook has finished swinging. It holds a brass membership token stamped with a closed eye, which fits the seal you have already seen and is easy to slip back as if nothing had happened.', effects: [{ flag: 'member_token', flagText: 'a brass membership token stamped with a closed eye, found in a cloakroom coat' }, { xp: 25, who: 'self', why: 'went through the cloakroom coats' }] },
+        failure: { text: 'A coat falls off its hook with the sound of fourteen small bells. Gregor does not turn around, but he does say, kindly and quite clearly, \u201cI did ask.\u201d', effects: [] } },
+    ],
+    freeDc: 11, absentText: 'Takes a chair in the line and waits with great patience, the way a person does who has finally stopped counting lamps.',
+    after: { effects: [] },
+    next: 'The rope is up and the desk is open. What they bring through the inner door, and how they asked to go through it, is up to them.' },
 ];
 
 
