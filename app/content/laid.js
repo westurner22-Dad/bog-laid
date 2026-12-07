@@ -364,7 +364,30 @@ export const NIGHTS = [
     freeDc: 11, absentText: 'Fights on their preset stance.',
     after: { effects: [] },
     next: 'The fight on the stair goes on. Orders for the next rounds stay open until everyone locks.' },
+  { n: 18, id: 'laid1n18', adventure: 'laid1', title: 'On the House', place: 'The Pearl & Paddle \u00b7 the cellar stair', bg: 'city', time: 'Morning', battle: false,
+    prose: [
+      'Previously: Y\u00e4est\u2019s natural 20 and a Good Vibrations hit finished the Gimp Guard, which put the last of the trapdoor\u2019s welcome party on the flagstones. Each hero earned 412 XP and found 3 gp, and both are ready for level 4.',
+      'The cellar stair is quiet in the way a room is quiet after something very loud has finished. The Latex Rug lies flat and polite where it fell, the Gimp Guard has been propped on a crate with its hood still zipped, and Ivo has dragged a lamp over so everyone can look at the mess properly. Mother Gussetta Pringle comes down the back stair in her good boots with a ledger under one arm and a bottle under the other, takes one long look at the carpet, and announces that the house will be paying for everything, \u201cincluding the rug, God help us, and the sulking.\u201d',
+      'The rest of the morning belongs to them. There is a hot meal coming, there are clean cots in the storeroom, and Ivo has a rematch he has been rehearsing since the last time. The stair still goes down behind the rack, and it is lit, red, and not a bit sorry.',
+    ],
+    quote: { who: 'Mother Gussetta Pringle, from the back stair', text: '\u201cSit. Eat. Nobody goes down my stair on an empty stomach, and nobody goes down it before I\u2019ve counted what the carpet owes me.\u201d' },
+    playerNote: 'The fight on the stair is over and the house is paying. It is a quiet morning with a long rest on the house, and both heroes are ready to level up to 4 on the sheet. Ivo wants his rematch, Mother Gussetta wants to talk, and the stair still goes down behind the rack.',
+    moves: [
+      { id: 'gussetta', label: 'Sit down with Mother Gussetta Pringle and hear what the house owes you', tags: ['talk'], check: { skill: 'persuasion', dc: 11 }, hint: 'She is paying for the damage, and she is still deciding what she thinks of two strangers who stopped the rug.',
+        success: { text: 'Mother Gussetta pours two glasses and, after a moment of grim consideration, a third for herself. She has been watching the cellar for years without being able to prove a thing, and she says plainly that she is glad someone finally went down there.', effects: [{ flag: 'gussetta_ally', flagText: 'Mother Gussetta Pringle is glad the duo went down, and is paying for the damage' }, { xp: 25, who: 'self', why: 'sat down with Mother Gussetta' }] },
+        failure: { text: 'Mother Gussetta pays the bill, counts the change twice, and pours exactly one drink each. The rest she keeps behind her gold tooth.', effects: [] } },
+      { id: 'ivo', label: 'Take Ivo\u2019s rematch at the cellar table', tags: ['fight'], check: { skill: 'athletics', dc: 11 }, hint: 'He has been waiting since Y\u00e4est beat him in front of the whole Row, and he has not forgotten how.',
+        success: { text: 'Ivo sets his elbow down like a man laying a foundation, and the match is long, loud, and unfair in the traditional way. When it is done, he stares at his own hand for a while, and then he shakes yours, which in Ivo is a speech.', effects: [{ flag: 'ivo_rematch_won', flagText: 'Ivo took his rematch at the cellar table and lost it fairly' }, { xp: 25, who: 'self', why: 'won Ivo\u2019s rematch' }] },
+        failure: { text: 'Ivo wins, slowly and with great dignity, and spends the next ten minutes explaining the win to anyone who will stay still.', effects: [] } },
+      { id: 'stair', label: 'Look down the open stair while the lamps are lit', tags: ['notice'], check: { skill: 'perception', dc: 11 }, hint: 'Something sent the guard and the rug up in a hurry, and the stair is still open.',
+        success: { text: 'The stair drops into a velvet-lined corridor under a row of red lamps, and from the landing you can see more than one door. Somewhere past them, faintly, something is still playing a music box.', effects: [{ flag: 'stair_seen', flagText: 'the open stair leads to a velvet corridor with more than one door' }, { xp: 25, who: 'self', why: 'looked down the stair' }] },
+        failure: { text: 'The lamps below are red enough to make anything look like a corridor, and the stair keeps its secrets for another night.', effects: [] } },
+    ],
+    freeDc: 11, absentText: 'Takes a cot in the storeroom and sleeps like a person who has finally stopped counting lamps.',
+    after: { rest: { kind: 'long', food: 'inn', water: 'inn' }, effects: [] },
+    next: 'The house is paying and the stair is open. What they do with a rested morning, and a level apiece, decides how far down they go.' },
 ];
+
 
 
 
