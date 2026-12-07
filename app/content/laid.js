@@ -408,6 +408,28 @@ export const NIGHTS = [
     freeDc: 11, absentText: 'Takes a chair in the line and waits with great patience, the way a person does who has finally stopped counting lamps.',
     after: { effects: [] },
     next: 'The rope is up and the desk is open. What they bring through the inner door, and how they asked to go through it, is up to them.' },
+  { n: 20, id: 'laid1n20', adventure: 'laid1', title: 'The Inner Door', place: 'The Undercroft \u00b7 The Waiting Room', bg: 'city', time: 'Morning', battle: false,
+    prose: [
+      'Previously: Biggus minded his manners in the line and learned Gregor respects anyone who does, and Y\u00e4est read the sign-in book, which lists the Row\u2019s shuttered houses as paid-up members the week before they closed.',
+      'The line has moved along, the way lines do when the person in charge has decided to like you. Gregor stands at the rope with his clipboard held to his chest, and he nods to Biggus as one regular would nod to another. Behind the desk the clerk has gone back to her bell and her lamp, and along the far wall the cloakroom holds a row of coats, each on its hook, each labeled, each with a pocket that looks like it has something to say.',
+      'Beyond the rope is the inner door. It is black, padded, and buttoned like a sofa, with a small brass slot where a mouth would be if a door had a mouth. The slot is shaped exactly like a word waiting to be said, and nothing about it suggests it will open for a shoulder.',
+    ],
+    quote: { who: 'Gregor, at the rope', text: '\u201cYou are welcome to wait, gentlemen. The inner door is a matter of manners, and of one word.\u201d' },
+    playerNote: 'The line is friendly, the cloaks are hanging, and the inner door has a brass slot for a single word. Gregor is in a good mood, and nobody is in a hurry.',
+    moves: [
+      { id: 'word', label: 'Ask Gregor, politely, what word opens the inner door', tags: ['talk'], check: { skill: 'persuasion', dc: 11 }, hint: 'Gregor respects good manners, and a polite regular is a regular he will talk to.',
+        success: { text: 'You stand in line, ask after his evening, and compliment the clipboard. Gregor looks around, leans down, and tells you that the word is not on any list he keeps, but that members have been known to leave notes in their coat pockets, if anyone cared to look.', effects: [{ flag: 'gregor_hint', flagText: 'Gregor hints that members leave notes in their coat pockets' }, { xp: 25, who: 'self', why: 'asked Gregor politely' }] },
+        failure: { text: 'Gregor smiles, taps the clipboard, and says that a word, like a good queue, is not something one is simply given.', effects: [] } },
+      { id: 'coats', label: 'Go through the cloakroom coats while the attendant is away', tags: ['sneak'], check: { skill: 'sleight_of_hand', dc: 11 }, hint: 'Every coat has a label and every pocket has a story, and the attendant has stepped out.',
+        success: { text: 'You are fast and quiet, and you are in a pocket before the nearest hook has finished swinging. It holds a folded note in a tidy hand, and a brass membership token stamped with a closed eye, which fits the seal you have already seen.', effects: [{ flag: 'coat_note', flagText: 'a folded note and a closed-eye membership token, found in a cloakroom coat' }, { xp: 25, who: 'self', why: 'went through the cloakroom coats' }] },
+        failure: { text: 'A coat falls off its hook with the sound of fourteen small bells. Gregor does not turn around, but he does say, kindly and quite clearly, \u201cI did ask.\u201d', effects: [] } },
+      { id: 'slot', label: 'Study the brass slot on the inner door', tags: ['notice'], check: { skill: 'investigation', dc: 11 }, hint: 'It is shaped like a word, and the door gives nothing away to a shoulder.',
+        success: { text: 'The slot is not a lock at all. It is a small brass ear, and the door is listening. Scratches around its rim show where many people have leaned in close to say something, and a single word has been worn smooth by repetition.', effects: [{ flag: 'door_listens', flagText: 'the inner door listens for a spoken word, worn smooth by repetition' }, { xp: 25, who: 'self', why: 'studied the brass slot' }] },
+        failure: { text: 'The slot is brass, cold, and completely unhelpful, and the door remains a door.', effects: [] } },
+    ],
+    freeDc: 11, absentText: 'Takes a chair in the line and waits with great patience, the way a person does who has finally stopped counting lamps.',
+    after: { effects: [] },
+    next: 'The inner door is listening. What word it wants, and who says it, is up to them.' },
 ];
 
 
