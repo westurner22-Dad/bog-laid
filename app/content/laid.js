@@ -506,6 +506,22 @@ export const NIGHTS = [
     freeDc: 11, absentText: 'Fights on their preset stance.',
     after: { effects: [] },
     next: 'The door is open and the fight is on. Orders for the next rounds stay open until everyone locks.' },
+  { n: 24, id: 'laid1n24', adventure: 'laid1', title: 'Gregor the Velvet Rope', place: 'The Undercroft \u00b7 The Waiting Room', bg: 'city', time: 'Morning', battle: true,
+    prose: [
+      'Previously: Y\u00e4est\u2019s dart went wide, Gregor\u2019s opening swing missed Biggus, and Gregor\u2019s swing as Biggus walked away did not; Biggus blessed them both and took 16 for the view. The Doorman\u2019s bolt hit the wall.',
+      'Round 2. Gregor stands near the chairs, unhurt and unhurried. The Doorman is still behind the rope with his crossbow. Biggus is out on the open floor at 20 of 36, glowing a little and blessed, and Y\u00e4est is back against the wall, blessed too, with a long throw to anything that matters.',
+      'This is still a close fight on ten-foot squares. Set where you move, what you do, and a standing order for when things go wrong. One round plays tonight, then the table stops for new orders.',
+    ],
+    quote: { who: 'Gregor the Velvet Rope', text: '\u201cI do apologize for the club. It is not personal. It is the rope.\u201d' },
+    playerNote: 'Gregor is unhurt near the chairs and the Doorman is still behind the rope. Biggus is at 20 of 36 and both of you carry Bless. This is a fight on ten-foot squares. One round plays, then the table stops for new orders.',
+    moves: [
+      { id: 'gregor', label: 'Take on Gregor and keep him from the bard', tags: ['fight'], hint: 'He is unhurt, polite, and hits like a closing door.' },
+      { id: 'doorman', label: 'Clear the Doorman off the rope', tags: ['fight'], hint: 'He has a crossbow and a tidy waistcoat, and not much patience.' },
+      { id: 'steady', label: 'Steady Biggus before the next exchange', tags: ['fight'], hint: 'He is at 20 of 36 and Gregor does not mind chasing.' },
+    ],
+    freeDc: 11, absentText: 'Fights on their preset stance.',
+    after: { effects: [] },
+    next: 'The fight goes on. Orders for the next rounds stay open until everyone locks.' },
 ];
 
 
