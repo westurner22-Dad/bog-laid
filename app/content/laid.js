@@ -484,9 +484,8 @@ export const NIGHTS = [
         } },
         partyPos: [[2, 3], [2, 4]],
         foes: [
-          { monster: 'ogre', name: 'Gregor the Velvet Rope', pos: [6, 4], uid: 'gregor', boss: true, tier: 'Hard', acAdj: 0, tactics: { fleeAt: 0.7, fleeFlag: 'gregor_yielded' }, defeatText: 'Gregor sets down his greatclub with great care, sits in the nearest chair, and says in his pleasant cellar of a voice that the line, in the circumstances, may now be considered closed.' },
-          { monster: 'bandit', name: 'Doorman', pos: [5, 2], uid: 'doorman1', tier: 'Easy', acAdj: 0, tactics: { flee: true }, defeatText: 'The first Doorman puts down his crossbow, straightens his waistcoat, and decides he is on his break.' },
-          { monster: 'bandit', name: 'Doorman', pos: [5, 6], uid: 'doorman2', tier: 'Easy', acAdj: 0, tactics: { flee: true }, defeatText: 'The second Doorman folds up against the wall and apologizes to the carpet.' }
+          { monster: 'ogre', name: 'Gregor the Velvet Rope', pos: [6, 4], uid: 'gregor', boss: true, tier: 'Hard', acAdj: 0, defeatText: 'Gregor sets down his greatclub with great care, sits in the nearest chair, and says in his pleasant cellar of a voice that the line, in the circumstances, may now be considered closed.' },
+          { monster: 'bandit', name: 'Doorman', pos: [5, 2], uid: 'doorman1', tier: 'Easy', acAdj: 0, tactics: { flee: true }, defeatText: 'The Doorman puts down his crossbow, straightens his waistcoat, and decides he is on his break.' }
         ]
       }
     },
@@ -494,14 +493,14 @@ export const NIGHTS = [
   { n: 23, id: 'laid1n23', adventure: 'laid1', title: 'Gregor the Velvet Rope', place: 'The Undercroft \u00b7 The Waiting Room', bg: 'city', time: 'Morning', battle: true,
     prose: [
       'Previously: Biggus said the word softly into the brass slot and, with a little help from his luck, the inner door swung open on a velvet corridor. Y\u00e4est had Suggestion ready as a second plan and did not need it.',
-      'The door opens, and the room has an opinion about it. Gregor sets his clipboard on the nearest chair, which is the first time anyone has seen him put it down, and draws himself up to a height that is mostly wardrobe. Two Doormen in tidy waistcoats step out from behind the rope with crossbows, as if they have been waiting for the cue. The rope itself stays up, because rules are rules.',
-      'Gregor has liked these two all morning, and he says so, kindly, as he lifts a greatclub the length of a church pew. He explains that the inner door is for members, that members are given a polite warning, and that this is it. This is a close fight on ten-foot squares, not a war. Set where you move, what you do, and a standing order for when things go wrong. One round plays tonight, then the table stops for new orders.',
+      'The door opens, and the room has an opinion about it. Gregor sets his clipboard on the nearest chair, which is the first time anyone has seen him put it down, and draws himself up to a height that is mostly wardrobe. A Doorman in a tidy waistcoat steps out from behind the rope with a crossbow, as if he has been waiting for the cue. The rope itself stays up, because rules are rules.',
+      'Gregor has liked this Doorman all morning, and he says so, kindly, as he lifts a greatclub the length of a church pew. He explains that the inner door is for members, that members are given a polite warning, and that this is it. This is a close fight on ten-foot squares, not a war. Set where you move, what you do, and a standing order for when things go wrong. One round plays tonight, then the table stops for new orders.',
     ],
     quote: { who: 'Gregor the Velvet Rope', text: '\u201cI do apologize. The rule is the rule. Everyone is welcome to wait, and that is all anyone is welcome to do.\u201d' },
-    playerNote: 'Gregor, a very large and very polite bouncer, and two Doormen with crossbows stand between you and the open door. The room has walls on both sides and a few chairs in the way. This is a fight on ten-foot squares. One round plays, then the table stops for new orders.',
+    playerNote: 'Gregor, a very large and very polite bouncer, and a Doorman with a crossbow stand between you and the open door. The room has walls on both sides and a few chairs in the way. This is a fight on ten-foot squares. One round plays, then the table stops for new orders.',
     moves: [
       { id: 'gregor', label: 'Take on Gregor and keep him from the bard', tags: ['fight'], hint: 'He is large, polite, and hits like a closing door.' },
-      { id: 'doormen', label: 'Clear the Doormen off the rope', tags: ['fight'], hint: 'They have crossbows and tidy waistcoats, and not much patience.' },
+      { id: 'doormen', label: 'Clear the Doorman off the rope', tags: ['fight'], hint: 'He has a crossbow and a tidy waistcoat, and not much patience.' },
       { id: 'door', label: 'Hold the open doorway while the others fight', tags: ['fight'], hint: 'The inner door is open, and neither side wants to give it up.' },
     ],
     freeDc: 11, absentText: 'Fights on their preset stance.',
