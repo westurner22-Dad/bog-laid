@@ -430,6 +430,28 @@ export const NIGHTS = [
     freeDc: 11, absentText: 'Takes a chair in the line and waits with great patience, the way a person does who has finally stopped counting lamps.',
     after: { effects: [] },
     next: 'The inner door is listening. What word it wants, and who says it, is up to them.' },
+  { n: 21, id: 'laid1n21', adventure: 'laid1', title: 'The Folded Note', place: 'The Undercroft \u00b7 The Waiting Room', bg: 'city', time: 'Morning', battle: false,
+    prose: [
+      'Previously: Gregor told Biggus that members leave notes in their coat pockets, and Y\u00e4est found one in the cloakroom, folded and tidy, beside a brass token stamped with a closed eye.',
+      'The cloakroom attendant is still away, which is either a mercy or a trap, and the coats hang in a row like a line of people who have all agreed to keep quiet. The folded note sits in Y\u00e4est\u2019s hand, warm from the pocket, and the brass slot in the inner door catches the red lamplight and gives nothing back.',
+      'Gregor has not moved from the rope. He is watching the two of them with the mild, patient interest of a man who has seen a great many people try to open a door, and who rather hopes they will do it properly.',
+    ],
+    quote: { who: 'Gregor, at the rope', text: '\u201cA note is a courtesy, gentlemen. What you do with a courtesy is up to you.\u201d' },
+    playerNote: 'There is a folded note from the cloakroom, a brass token with a closed eye, and an inner door with a slot for one word. Gregor is in a good mood and is watching.',
+    moves: [
+      { id: 'note', label: 'Read the folded note from the cloakroom coat', tags: ['notice'], check: { skill: 'investigation', dc: 11 }, hint: 'It is in a tidy hand, folded small, and it was left where members could find it.',
+        success: { text: 'The note is short and in a tidy hand. It says that the word for the inner door is the one you say when you want everything to stop, and that it is not to be shouted.', effects: [{ flag: 'note_read', flagText: 'the note says the door\u2019s word is the one you say to make everything stop, and not to be shouted' }, { xp: 25, who: 'self', why: 'read the folded note' }] },
+        failure: { text: 'The note is folded so small and written so fine that it reads like a laundry list, and the laundry list is not helpful.', effects: [] } },
+      { id: 'slot', label: 'Study the brass slot on the inner door', tags: ['notice'], check: { skill: 'investigation', dc: 11 }, hint: 'It is shaped like a word, and the door gives nothing away to a shoulder.',
+        success: { text: 'The slot is not a lock at all. It is a small brass ear, and the door is listening. Scratches around its rim show where many people have leaned in close to say something, and a single word has been worn smooth by repetition.', effects: [{ flag: 'door_listens', flagText: 'the inner door listens for a spoken word, worn smooth by repetition' }, { xp: 25, who: 'self', why: 'studied the brass slot' }] },
+        failure: { text: 'The slot is brass, cold, and completely unhelpful, and the door remains a door.', effects: [] } },
+      { id: 'gregor', label: 'Ask Gregor, as a polite regular, whether he would mind the door for you', tags: ['talk'], check: { skill: 'persuasion', dc: 11 }, hint: 'He respects good manners, and a polite regular is a regular he will talk to.',
+        success: { text: 'You ask after his evening and compliment the clipboard again. Gregor admits the door is not his to open, but he says that anyone who says the word softly, the way you would say good night, will be let through, and that anyone who shouts it will be shown the line.', effects: [{ flag: 'gregor_softly', flagText: 'Gregor says the word must be said softly' }, { xp: 25, who: 'self', why: 'asked Gregor about the door' }] },
+        failure: { text: 'Gregor smiles, taps the clipboard, and says that a door, like a good queue, has its own pace.', effects: [] } },
+    ],
+    freeDc: 11, absentText: 'Takes a chair in the line and waits with great patience, the way a person does who has finally stopped counting lamps.',
+    after: { effects: [] },
+    next: 'The note is in hand and the door is listening. What word they say, and how softly, is up to them.' },
 ];
 
 
