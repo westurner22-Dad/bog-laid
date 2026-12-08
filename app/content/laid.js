@@ -554,6 +554,22 @@ export const NIGHTS = [
     freeDc: 11, absentText: 'Fights on their preset stance.',
     after: { effects: [] },
     next: 'The fight goes on. Orders for the next rounds stay open until everyone locks.' },
+  { n: 27, id: 'laid1n27', adventure: 'laid1', title: 'Gregor the Velvet Rope', place: 'The Undercroft \u00b7 The Waiting Room', bg: 'city', time: 'Morning', battle: true,
+    prose: [
+      'Previously: Y\u00e4est inspired Biggus and backed away to D7; Gregor\u2019s swing as he left hit for 12, Y\u00e4est\u2019s dart missed, and Gregor, still burning, rolled a natural 20 on Biggus for 26 and dropped him. Bless went out with him.',
+      'Round 4 is not over. Biggus is down on the carpet at 0 HP, breathing and dying, with a die of Bardic Inspiration still waiting in his hand. Gregor is burning, badly hurt, and standing over him. Y\u00e4est is at 15 of 27 at D7, alone on his feet. The Doorman is untouched behind the rope with his crossbow.',
+      'A hero at 0 HP can still be saved: a healing spell on him brings him back up, and while he is down he makes a death save on his own turn. Set where you move, what you do, and a standing order for when things go wrong. The rest of this round plays tonight, then the table stops for new orders.',
+    ],
+    quote: { who: 'Gregor the Velvet Rope', text: '\u201cI do beg your pardon. That was rather more than I intended.\u201d' },
+    playerNote: 'Biggus is down at 0 HP and dying; Yäest is at 15 of 27. Gregor is burning and badly hurt, standing over Biggus, and the Doorman is untouched. This is a fight on ten-foot squares. The rest of round 4 plays, then the table stops for new orders.',
+    moves: [
+      { id: 'gregor', label: 'Take Gregor on and keep him off Biggus', tags: ['fight'], hint: 'He is burning, badly hurt, and standing over a fallen friend.' },
+      { id: 'steady', label: 'Get Biggus back on his feet', tags: ['fight'], hint: 'A healing spell on a hero at 0 HP brings him back up.' },
+      { id: 'doorman', label: 'Deal with the Doorman before he picks a target', tags: ['fight'], hint: 'He is untouched and has a crossbow.' },
+    ],
+    freeDc: 11, absentText: 'Fights on their preset stance.',
+    after: { effects: [] },
+    next: 'The fight goes on. Orders for the next rounds stay open until everyone locks.' },
 ];
 
 
