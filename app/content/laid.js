@@ -452,6 +452,28 @@ export const NIGHTS = [
     freeDc: 11, absentText: 'Takes a chair in the line and waits with great patience, the way a person does who has finally stopped counting lamps.',
     after: { effects: [] },
     next: 'The note is in hand and the door is listening. What word they say, and how softly, is up to them.' },
+  { n: 22, id: 'laid1n22', adventure: 'laid1', title: 'The Listening Door', place: 'The Undercroft \u00b7 The Waiting Room', bg: 'city', time: 'Morning', battle: false,
+    prose: [
+      'Previously: Biggus read the folded note on a natural 20, and it says the door\u2019s word is the one you say when you want everything to stop, and not to be shouted. Y\u00e4est\u2019s polite question to Gregor bounced off a very polite wardrobe.',
+      'The inner door is black, padded, and buttoned like a sofa, and the brass slot in it is shaped exactly like a word waiting to be said. The note is folded in Biggus\u2019s hand along its old creases. Along the rope the line of chairs is empty now, and the clerk at the membership desk has gone back to her bell and her lamp.',
+      'Gregor stands at the rope with his clipboard, watching the door the way a shepherd watches a gate. He has not said a word since Y\u00e4est asked him about it, and he does not look as if he means to start.',
+    ],
+    quote: { who: 'The brass slot, being a slot', text: '\u201c\u2026\u201d' },
+    playerNote: 'The note says what kind of word the door wants. The inner door is still shut, and Gregor is still watching.',
+    moves: [
+      { id: 'say', label: 'Say the word softly into the brass slot', tags: ['talk'], check: { skill: 'performance', dc: 11 }, hint: 'The note says it is not to be shouted, and the door is listening.',
+        success: { text: 'You lean in close and say it the way you would say good night. The brass ear takes it in, the buttons on the door give a small contented sigh, and the inner door swings open on a velvet corridor beyond.', effects: [{ flag: 'inner_door_open', flagText: 'the inner door opened to a softly spoken word' }, { xp: 25, who: 'self', why: 'said the word softly' }] },
+        failure: { text: 'You say it, and the door considers it, and stays shut. Gregor clears his throat very gently, which is the politest way anyone has ever been told to try again.', effects: [] } },
+      { id: 'slot', label: 'Study the brass slot on the inner door', tags: ['notice'], check: { skill: 'investigation', dc: 11 }, hint: 'It is shaped like a word, and the door gives nothing away to a shoulder.',
+        success: { text: 'The slot is not a lock at all. It is a small brass ear, and the door is listening. Scratches around its rim show where many people have leaned in close to say something, and a single word has been worn smooth by repetition.', effects: [{ flag: 'door_listens', flagText: 'the inner door listens for a spoken word, worn smooth by repetition' }, { xp: 25, who: 'self', why: 'studied the brass slot' }] },
+        failure: { text: 'The slot is brass, cold, and completely unhelpful, and the door remains a door.', effects: [] } },
+      { id: 'clerk', label: 'Ask the clerk at the membership desk how members get through the inner door', tags: ['talk'], check: { skill: 'persuasion', dc: 11 }, hint: 'She is bored, and bored people sometimes tell you things.',
+        success: { text: 'The clerk sighs, looks at the door, and says that members say the word softly and never twice. She adds that Gregor is very particular about who comes through, and that he keeps a very tidy clipboard.', effects: [{ flag: 'clerk_softly', flagText: 'the clerk says members say the word softly and never twice' }, { xp: 25, who: 'self', why: 'asked the clerk' }] },
+        failure: { text: 'The clerk offers you a mint, a pamphlet, and a long look, and goes back to her bell.', effects: [] } },
+    ],
+    freeDc: 11, absentText: 'Takes a chair in the line and waits with great patience, the way a person does who has finally stopped counting lamps.',
+    after: { effects: [] },
+    next: 'The door is listening. Whether it opens, and who is waiting on the other side, is up to them.' },
 ];
 
 
