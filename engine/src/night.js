@@ -208,6 +208,13 @@ export function applyEffect(g, cid, ef, out) {
 export const fmtCoin = cp => { const gp = Math.floor(cp / 100), sp = Math.floor(cp % 100 / 10), c = cp % 10; return [gp && gp + ' gp', sp && sp + ' sp', c && c + ' cp'].filter(Boolean).join(' ') || '0 gp'; };
 
 // ---------- resolve the night on the engine (GM tool). game must have had openNight(n, seed) at publish time.
+// Night 22 only (Wes, Dec 7 2026 6:15 PM PT): Biggus's natural 20 last night gives him advantage on his door roll in
+// "The Listening Door". A scene lists it in `nightAdvantage: [{ pid, moveId?, textRe? }]`: it applies when that player picks
+// the named move, or when their write-in matches textRe. Nothing is stored in the save; it lives in the scene content.
+export function nightAdvantage(scene, e) {
+  const list = scene?.nightAdvantage; if (!Array.isArray(list) || !e) return false;
+  return list.some(x => x.pid === e.pid && ((x.moveId && e.kind === 'move' && e.moveId === x.moveId) || (x.textRe && e.kind === 'free' && new RegExp(x.textRe, 'i').test(e.text || ''))));
+}
 export function resolveNight(g, scene, plan, { seed, now = Date.now(), early = false } = {}) {
   const N = String(scene.n); const pub = g.state.nights[N]; if (!pub) throw new Error(`night ${N} was never opened`);
   const dcErr = checkDcCalls(plan.entries, scaleOf(scene)); if (dcErr.length) throw new Error('DC calls refused: ' + dcErr.join('; '));
@@ -232,7 +239,7 @@ export function resolveNight(g, scene, plan, { seed, now = Date.now(), early = f
   for (const e of plan.entries) {
     const c0 = g.state.chars[e.cid]; const row = { pid: e.pid, cid: e.cid, name: c0.name, kind: e.kind, label: e.label || null, text: e.text || null, say: e.say || '', mapped: e.mapped || null, ...(e.dcCall ? { dcCall: e.dcCall } : {}), ...(e.writeIn ? { writeIn: e.writeIn } : {}), ...(e.kind === 'orders' ? { orders: e.orders } : {}), ...(e.kind === 'absent' ? { stance: e.stance } : {}) };
     if (e.kind === 'move' || e.kind === 'free') {
-      if (e.check) { const adv = !!e.check.adv || advFor.has(e.cid) || advFor.has(e.pid); const r = A.skillCheck(g, e.cid, e.check.skill, e.check.dc, { adv, why: e.label || e.text });
+      if (e.check) { const adv = !!e.check.adv || advFor.has(e.cid) || advFor.has(e.pid) || nightAdvantage(scene, e); const r = A.skillCheck(g, e.cid, e.check.skill, e.check.dc, { adv, why: e.label || e.text });
         row.check = { skill: e.check.skill, label: checkLabel(e.check.skill), word: r.word, dc: r.dc, nat: r.nat, faces: r.faces, mode: r.mode, parts: r.parts, total: r.total, ok: r.ok, adv };
         const oc = r.ok ? e.success : e.failure; row.outcome = oc?.text || (r.ok ? 'Success.' : 'Failure.'); row.effects = []; for (const ef of oc?.effects || []) applyEffect(g, e.cid, ef, row.effects); }
       else { row.check = null; row.outcome = e.success?.text || 'No roll needed.'; row.effects = []; for (const ef of e.success?.effects || []) applyEffect(g, e.cid, ef, row.effects); }

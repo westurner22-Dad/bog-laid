@@ -457,9 +457,11 @@ export const NIGHTS = [
       'Previously: Biggus read the folded note on a natural 20, and it says the door\u2019s word is the one you say when you want everything to stop, and not to be shouted. Y\u00e4est\u2019s polite question to Gregor bounced off a very polite wardrobe.',
       'The inner door is black, padded, and buttoned like a sofa, and the brass slot in it is shaped exactly like a word waiting to be said. The note is folded in Biggus\u2019s hand along its old creases. Along the rope the line of chairs is empty now, and the clerk at the membership desk has gone back to her bell and her lamp.',
       'Gregor stands at the rope with his clipboard, watching the door the way a shepherd watches a gate. He has not said a word since Y\u00e4est asked him about it, and he does not look as if he means to start.',
-    ],
+          'Biggus\u2019s natural 20 last night: advantage at the door. If Biggus says the word softly into the brass slot, or writes in an attempt at the door, he rolls with advantage tonight. It is a one-night courtesy, and it is not for anyone else.',
+],
     quote: { who: 'The brass slot, being a slot', text: '\u201c\u2026\u201d' },
     playerNote: 'The note says what kind of word the door wants. The inner door is still shut, and Gregor is still watching.',
+    nightAdvantage: [{ pid: 'p1', moveId: 'say', textRe: '\\b(say|speak|whisper|utter)\\b|\\b(into|at|through) the (brass )?slot\\b|\\bopen the (inner )?door\\b|\\b(inner )?door\\b.*\\bword\\b|\\bword\\b.*\\b(inner )?door\\b' }],
     moves: [
       { id: 'say', label: 'Say the word softly into the brass slot', tags: ['talk'], check: { skill: 'performance', dc: 11 }, hint: 'The note says it is not to be shouted, and the door is listening.',
         success: { text: 'You lean in close and say it the way you would say good night. The brass ear takes it in, the buttons on the door give a small contented sigh, and the inner door swings open on a velvet corridor beyond.', effects: [{ flag: 'inner_door_open', flagText: 'the inner door opened to a softly spoken word' }, { xp: 25, who: 'self', why: 'said the word softly' }] },
