@@ -586,6 +586,22 @@ export const NIGHTS = [
     freeDc: 11, absentText: 'Fights on their preset stance.',
     after: { effects: [] },
     next: 'The fight goes on. Orders for the next rounds stay open until everyone locks.' },
+  { n: 29, id: 'laid1n29', adventure: 'laid1', title: 'Gregor the Velvet Rope', place: 'The Undercroft \u00b7 The Waiting Room', bg: 'city', time: 'Morning', battle: true,
+    prose: [
+      'Previously: Y\u00e4est healed himself, closed in, and landed a natural 20 on Gregor for 13; Gregor hit him back for 12; and Biggus rolled a natural 20 on his death save and came back up at 1 HP.',
+      'Round 6. Gregor is burning and a hair from falling, standing right next to Y\u00e4est. Y\u00e4est is at 7 of 27, dangerously low. Biggus is awake at 1 of 36, flat on the carpet at E5 and needing to stand. The Doorman is untouched behind the rope with his crossbow. Y\u00e4est goes first this round.',
+      'This is still a close fight on ten-foot squares. Set where you move, what you do, and a standing order for when things go wrong. One round plays tonight, then the table stops for new orders.',
+    ],
+    quote: { who: 'Gregor the Velvet Rope', text: '\u201cI should like it noted that I did not start this. I should also like to sit down.\u201d' },
+    playerNote: 'Gregor is nearly down, burning and next to Yäest. Yäest is at 7 of 27, Biggus is at 1 of 36 and prone. The Doorman is untouched. This is a fight on ten-foot squares. One round plays, then the table stops for new orders.',
+    moves: [
+      { id: 'gregor', label: 'Finish Gregor before he swings again', tags: ['fight'], hint: 'He is a hair from falling, and both of you are hanging on.' },
+      { id: 'steady', label: 'Steady Yäest or Biggus before the next exchange', tags: ['fight'], hint: 'One of you is at 7 of 27 and the other is at 1 of 36.' },
+      { id: 'doorman', label: 'Deal with the Doorman before he picks a target', tags: ['fight'], hint: 'He is untouched and has a crossbow.' },
+    ],
+    freeDc: 11, absentText: 'Fights on their preset stance.',
+    after: { effects: [] },
+    next: 'The fight goes on. Orders for the next rounds stay open until everyone locks.' },
 ];
 
 
