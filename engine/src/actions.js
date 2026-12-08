@@ -1,6 +1,6 @@
 // Out-of-combat commands: party setup, inventory/equip/attune, shop, potions & scrolls, spellbook copying,
 // rests (Hit Point Dice, resources), supplies (rations, water, torches), XP/level-up, death & return.
-import { createCharacter, deriveSheet, makeItem, mod, SLOTS, classSpellList, twoWeaponOn } from './character.js';
+import { createCharacter, deriveSheet, makeItem, mod, SLOTS, classSpellList, twoWeaponOn, allRulesOn } from './character.js';
 import { itemDef } from './rules/items.js';
 import { CLASSES, PB, XP_TABLE, levelForXp, slotsFor } from './rules/classes.js';
 import { SCROLL_DC, sellValue, isMagic, componentFor } from './rules/items.js';
@@ -175,6 +175,23 @@ export function longRest(g, { water = 'carried', food = 'carried', force = false
 //         or resume immediately: +1 hour per interruption, then the full Long Rest benefits.
 // interrupt: { atHour, by: 'initiative'|'spell'|'damage'|'exertion', text, hours? } ; resume: boolean
 export const INTERRUPTS = { initiative: 'rolling Initiative', spell: 'casting a spell other than a cantrip', damage: 'taking damage', exertion: '1 hour of walking or other physical exertion' };
+// L.A.I.D. rest-after-fight (Wes, Dec 7 2026): fights take minutes of game clock, so a scripted long rest right after a
+// fight can be refused by the 16-hour gap. From Night 20 on, the scene instead lets the hours pass (a logged travel with no
+// dice) so the rest runs on its own. Only when a fight happened since the last long rest, and only for long rests.
+export const REST_AFTER_FIGHT_NIGHT = 20;
+export const restAfterFightOn = g => allRulesOn(g) && ((g?.state?.meta?.night) || 0) >= REST_AFTER_FIGHT_NIGHT;
+export function fightSinceLastLongRest(g) {
+  let lastRest = -1; g.log.forEach((e, i) => { if (e.t === 'long_rest') lastRest = i; });
+  return g.log.slice(lastRest + 1).some(e => e.t === 'battle_start' || e.t === 'battle_end');
+}
+export function restAfterFightWait(g, { kind = 'long', interrupt = null } = {}) {
+  if (kind !== 'long' || interrupt || !restAfterFightOn(g) || !fightSinceLastLongRest(g)) return 0;
+  const clk = g.state.clock; const now = (clk.day - 1) * 24 + clk.hour; const gap = now - clk.lastLongRestHour;
+  if (gap >= 16) return 0;
+  const hours = 16 - gap;
+  g.event('travel', { hours, lightBearers: [], restAfterFight: true }, () => { advance(g, hours); g.note(`Time passes after the fight: ${hours} hour${hours === 1 ? '' : 's'}, so a long rest can begin.`); });
+  return hours;
+}
 export function restScene(g, { kind = 'short', spend = {}, arcaneRecovery = {}, focus = {}, water = 'carried', food = 'carried', interrupt = null, resume = false } = {}) {
   notInBattle(g); need(['short', 'long'].includes(kind), 'rest kind is short or long');
   if (!interrupt) return kind === 'short' ? { kind, done: true, ev: shortRest(g, { spend, arcaneRecovery, focus }) } : { kind, done: true, ev: longRest(g, { water, food }) };

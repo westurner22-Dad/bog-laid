@@ -266,6 +266,7 @@ export function resolveNight(g, scene, plan, { seed, now = Date.now(), early = f
   if (R && !g.state.encounter) { const spend = {}, focus = {}, arcane = {}; for (const e of plan.entries) { if (e.rest?.hitDice) spend[e.cid] = e.rest.hitDice; if (e.rest?.identify) focus[e.cid] = { identify: e.rest.identify }; else if (e.rest?.attune) focus[e.cid] = { attune: e.rest.attune }; if (e.rest?.arcane?.length) arcane[e.cid] = e.rest.arcane; }
     // a scripted interruption happens unless someone succeeded on the move that prevents it (e.g. keeping watch)
     let interrupt = R.interrupt || null; if (interrupt?.unlessMove && entries.some(x => x.kind === 'move' && plan.entries.find(p => p.pid === x.pid)?.moveId === interrupt.unlessMove && x.check?.ok)) { interrupt = null; }
+    A.restAfterFightWait(g, { kind: R.kind, interrupt });
     const i0 = g.log.length;
     try { const r = A.restScene(g, { kind: R.kind, spend, focus, arcaneRecovery: arcane, water: R.water || 'carried', food: R.food || 'carried', interrupt, resume: !!R.resume });
       rest = { kind: R.kind, done: r.done, interrupted: r.interrupted || null, benefit: r.benefit || R.kind, resumed: !!r.resumed, prevented: !!(R.interrupt && !interrupt), lines: g.log.slice(i0).flatMap(ev => ev.notes || []) }; }
