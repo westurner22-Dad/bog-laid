@@ -50,6 +50,10 @@ export const SHOPS = {
     stock: ['rations', 'waterskin', 'torch', 'rope', 'tinderbox', 'healers_kit', 'potion_of_healing', 'potion_of_climbing', 'philter_of_love', 'oil_of_slipperiness', 'antitoxin', 'dagger', 'club', 'sling', 'sling_bullets x20'],
     limits: { potion_of_healing: 4, potion_of_climbing: 2, philter_of_love: 1, oil_of_slipperiness: 2, antitoxin: 1 },
     discountFlag: 'marge_discount' },
+  // BoG: L.A.I.D. Night 33: the counter by the door at Mags's inn (Wes's ruling, Dec 9 2026: back to Mags's for a long rest). Plain travelers' stock, no discounts.
+  mags: { id: 'mags', name: 'Mags\u2019s Counter', place: 'Gildmoor \u00b7 Mags\u2019s inn', blurb: 'A scarred counter by the inn door. She sells what a traveler needs and writes the prices on a slate that is never quite clean.', buys: true,
+    stock: ['rations', 'waterskin', 'torch', 'rope', 'tinderbox', 'bedroll', 'healers_kit', 'potion_of_healing', 'antitoxin', 'dagger', 'club', 'sling', 'sling_bullets x20'],
+    limits: { potion_of_healing: 2, antitoxin: 1 } },
 };
 
 export const DISCOUNT = 0.9; // the Agent at Court reward: 10% off at the capital's guild stalls (decision D4-2)
