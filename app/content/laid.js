@@ -634,6 +634,24 @@ export const NIGHTS = [
     freeDc: 11, absentText: 'Fights on their preset stance.',
     after: { effects: [] },
     next: 'The fight is over. The Waiting Room is quiet, and the next move is the table\u2019s to settle.' },
+  { n: 32, id: 'laid1n32', adventure: 'laid1', title: 'Which Door Next', place: 'The Undercroft \u00b7 The Waiting Room', bg: 'city', time: 'Morning', battle: false,
+    prose: [
+      'Previously: Gregor set down his greatclub and sat in the nearest chair, beaten, and the Doorman put his crossbow away and went on his break, which left the Waiting Room to Biggus and Y\u00e4est.',
+      'With the rope hanging slack and the velvet corridor open, the Undercroft turns out to be bigger than its parlor. Two passages lead on from the inner door, and each has its own particular smell. To one side, down a short flight of stone steps, lies the Restraint Vault, a place of chains, cages, and acoustic chambers where every sound comes back to you twice and slightly louder than you would like. Somewhere inside a winch creaks on its own, and the walls hum in a way that only a bard could love.',
+      'To the other side, behind a door with a brass nameplate and a strong odor of ink, lies the Ledger Office: back-room accounting, private suites with very good carpets, and the membership ledger itself, the great book that says who comes here and who pays for it all. It is exactly the sort of place where a paladin of honest commerce might find out what the Undercroft really is, and decide what ought to be done about it.',
+      'Gregor, from his chair, gestures at both doors with a large and courteous hand and says that he could not possibly recommend one over the other. The two of you pick which wing to try first. Pick one and lock it in; if you pick different wings, the GM sorts it out before anyone goes anywhere.',
+    ],
+    quote: { who: 'Gregor the Velvet Rope, from his chair', text: '\u201cLeft for the echoes, right for the paperwork. I would take my time, gentlemen. Nobody here is going anywhere fast.\u201d' },
+    playerNote: 'The Gregor fight is won. Two wings lead on: Wing 2, the Restraint Vault (chains, cages, echoing chambers) or Wing 3, the Ledger Office (accounts, private suites, the membership ledger). Pick the wing you want to explore next.',
+    moves: [
+      { id: 'wing2', label: 'Wing 2: head down to the Restraint Vault', tags: ['choice'], hint: 'Chains, cages, and acoustic chambers where every sound echoes. A bard would feel right at home.',
+        success: { text: 'You vote for the Restraint Vault: chains, cages, and the echoing chambers below.', effects: [{ flag: 'wing_vote_restraint_vault', flagText: 'a vote for Wing 2, the Restraint Vault' }] } },
+      { id: 'wing3', label: 'Wing 3: open the Ledger Office', tags: ['choice'], hint: 'Back-room accounts, private suites, and the membership ledger. A paladin of commerce might want to read the books.',
+        success: { text: 'You vote for the Ledger Office: the accounts, the private suites, and the membership ledger.', effects: [{ flag: 'wing_vote_ledger_office', flagText: 'a vote for Wing 3, the Ledger Office' }] } },
+    ],
+    freeDc: 11, absentText: 'Takes a seat beside Gregor, who is very good company now that he has stopped hitting people, and lets the other hero choose the way.',
+    after: { effects: [] },
+    next: 'A wing has been chosen, or at least argued over. The GM sorts out the way on before the next night opens.' },
 ];
 
 
