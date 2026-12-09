@@ -602,6 +602,22 @@ export const NIGHTS = [
     freeDc: 11, absentText: 'Fights on their preset stance.',
     after: { effects: [] },
     next: 'The fight goes on. Orders for the next rounds stay open until everyone locks.' },
+  { n: 30, id: 'laid1n30', adventure: 'laid1', title: 'Gregor the Velvet Rope', place: 'The Undercroft \u00b7 The Waiting Room', bg: 'city', time: 'Morning', battle: true,
+    prose: [
+      'Previously: Y\u00e4est\u2019s True Strike landed for 7 radiant and Gregor set down his greatclub and sat in the nearest chair, beaten. Biggus put Shield of Faith on Y\u00e4est and healed himself for 5, and the Doorman\u2019s bolt missed.',
+      'Round 7. Gregor is out of the fight, seated in his chair with his greatclub on the carpet. The Doorman is untouched at the rope with his crossbow and a very tidy waistcoat, and he is the only one still fighting. Biggus is at 6 of 36, prone at E5, and Y\u00e4est is at 7 of 27 at C5, with Shield of Faith on him. Y\u00e4est goes first this round.',
+      'This is still a close fight on ten-foot squares. Set where you move, what you do, and a standing order for when things go wrong. One round plays tonight, then the table stops for new orders.',
+    ],
+    quote: { who: 'The Doorman', text: '\u201cI should say, for the record, that I am only here for the hours.\u201d' },
+    playerNote: 'Gregor is beaten and seated. The Doorman is the only one still fighting. Biggus is at 6 of 36 and prone, Yäest is at 7 of 27 with Shield of Faith. This is a fight on ten-foot squares. One round plays, then the table stops for new orders.',
+    moves: [
+      { id: 'doorman', label: 'Finish the Doorman', tags: ['fight'], hint: 'He is untouched, nervous, and the only one left fighting.' },
+      { id: 'steady', label: 'Steady yourselves before the next exchange', tags: ['fight'], hint: 'One of you is at 6 of 36 and the other at 7 of 27.' },
+      { id: 'gregor', label: 'Keep an eye on Gregor in his chair', tags: ['fight'], hint: 'He has put the club down, but he is still a very large man.' },
+    ],
+    freeDc: 11, absentText: 'Fights on their preset stance.',
+    after: { effects: [] },
+    next: 'The fight goes on. Orders for the next rounds stay open until everyone locks.' },
 ];
 
 
