@@ -688,7 +688,9 @@ export function tendFallen(g) {
     }
   });
 }
-export function endEncounter(g) { return g.event('battle_clear', {}, () => g.set(['encounter'], null)); }
+// A hero dropped to 0 and healed back up keeps the 'prone' the drop gave them (the engine has no stand-up step). When the fight ends,
+// a conscious hero stands up: clear that leftover prone so it doesn't stay on the sheet. Only new battle_clear events are affected; old logs replay their recorded ops.
+export function endEncounter(g) { return g.event('battle_clear', {}, () => { for (const [cid, c0] of Object.entries(g.state.chars || {})) { const l = c0.conditions || []; if (c0.hp?.cur > 0 && l.some(x => x.id === 'prone' && x.src === 'dying')) g.set(['chars', cid, 'conditions'], l.filter(x => !(x.id === 'prone' && x.src === 'dying'))); } g.set(['encounter'], null); }); }
 
 // ---------- a single turn
 export function takeTurn(g, uid, orders) {

@@ -633,7 +633,7 @@ export const NIGHTS = [
     ],
     freeDc: 11, absentText: 'Fights on their preset stance.',
     after: { effects: [] },
-    next: 'The fight goes on. Orders for the next rounds stay open until everyone locks.' },
+    next: 'The fight is over. The Waiting Room is quiet, and the next move is the table\u2019s to settle.' },
 ];
 
 
