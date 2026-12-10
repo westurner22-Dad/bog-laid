@@ -215,6 +215,15 @@ export function nightAdvantage(scene, e) {
   const list = scene?.nightAdvantage; if (!Array.isArray(list) || !e) return false;
   return list.some(x => x.pid === e.pid && ((x.moveId && e.kind === 'move' && e.moveId === x.moveId) || (x.textRe && e.kind === 'free' && new RegExp(x.textRe, 'i').test(e.text || ''))));
 }
+// Starting squares for the party. With a square listed for every hero this is exactly the old behavior (partyPos[i]). A hero beyond the list
+// (a third seat) used to reuse an earlier square (i % length); now he gets the nearest free, non-wall, in-bounds square next to the last one listed.
+export function partyStarts(order, b) {
+  const pp = b.partyPos, W = b.map?.w ?? 16, H = b.map?.h ?? 12, T = b.map?.terrain || {}; const used = new Set(pp.slice(0, order.length).map(p => p.join(',')));
+  return order.map((cid, i) => { if (i < pp.length) return { cid, pos: pp[i] };
+    const [x0, y0] = pp[pp.length - 1]; const cand = []; for (let r = 1; r <= 4; r++) for (const [dx, dy] of [[0, r], [0, -r], [r, 0], [-r, 0], [r, r], [r, -r], [-r, r], [-r, -r]]) cand.push([x0 + dx, y0 + dy]);
+    const pos = cand.find(([x, y]) => x >= 0 && y >= 0 && x < W && y < H && !used.has(x + ',' + y) && !['wall', 'pit'].includes(T[x + ',' + y]) && !(b.foes || []).some(f => f.pos && f.pos[0] === x && f.pos[1] === y)) || pp[i % pp.length];
+    used.add(pos.join(',')); return { cid, pos }; });
+}
 export function resolveNight(g, scene, plan, { seed, now = Date.now(), early = false } = {}) {
   const N = String(scene.n); const pub = g.state.nights[N]; if (!pub) throw new Error(`night ${N} was never opened`);
   const dcErr = checkDcCalls(plan.entries, scaleOf(scene)); if (dcErr.length) throw new Error('DC calls refused: ' + dcErr.join('; '));
@@ -259,7 +268,7 @@ export function resolveNight(g, scene, plan, { seed, now = Date.now(), early = f
   }
   // 3. scripted aftermath (start a battle, award milestone XP)
   const afterFx = []; for (const ef of scene.after?.effects || []) for (const cid of [g.state.party.order[0]]) applyEffect(g, cid, ef, afterFx);
-  if (scene.after?.startBattle && !g.state.encounter) { const b = scene.after.startBattle; const party = g.state.party.order.map((cid, i) => ({ cid, pos: b.partyPos[i % b.partyPos.length] }));
+  if (scene.after?.startBattle && !g.state.encounter) { const b = scene.after.startBattle; const party = partyStarts(g.state.party.order, b);
     startEncounter(g, { name: b.name, map: b.map, party, foes: b.foes, script: b.script || [], location: scene.place }); if (b.loot) g.event('battle_loot_spec', {}, () => g.set(['encounter', 'loot'], b.loot)); if (b.kind) g.event('battle_kind', {}, () => g.set(['encounter', 'kind'], b.kind)); battle = { started: true, name: b.name, lines: g.log.at(-1).notes || [], status: 'active', round: 1, ...mapView(g) }; }
   const loot = [];
   if (g.state.encounter && ['victory', 'defeat'].includes(g.state.encounter.status)) { const enc = g.state.encounter; const out = enc.status;
