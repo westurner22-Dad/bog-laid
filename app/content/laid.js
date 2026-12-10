@@ -669,7 +669,7 @@ export const NIGHTS = [
     ],
     freeDc: 11, absentText: 'Takes the last cup of Mags\u2019s coffee and lets the other hero pick the door.',
     after: { effects: [] },
-    next: 'A wing has been chosen, or at least argued over. The GM sorts out the way on before the next night opens.' },
+    next: 'The party is still at Mags\u2019s, Gregor is still holding their place in line, and neither wing has been picked yet.' },
 ];
 
 
