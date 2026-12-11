@@ -329,7 +329,10 @@ ol.pbp li.ord{color:#b89b62;font-style:italic}
 .foe b{font:700 12px "Cinzel",serif}
 .foe.big{background:radial-gradient(circle at 35% 30%,#f2f2ea,#b9b6a6);color:#7a1a1f;border-color:#7a1a1f}
 .foe.big b{font-size:16px}
-.foe.bl{box-shadow:0 0 0 2px #e35d4f,0 3px 5px rgba(0,0,0,.55)}
+.foe.w1{box-shadow:0 0 0 2px #f2d13b,0 3px 5px rgba(0,0,0,.55)}
+.foe.w2{box-shadow:0 0 0 2px #f08a24,0 3px 5px rgba(0,0,0,.55)}
+.foe.w3{box-shadow:0 0 0 2px #e35d4f,0 3px 5px rgba(0,0,0,.55)}
+.foe.w4{box-shadow:0 0 0 2px #f0306a,0 3px 5px rgba(0,0,0,.55)}
 .foe.gone{background:#2b1c12;border:1.5px solid #5b4229;color:#a88f62;box-shadow:none}
 .foe.gone b{font-size:10px}
 .dest{position:absolute;width:38px;height:38px;border:2.5px dashed #f0d58a;border-radius:50%;pointer-events:none}
@@ -347,8 +350,14 @@ ol.pbp li.ord{color:#b89b62;font-style:italic}
 .tok.sprite .tok-lbl{position:absolute;left:50%;bottom:-1px;transform:translateX(-50%);font:700 8px/1 "Cinzel",serif;color:#fff;text-shadow:0 1px 2px #000;background:rgba(20,13,8,.62);padding:1px 3px;border-radius:3px;white-space:nowrap;pointer-events:none}
 .tok.sprite .tok-x{position:absolute;inset:0;display:grid;place-items:center;font:700 16px/1 "Cinzel",serif;color:#f0d58a;text-shadow:0 1px 3px #000;pointer-events:none}
 .tok.sprite.me{box-shadow:0 0 0 3px #7d1d2e,0 0 0 5px #fff}
-.tok.sprite.bl{box-shadow:0 0 0 2px #e35d4f}
-.tok.sprite.me.bl{box-shadow:0 0 0 2px #e35d4f,0 0 0 4px #7d1d2e,0 0 0 6px #fff}
+.tok.sprite.w1{box-shadow:0 0 0 2px #f2d13b}
+.tok.sprite.w2{box-shadow:0 0 0 2px #f08a24}
+.tok.sprite.w3{box-shadow:0 0 0 2px #e35d4f}
+.tok.sprite.w4{box-shadow:0 0 0 2px #f0306a}
+.tok.sprite.me.w1{box-shadow:0 0 0 2px #f2d13b,0 0 0 4px #7d1d2e,0 0 0 6px #fff}
+.tok.sprite.me.w2{box-shadow:0 0 0 2px #f08a24,0 0 0 4px #7d1d2e,0 0 0 6px #fff}
+.tok.sprite.me.w3{box-shadow:0 0 0 2px #e35d4f,0 0 0 4px #7d1d2e,0 0 0 6px #fff}
+.tok.sprite.me.w4{box-shadow:0 0 0 2px #f0306a,0 0 0 4px #7d1d2e,0 0 0 6px #fff}
 .tok.sprite.down img{filter:grayscale(1) brightness(.7) drop-shadow(0 2px 2px rgba(0,0,0,.65))}
 .legend{display:flex;flex-wrap:wrap;gap:8px;font:600 10.5px "Alegreya Sans",sans-serif;color:#cdb27a;margin-top:7px}
 .legend span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px;background:var(--c)}

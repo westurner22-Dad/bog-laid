@@ -63,14 +63,37 @@ export function spriteFor(c) {
   return { ...FALLBACK_SPRITE, kind: 'foe' };
 }
 
+// Wound tiers (display only): current HP as a share of max. Boundaries: hp <= 0 down; hp >= max unhurt (full);
+// hp/max >= 0.75 light wounds (w1); >= 0.5 wounded (w2); >= 0.25 bloodied (w3); otherwise last legs (w4).
+// Missing HP counts as full, as the old half-HP ring did.
+export const WOUND_TIERS = {
+  full: { key: 'full', label: 'unhurt', cls: '', color: '' },
+  light: { key: 'light', label: 'light wounds', cls: 'w1', color: '#f2d13b' },
+  wounded: { key: 'wounded', label: 'wounded', cls: 'w2', color: '#f08a24' },
+  bloodied: { key: 'bloodied', label: 'bloodied', cls: 'w3', color: '#e35d4f' },
+  last: { key: 'last', label: 'last legs', cls: 'w4', color: '#f0306a' },
+  down: { key: 'down', label: 'down', cls: '', color: '' },
+};
+export function woundTier(hp, max) {
+  const h = hp ?? max, m = +max;
+  if (h <= 0) return WOUND_TIERS.down;
+  if (!(m > 0) || h >= m) return WOUND_TIERS.full;
+  const pct = h / m;
+  if (pct >= 0.75) return WOUND_TIERS.light;
+  if (pct >= 0.5) return WOUND_TIERS.wounded;
+  if (pct >= 0.25) return WOUND_TIERS.bloodied;
+  return WOUND_TIERS.last;
+}
+
 // tokenHtml: visual only. Positions stay pos*S+3; size stays 38 (or 20 for the old down-X if no sprite).
 export function tokenHtml(c, { isMe = false, left, top, size = 38, z = 1, pcFallback = '' } = {}) {
   const down = (c.hp ?? 1) <= 0;
-  const bloodied = !down && c.max > 0 && c.hp <= c.max / 2;
+  const tier = down ? WOUND_TIERS.down : woundTier(c.hp, c.max);
+  const wound = tier.cls ? ` ${tier.cls}` : '';
   const spr = spriteFor(c);
   const pc = isPc(c);
   if (pc) {
-    const cls = `tok sprite pc${isMe ? ' me' : ''}${down ? ' down' : ''}${bloodied ? ' bl' : ''}`;
+    const cls = `tok sprite pc${isMe ? ' me' : ''}${down ? ' down' : ''}${wound}`;
     const inner = spr
       ? `<img src="${esc(spr.src)}" alt="" draggable="false">`
       : (pcFallback || '');
@@ -80,7 +103,7 @@ export function tokenHtml(c, { isMe = false, left, top, size = 38, z = 1, pcFall
   if (down && !spr) {
     return `<div class="tok foe gone" style="left:${left + 9}px;top:${top + 9}px;width:20px;height:20px;z-index:${z}"><b>\u2715</b></div>`;
   }
-  const cls = `tok sprite foe${c.boss ? ' big' : ''}${bloodied ? ' bl' : ''}${down ? ' down' : ''}`;
+  const cls = `tok sprite foe${c.boss ? ' big' : ''}${wound}${down ? ' down' : ''}`;
   const src = (spr || FALLBACK_SPRITE).src;
   const mark = down ? `<b class="tok-x">\u2715</b>` : '';
   return `<div class="${cls}" style="left:${left}px;top:${top}px;width:${size}px;height:${size}px;z-index:${z}"><img src="${esc(src)}" alt="" draggable="false"><span class="tok-lbl">${label}</span>${mark}</div>`;

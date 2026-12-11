@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { spriteFor, foeLabel, isPc, mapHtml, tokenHtml, FALLBACK_SPRITE, PC_SPRITES, FOE_SPRITES } from '../content/battle-sprites.js';
+import { spriteFor, foeLabel, isPc, mapHtml, tokenHtml, FALLBACK_SPRITE, PC_SPRITES, FOE_SPRITES, woundTier } from '../content/battle-sprites.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const taps = JSON.parse(readFileSync(join(here, 'fixtures/battle-taps-n4.json'), 'utf8'));
@@ -62,10 +62,11 @@ test('Night 4 bar brawl (pre-Night-20) still renders, with tokens at the same sq
   assert.match(html, /assets\/sprites\/foe\/clerk\.webp/);
   assert.match(html, /data-t="cell"/); // clicks still sit on squares
   assert.match(html, /tok-lbl/);
-  // a bloodied clerk (2/11) keeps the bl ring class
+  // a clerk at 2/11 (18%) is on its last legs and gets the w4 ring class
   const clerk3 = taps.combatants.find(c => c.uid === 'clerk3');
-  assert.ok(clerk3.hp <= clerk3.max / 2);
-  assert.match(html, /tok sprite foe bl/);
+  assert.equal(woundTier(clerk3.hp, clerk3.max).cls, 'w4');
+  assert.match(html, /tok sprite foe w4/);
+  assert.doesNotMatch(html, /\bbl\b/);
 });
 
 test('Night 12 Dylan fight still renders: down tokens, selection, destination, and a 10-ft-era map size', () => {
@@ -102,4 +103,25 @@ test('the map is wrapped so it can be fitted to the screen and panned; columns p
   assert.ok(!html.includes('undefined'));
   assert.match(html, /data-t="mapzoom"/);
   assert.equal((html.match(/data-t="cell"/g) || []).length, 108);
+});
+
+test('wound tiers use clean boundaries: full unhurt, >=75% light, >=50% wounded, >=25% bloodied, >0 last legs, 0 down', () => {
+  const t = (hp, max) => { const w = woundTier(hp, max); return `${w.label}|${w.cls}|${w.color}`; };
+  assert.equal(t(100, 100), 'unhurt||');
+  assert.equal(t(99, 100), 'light wounds|w1|#f2d13b');
+  assert.equal(t(75, 100), 'light wounds|w1|#f2d13b');
+  assert.equal(t(74, 100), 'wounded|w2|#f08a24');
+  assert.equal(t(50, 100), 'wounded|w2|#f08a24');
+  assert.equal(t(49, 100), 'bloodied|w3|#e35d4f');
+  assert.equal(t(25, 100), 'bloodied|w3|#e35d4f');
+  assert.equal(t(24, 100), 'last legs|w4|#f0306a');
+  assert.equal(t(1, 100), 'last legs|w4|#f0306a');
+  assert.equal(t(0, 100), 'down||');
+  assert.equal(t(undefined, 30), 'unhurt||');
+  // heroes and foes both get the tier class on their token
+  assert.match(tokenHtml({ kind: 'pc', cid: 'hero-p1', name: 'Biggus Dickus', hp: 30, max: 36 }, { left: 0, top: 0 }), /tok sprite pc w1/);
+  assert.match(tokenHtml({ kind: 'pc', cid: 'hero-p1', name: 'Biggus Dickus', hp: 20, max: 36 }, { left: 0, top: 0, isMe: true }), /tok sprite pc me w2/);
+  assert.match(tokenHtml({ kind: 'npc', side: 'foe', name: 'Stamp Clerk 1', hp: 8, max: 22 }, { left: 0, top: 0 }), /tok sprite foe w3/);
+  assert.doesNotMatch(tokenHtml({ kind: 'npc', side: 'foe', name: 'Stamp Clerk 1', hp: 22, max: 22 }, { left: 0, top: 0 }), / w\d/);
+  assert.doesNotMatch(tokenHtml({ kind: 'npc', side: 'foe', name: 'Stamp Clerk 1', hp: 0, max: 22 }, { left: 0, top: 0 }), / w\d/);
 });
