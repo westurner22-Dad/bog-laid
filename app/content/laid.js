@@ -798,6 +798,26 @@ export const NIGHTS = [
     freeDc: 11, absentText: "Stands near the cabinet with the little accountant and lets the others get on with it.",
     after: { effects: [] },
     next: "The door has been asked, or at least spoken to, and the north wall has stopped being only a wall." },
+  { n: 40, id: 'laid1n40', adventure: 'laid1', title: 'The Guest\u2019s Stair', place: 'The Undercroft \u00b7 Wing 3 \u00b7 The Ledger Office', bg: 'city', time: 'Afternoon', battle: false,
+    prose: [
+      "Previously: Biggus found the hollow panel by thumping every board in the wall, Prudence Quillfeather told Y\u00e4est about the warm panel and the folded cloth, and Boobington knocked politely on the pale rectangle and asked it to open, and the door that was never there swung inward onto a narrow stair going down.",
+      "The stair is stone, steep and narrow, and it is clean in the way of a place that somebody has swept without being asked. It turns once to the left, and from the top of it the lamp shows a dozen steps and then nothing, only a cool dry darkness that smells of old paper and chocolate and, very faintly underneath, of something warm, like a kitchen in the next house. A faint draught climbs up past the three of you into the Ledger Office and ruffles the little accountant's notebook. Prudence Quillfeather has come to the threshold and gone no farther. She has given Boobington the lamp and the clerks have given the three of you a space about the width of a hay wagon.",
+      "The brass plate on its ribbon, which has done nothing for a day but look important, has begun to hum on Boobington's chest. It is a very small hum, and he is the only one who can hear it, and he has not yet decided whether to mention it. Biggus has put a hand on the doorframe and says the stone is warm. Y\u00e4est says that is what a dragon's den is supposed to feel like, and that he is quietly relieved it is not worse. Behind them the pale rectangle's door stands open, patient and plain, with a cloth folded neatly on the floor beside it that was not there a moment ago.",
+      "\u201cThe book said the guest, when he asks,\u201d says Prudence from the threshold, and she is holding the Founding Book against her chest in both arms. \u201cIt did not say what he is supposed to find down there. I have kept this office for a very long time and I should like to say that I am coming with you. I will say it again once I have decided it.\u201d",
+    ],
+    quote: { who: 'Prudence Quillfeather, Head Clerk', text: "\u201cI have kept this office for a very long time and I never once thought of going down. I am going to say that I am coming with you, and then I am going to find out whether it is true.\u201d" },
+    playerNote: "The door in the north wall is open, the lamp is in Boobington\u2019s hand, and a warm stair goes down into the dark with a draught that smells of chocolate. Say what you want to do.",
+    moves: [
+      { id: "descend", label: "Take the lamp and go down the stair, Boobington first", tags: ['choice'], hint: "The stair turns left after a dozen steps and the draught smells of chocolate. Something warm waits at the bottom.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+      { id: "check", label: "Check the stair, the doorframe and the walls for anything that is not meant for a guest", tags: ['choice'], hint: "A swept stair under a door that was never there. The stone is warm, and somebody has been here recently.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+      { id: "prudence", label: "Ask Prudence whether she will come down, or hold the door and the lamp", tags: ['choice'], hint: "She has said she will, and then she has said she has not decided. She is holding the book very tightly.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+    ],
+    freeDc: 11, absentText: "Stands near the cabinet with the little accountant and lets the others get on with it.",
+    after: { effects: [] },
+    next: "The stair has been gone down, or at least stood at the top of for a long time, and the Ledger Office has stopped being the whole of the Undercroft." },
 ];
 
 
