@@ -905,6 +905,22 @@ export const NIGHTS = [
     freeDc: 11, absentText: 'Fights on their preset stance.',
     after: { effects: [] },
     next: 'The fight goes on. Orders for the next rounds stay open until everyone locks.' },
+  { n: 45, id: 'laid1n45', adventure: 'laid1', title: 'The Quiet Room', place: 'The Undercroft \u00b7 Wing 3 \u00b7 The Quiet Room', bg: 'city', time: 'Night', battle: true,
+    prose: [
+      "Previously: the Hushkeeper\u2019s critical ink dart took Biggus from 36 to 23, he cheered Boobington and put Shield of Faith on Y\u00e4est, charged through the lecterns and missed the Hushkeeper by one, Y\u00e4est healed himself and mocked it without effect, and Boobington\u2019s three Scorching Rays put it at 68 of 82.",
+      "Round 3. The Hushkeeper is at I5 behind its desk at the east end, at 68 of 82 and on light wounds, with its pen scorched and its eyeshade smoking, and it is writing Biggus\u2019s name in red. It hits twice a turn, with the pen up close or with flicked ink from range. Biggus is wounded at 23 of 36 at H4, right beside the desk, with one level-1 slot fewer and Shield of Faith held on Y\u00e4est. Y\u00e4est is unhurt at 27 of 27 at F5, three squares from the desk, glowing under Shield of Faith. Boobington is unhurt at 34 of 34 at C5, lit up with Innate Sorcery, with one second-level slot left. The Hushkeeper goes first this round, then Biggus, then Y\u00e4est, then Boobington.",
+      "This is a real fight on ten-foot squares, and it is going to hurt the one who is closest. Set where you move, what you do, and a standing order for when things go wrong. One round plays tonight, then the table stops for new orders.",
+    ],
+    quote: { who: 'The Hushkeeper', text: "\u201cThe paladin is entered. The paladin is irregular. The paladin will be corrected.\u201d" },
+    playerNote: "The Hushkeeper is on light wounds at 68 of 82 at I5 and goes first. Biggus is wounded at 23 of 36 at H4 right beside it, Y\u00e4est is unhurt at F5 with Shield of Faith, and Boobington is unhurt at C5 with Innate Sorcery. This is a fight on ten-foot squares. One round plays, then the table stops for new orders.",
+    moves: [
+      { id: "hush", label: "Finish what you started on the Hushkeeper at its desk", tags: ['fight'], hint: "It is on light wounds at 68 of 82. It hits twice a turn, and Biggus is the one beside it." },
+      { id: "steady", label: "Heal Biggus before it writes his name all the way down", tags: ['fight'], hint: "He is wounded at 23 of 36, and he is the closest thing to its pen." },
+      { id: "spread", label: "Keep your distance and burn it from range", tags: ['fight'], hint: "Boobington is lit up with Innate Sorcery and has one second-level slot left. The lecterns slow anyone who closes." },
+    ],
+    freeDc: 11, absentText: 'Fights on their preset stance.',
+    after: { effects: [] },
+    next: 'The fight goes on. Orders for the next rounds stay open until everyone locks.' },
 ];
 
 
