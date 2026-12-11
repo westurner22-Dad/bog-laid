@@ -818,6 +818,26 @@ export const NIGHTS = [
     freeDc: 11, absentText: "Stands near the cabinet with the little accountant and lets the others get on with it.",
     after: { effects: [] },
     next: "The stair has been gone down, or at least stood at the top of for a long time, and the Ledger Office has stopped being the whole of the Undercroft." },
+  { n: 41, id: 'laid1n41', adventure: 'laid1', title: 'A Table Laid for One', place: 'The Undercroft \u00b7 Wing 3 \u00b7 Beneath the Ledger Office', bg: 'city', time: 'Evening', battle: false,
+    prose: [
+      "Previously: Biggus bowed Boobington down the stair with a remark the Ledger Office will be repeating for years, Y\u00e4est read the steps and found that everything on them was laid out for a visitor and nothing against one, including a brass bell-wire tagged \u201cOnce for the guest. Twice for the house\u201d, and Prudence Quillfeather followed a decent interval behind with the Founding Book in her arms.",
+      "The stair ends in a low round room, warm as a bread oven and vaulted in old red brick, and for a moment nobody says anything, because the room smells exactly the way the whole Undercroft has been smelling for a week. Every wall is shelved from floor to ceiling with small tins and jars, hundreds of them, each with a paper label in the same patient hand as the Founding Book. The labels read Chocolate (for a bad day), Chocolate (for a good one), Chocolate (for when the rent is due), and, on a tin by the foot of the stair that is slightly larger than the rest, Chocolate (for when he asks).",
+      "In the middle of the room is a small round table laid for one. It has a white cloth, a spoon, a folded napkin and a plain chair, and on the back of the chair there is a little brass plate that says Guest of the House, exactly like the one on Boobington\u2019s ribbon. A cup stands on the table, and it is steaming, and it has the look of a cup that has been steaming for a very long time. Beside it is a card folded into a tent, and on the card, in the same hand, is a single letter: B. A small fire burns in the hearth with no wood in it, a quiet blue-gold flame that does not so much warm the room as agree with it. In the far wall, beside a brass bell-pull on a wire that comes down from the stair, there is a small, low door with no handle, shut.",
+      "The brass plate on Boobington\u2019s chest has stopped humming and gone perfectly, expectantly quiet, like a dog that has heard a key in the lock. Prudence Quillfeather has come down the last step and stopped, and the Founding Book, which she has not let go of since the Ledger Office, has opened itself in her arms to a page that was blank on the way down. A single line is written on it, in fresh ink that has not finished drying: \u201cSit, B. You are early.\u201d She reads it, closes her mouth, and says nothing at all, which in a Head Clerk is a good deal.",
+    ],
+    quote: { who: 'Prudence Quillfeather, Head Clerk', text: "\u201cI have kept this office eleven years and been told every morning that the north wall was a wall. I would like it noted that I am standing very calmly, and that I am not going to be sick.\u201d" },
+    playerNote: "The stair ends in a warm round room lined with tins of chocolate, with a table laid for one, a steaming cup, a card that says B., and a small low door beside a bell-pull. Say what you want to do.",
+    moves: [
+      { id: "sit", label: "Sit in the chair at the table laid for one and drink the chocolate", tags: ['choice'], hint: "The cup is steaming and the card says B. The plate on the chair matches the one on Boobington\u2019s chest, and the book says you are early.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+      { id: "labels", label: "Read the labels on the shelves and the card on the table", tags: ['choice'], hint: "Hundreds of tins, each labelled for an occasion in the patient hand. Somebody has been expecting a guest for a very long time.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+      { id: "bell", label: "Ring the bell by the little low door, once", tags: ['choice'], hint: "The tag on the wire said once for the guest. The small door has no handle, and it is the only way on.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+    ],
+    freeDc: 11, absentText: "Stands by the foot of the stair with Prudence Quillfeather and lets the others get on with it.",
+    after: { effects: [] },
+    next: "The table has been sat at, or at least stood beside for a long time, and the Undercroft has stopped being only a place the three of you are visiting." },
 ];
 
 
