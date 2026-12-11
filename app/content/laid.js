@@ -889,6 +889,22 @@ export const NIGHTS = [
     freeDc: 11, absentText: 'Fights on their preset stance.',
     after: { effects: [] },
     next: 'The fight goes on. Orders for the next rounds stay open until everyone locks.' },
+  { n: 44, id: 'laid1n44', adventure: 'laid1', title: 'The Quiet Room', place: 'The Undercroft \u00b7 Wing 3 \u00b7 The Quiet Room', bg: 'city', time: 'Night', battle: true,
+    prose: [
+      "Previously: the Hushkeeper flicked ink at Y\u00e4est from behind its desk and struck him for 5; Biggus charged in shouting his own name, more or less, and his pistol shot missed the Blot; Y\u00e4est\u2019s Starry Wisp singed it; and Boobington\u2019s Scorching Ray landed a natural 20 that boiled the Blot down to a smudge, which slid away under a shelf.",
+      "Round 2. The Blot is gone. The Hushkeeper is unhurt behind its desk at I5 at the far east end, with its red pen dipped and its closed eye on the three of you, and it hits twice a turn, with the pen up close or with flicked ink from range. Biggus is unhurt at 36 of 36 at E2, up among the north lecterns. Y\u00e4est has light wounds at 22 of 27 at D6, by the south shelf pillar. Boobington is unhurt at 34 of 34 at B6, just inside the green door, with one second-level slot spent. The Hushkeeper goes first this round, then Biggus, then Y\u00e4est, then Boobington.",
+      "This is still a real fight on ten-foot squares, and the Hushkeeper has not been touched yet. Set where you move, what you do, and a standing order for when things go wrong. One round plays tonight, then the table stops for new orders.",
+    ],
+    quote: { who: 'The Hushkeeper', text: "\u201cOne irregularity removed. Three remaining. I have a great deal of red ink.\u201d" },
+    playerNote: "The Blot is gone. The Hushkeeper is unhurt at its desk at I5 and goes first. Biggus is unhurt at E2, Y\u00e4est has light wounds at 22 of 27 at D6, and Boobington is unhurt at B6. This is a fight on ten-foot squares. One round plays, then the table stops for new orders.",
+    moves: [
+      { id: "hush", label: "Close on the Hushkeeper and take the fight to its desk", tags: ['fight'], hint: "It is unhurt, it hits twice a turn, and its ink reaches anyone in the room. The lecterns slow anyone in a hurry." },
+      { id: "spread", label: "Stay spread out and work it from range", tags: ['fight'], hint: "Its ink flicks only reach two of you a turn. Nobody is standing next to anybody else." },
+      { id: "steady", label: "Patch Y\u00e4est up before the next exchange", tags: ['fight'], hint: "He has light wounds at 22 of 27, and he was the one it chose first." },
+    ],
+    freeDc: 11, absentText: 'Fights on their preset stance.',
+    after: { effects: [] },
+    next: 'The fight goes on. Orders for the next rounds stay open until everyone locks.' },
 ];
 
 
