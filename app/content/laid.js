@@ -778,6 +778,26 @@ export const NIGHTS = [
     freeDc: 11, absentText: "Stands near the cabinet with the little accountant and lets the others get on with it.",
     after: { effects: [] },
     next: "The Founding Book has been looked at, or at least looked at very closely, and the Ledger Office has stopped being only an office." },
+  { n: 39, id: 'laid1n39', adventure: 'laid1', title: 'The Door in the North Wall', place: 'The Undercroft \u00b7 Wing 3 \u00b7 The Ledger Office', bg: 'city', time: 'Midday', battle: false,
+    prose: [
+      "Previously: Prudence Quillfeather unlocked the cabinet, the Founding Book opened itself to a first page that reads \u201cChocolate, B.\u201d, and under it someone drew a small red door in the north wall of the Ledger Office, where there has never been one, marked \u201cfor the guest, when he asks.\u201d",
+      "The north wall of the Ledger Office is a long, plain, paneled thing painted the colour of old milk, and nobody has paid it the slightest attention in eleven years. The rolling ladders park against it and the green-shaded desks face away from it, and a framed print of a very old clerk looks down on it with an air of having seen this coming. Prudence Quillfeather stands in front of it with the Founding Book held shut against her chest, and the three of you stand beside her, and the whole Ledger Office, which has stopped working, stands behind you in an attentive crescent with the little accountant at the front, holding a notebook.",
+      "There is no door. There is only the wall, and a faint paler rectangle in the panelling at about the height of a short man, where the paint is the very slightest bit newer than the rest. The accountant says it is probably nothing. A clerk says it is probably something. Prudence says that it is the exact size of the red door on the plan and that she is going to need to sit down, and then does not sit down, because she is the Head Clerk.",
+      "\u201cThe book says he has to ask,\u201d she says at last, very quietly, looking at Boobington. \u201cIt says, for the guest, when he asks. It does not say what he asks. I have kept this key for a long time and I did not think it was ever going to be a door.\u201d Biggus says that in his experience the thing to do with a door that does not exist is to politely examine it. Y\u00e4est says the thing to do is to knock. Boobington, who is wearing a brass plate on a ribbon and a faint, sticky shine, says that he is not entirely sure he knows what to ask, and the pale rectangle in the panelling, as though it had been waiting a very long time to be spoken to, ticks.",
+    ],
+    quote: { who: 'Prudence Quillfeather, Head Clerk', text: "\u201cThe book says the guest has to ask. It does not say what he is supposed to ask for, and I have been the Head Clerk of this office for a very long time.\u201d" },
+    playerNote: "The Founding Book drew a door in a wall that has none, and the pale rectangle in the north panelling has just ticked. Say what you want to do about it.",
+    moves: [
+      { id: "knock", label: "Knock on the pale rectangle and ask it, politely, to open", tags: ['choice'], hint: "The plan says he has to ask. It does not say how, and the wall seems to be listening.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+      { id: "examine", label: "Examine the pale rectangle and the panelling around it for a seam, a hinge or a keyhole", tags: ['choice'], hint: "Newer paint, the exact size of the red door. Somebody has been here with a brush.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+      { id: "prudence", label: "Ask Prudence what she has dusted in this wall every morning for eleven years", tags: ['choice'], hint: "She has never once been asked. She may remember something small that she thought was nothing.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+    ],
+    freeDc: 11, absentText: "Stands near the cabinet with the little accountant and lets the others get on with it.",
+    after: { effects: [] },
+    next: "The door has been asked, or at least spoken to, and the north wall has stopped being only a wall." },
 ];
 
 
