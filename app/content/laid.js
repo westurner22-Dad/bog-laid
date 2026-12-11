@@ -838,6 +838,26 @@ export const NIGHTS = [
     freeDc: 11, absentText: "Stands by the foot of the stair with Prudence Quillfeather and lets the others get on with it.",
     after: { effects: [] },
     next: "The table has been sat at, or at least stood beside for a long time, and the Undercroft has stopped being only a place the three of you are visiting." },
+  { n: 42, id: 'laid1n42', adventure: 'laid1', title: 'The Housekeeper of the Low Door', place: 'The Undercroft \u00b7 Wing 3 \u00b7 The Guest\u2019s Room', bg: 'city', time: 'Night', battle: false,
+    prose: [
+      "Previously: Y\u00e4est found tins in the Guest\u2019s Room labelled for each of the three of you before any of you arrived, Boobington sat at the table laid for one and drank the chocolate, and Biggus rang the bell once, with a pirate joke, and a very small woman opened the low door and said that the guest was early and the rooms were not aired.",
+      "Her name is Mrs. Tidwell, and she is the Housekeeper, and she says this the way a duchess says her title, standing in a doorway that comes up to her chin and holding a feather duster like a sceptre. She is a good deal older than the Ledger Office and a good deal smaller than a cat, and she has the tired, severe, deeply fond manner of a woman who has kept a large house for a long time for one person who never came. She says that the table is hers, that the tins are hers, and that the chocolate is refilled by her and by nobody else, whatever the Head Clerk upstairs may have told people, and Prudence Quillfeather, at the foot of the stair, has the grace to look at her shoes.",
+      "Beyond Mrs. Tidwell the low door gives onto a short, snug, whitewashed passage lit by small lamps at the height of her shoulder, so that the three of you would have to stoop to go down it. It ends in a green door with a brass sign that reads THE QUIET ROOM. From behind that door, very faintly, comes the dry scratching of a pen, and the Founding Book, in Prudence\u2019s arms, has turned itself to a new page and is scratching back.",
+      "\u201cThe guest is to be shown to the Quiet Room when he asks,\u201d says Mrs. Tidwell, \u201cand I will show him, because I am the Housekeeper and that is the rule. But I will tell you now that I was told he would be older, and later, and that he would have already had his dinner. He has had a cup and a joke about a pirate. I am going to need to have a word with the person who left me those instructions, and I should like you all to bear in mind that I do not know where they are either.\u201d",
+    ],
+    quote: { who: 'Prudence Quillfeather, Head Clerk', text: "\u201cI am the Housekeeper, and the guest is to be shown to the Quiet Room when he asks. What I was not told is what he is expected to do when he gets there, and I have been waiting a good while to be told.\u201d" },
+    playerNote: "A very small housekeeper has opened the low door onto a passage that ends in a green door marked THE QUIET ROOM, and a pen is scratching on the other side of it. Say what you want to do.",
+    moves: [
+      { id: "talk", label: "Ask Mrs. Tidwell who left her the instructions, and what the guest is expected to do in the Quiet Room", tags: ['choice'], hint: "She has kept the house for longer than the Ledger Office has had a Head Clerk. She has a speech ready and has not quite decided how much of it to give.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+      { id: "quiet", label: "Follow Mrs. Tidwell down the passage and into the Quiet Room", tags: ['choice'], hint: "The green door, the brass sign and the sound of a pen. The Housekeeper says it is the rule that she shows him in when he asks.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+      { id: "listen", label: "Listen at the passage wall and the green door to hear what the pen is writing", tags: ['choice'], hint: "Something is writing, and the Founding Book is writing back. It is a dry, steady scratch, and it stops when the lamp comes close.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+    ],
+    freeDc: 11, absentText: "Waits with Prudence Quillfeather by the table and lets the others get on with it.",
+    after: { effects: [] },
+    next: "The Housekeeper has been spoken to, or at least stood in front of, and the Quiet Room has stopped being only a sign on a door." },
 ];
 
 
