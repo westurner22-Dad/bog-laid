@@ -921,6 +921,22 @@ export const NIGHTS = [
     freeDc: 11, absentText: 'Fights on their preset stance.',
     after: { effects: [] },
     next: 'The fight goes on. Orders for the next rounds stay open until everyone locks.' },
+  { n: 46, id: 'laid1n46', adventure: 'laid1', title: 'The Quiet Room', place: 'The Undercroft \u00b7 Wing 3 \u00b7 The Quiet Room', bg: 'city', time: 'Night', battle: true,
+    prose: [
+      "Previously: the Hushkeeper swung its letter-opener at Biggus twice and missed both times, Biggus missed it by two, Y\u00e4est handed Biggus a d6 of Bardic Inspiration and threw a dart that missed by one, and Boobington\u2019s Phantasmal Force took the Hushkeeper to 64 of 82 and left it shaking.",
+      "Round 4. The Hushkeeper is at I5 behind its desk, at 64 of 82 and on light wounds, still shaken by Boobington\u2019s Phantasmal Force and writing Biggus\u2019s name in red. It hits twice a turn, with the sword up close or with flicked ink from range. Biggus is wounded at 23 of 36 at H4, right beside it, with a d6 of Bardic Inspiration in his pocket for any roll, two level-1 slots, and Shield of Faith still held on Y\u00e4est. Y\u00e4est is unhurt at 27 of 27 at F5, with Shield of Faith on him. Boobington is unhurt at 34 of 34 at C5, holding Phantasmal Force with no second-level slots left and four of the first. The Hushkeeper goes first this round, then Biggus, then Y\u00e4est, then Boobington.",
+      "This is still a real fight on ten-foot squares, and the Hushkeeper is shaken but not beaten. Set where you move, what you do, and a standing order for when things go wrong. One round plays tonight, then the table stops for new orders.",
+    ],
+    quote: { who: 'The Hushkeeper', text: "\u201cThe paladin has been entered. The entry is\u2026 the entry has been entered. Please stop moving the column.\u201d" },
+    playerNote: "The Hushkeeper is on light wounds at 64 of 82 at I5, shaken by Phantasmal Force, and goes first. Biggus is wounded at 23 of 36 at H4 beside it with a d6 of Bardic Inspiration, Y\u00e4est is unhurt at F5 with Shield of Faith, and Boobington is unhurt at C5. This is a fight on ten-foot squares. One round plays, then the table stops for new orders.",
+    moves: [
+      { id: "hush", label: "Press the Hushkeeper while it is shaken", tags: ['fight'], hint: "It is on light wounds at 64 of 82 and Boobington is still holding Phantasmal Force on it. Biggus has a d6 of Bardic Inspiration to spend." },
+      { id: "steady", label: "Heal Biggus before the next exchange", tags: ['fight'], hint: "He is wounded at 23 of 36, and he is the one beside the desk." },
+      { id: "range", label: "Keep your distance and burn it from range", tags: ['fight'], hint: "Boobington has four first-level slots and a Fire Bolt. A dart from thirty feet is a long throw with a penalty." },
+    ],
+    freeDc: 11, absentText: 'Fights on their preset stance.',
+    after: { effects: [] },
+    next: 'The fight goes on. Orders for the next rounds stay open until everyone locks.' },
 ];
 
 
