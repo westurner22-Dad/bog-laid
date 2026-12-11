@@ -757,6 +757,27 @@ export const NIGHTS = [
     freeDc: 11, absentText: "Stands by the lamps with the little accountant and lets the others look at the book.",
     after: { effects: [] },
     next: "The line has been read, or at least looked at very hard, and the ledger has stopped being only a book." },
+  { n: 38, id: 'laid1n38', adventure: 'laid1', title: 'The Founding Book', place: 'The Undercroft \u00b7 Wing 3 \u00b7 The Ledger Office', bg: 'city', time: 'Morning', battle: false,
+    prose: [
+      "Previously: the ledger wrote a line before Boobington ever arrived, Boobington read it aloud with chocolate down his scales and a dragon voice that cracked in the middle, and the Ledger Office stopped laughing and decided he was staying.",
+      "The morning after a revelation in the Undercroft looks a great deal like the morning after any other party, only with more filing. The amber lamps are low, the rolling ladders are back in their ranks, and a clerk in a green eyeshade is on his knees scrubbing chocolate out of a very good rug and apologising to it. Boobington, who has slept on a footstool and been given a towel the size of a tent, finds a small brass plate waiting on the ledger stand beside the great book. It is engraved with his name, spelled correctly, and under the name it says: Guest of the House.",
+      "Prudence Quillfeather, who has been up all night with her spectacles on, says that the line reading Chocolate, B. is now cross-referenced to a volume nobody has opened since before her time. The little accountant has found the mark in the margin, a tiny brass numeral and a symbol like a closed eye with a tooth in it, and says it points downward, to the Founding Book, which is kept in a locked cabinet at the back of the Ledger Office, and which the Undercroft is not in the habit of showing to people it has been teasing about chocolate for four days.",
+      "She has decided to make an exception. The cabinet is a tall, narrow thing of black wood with a keyhole shaped like a small, patient mouth, and Prudence holds the key on a chain around her neck and does not hand it over. She says only that the Founding Book has been shut for a very long time, that it keeps its own opinions about visitors, and that if the entry in the ledger was written before Boobington arrived, then the volume it points to was written before that, and somebody, at some point, knew he was coming.",
+      "Biggus, who has been looking at the lock, says it seems to him a perfectly ordinary cabinet and that he does not trust it. Y\u00e4est says that is the exact thing a cabinet would say if it were not ordinary. Boobington says nothing, because the towel is on his head, and because there is a faint warmth in his chest, as though a very old door has just been left ajar.",
+    ],
+    quote: { who: 'Prudence Quillfeather, Head Clerk', text: "\u201cI have kept this key for a long time and never once been asked for it. If somebody wrote that line before he came, then somebody knew he was coming, and I would like to know who before I decide how to feel about it.\u201d" },
+    playerNote: "Boobington is now a Guest of the House, the line in the ledger points down to a book nobody has opened in a very long time, and there is a cabinet with a keyhole like a patient mouth. Say what you want to do.",
+    moves: [
+      { id: "open", label: "Ask Prudence to open the cabinet and look at the Founding Book", tags: ['choice'], hint: "The key is around her neck. She has said it keeps its own opinions about visitors.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+      { id: "mark", label: "Study the brass numeral and the closed eye with a tooth in it, on the margin of the ledger", tags: ['choice'], hint: "The accountant has traced it from the margin of the entry. It may be a house mark, or something older.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+      { id: "rest", label: "Spend the morning with the clerks, who would like to apologise properly for the nicknames", tags: ['choice'], hint: "Several of them have prepared speeches. One of them has made a banner.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+    ],
+    freeDc: 11, absentText: "Stands near the cabinet with the little accountant and lets the others get on with it.",
+    after: { effects: [] },
+    next: "The Founding Book has been looked at, or at least looked at very closely, and the Ledger Office has stopped being only an office." },
 ];
 
 
