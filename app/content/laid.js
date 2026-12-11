@@ -856,8 +856,39 @@ export const NIGHTS = [
         success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
     ],
     freeDc: 11, absentText: "Waits with Prudence Quillfeather by the table and lets the others get on with it.",
-    after: { effects: [] },
+    after: { effects: [],
+      startBattle: {
+        name: 'The Quiet Room', kind: 'brawl',
+        map: { w: 10, h: 8, terrain: {
+          '3,0': 'wall', '3,1': 'wall', '3,6': 'wall', '3,7': 'wall',
+          '9,0': 'wall', '9,7': 'wall',
+          '5,2': 'difficult', '5,5': 'difficult', '6,3': 'difficult', '6,4': 'difficult'
+        } },
+        partyPos: [[1, 3], [1, 4], [1, 5]],
+        foes: [
+          { monster: 'wight', name: 'The Hushkeeper', pos: [8, 4], uid: 'hush', boss: true, tier: 'Hard', acAdj: 0, defeatText: "The Hushkeeper lowers its red pen, lets its one eye close the rest of the way, and sits down very slowly at its desk, where it writes, in a small and beaten hand, \u201cGuest arrived. On time.\u201d" },
+          { monster: 'ghoul', name: 'The Blot', pos: [6, 2], uid: 'blot', tier: 'Easy', acAdj: 0, tactics: { flee: true }, defeatText: "The Blot shrinks to a small, apologetic smudge and slides away under the nearest shelf, where it will be somebody else\u2019s problem." }
+        ]
+      }
+    },
     next: "The Housekeeper has been spoken to, or at least stood in front of, and the Quiet Room has stopped being only a sign on a door." },
+  { n: 43, id: 'laid1n43', adventure: 'laid1', title: 'The Quiet Room', place: 'The Undercroft \u00b7 Wing 3 \u00b7 The Quiet Room', bg: 'city', time: 'Night', battle: true,
+    prose: [
+      "Previously: Mrs. Tidwell told Y\u00e4est that the guest was to sign the Founding Book\u2019s register at the desk in the Quiet Room, the three of you followed her through the green door, and the thing at the desk, which keeps the ward with the closed eye, stood up and said that you were early.",
+      "The Quiet Room is a long, hushed scriptorium of black shelves and slanted lecterns, lit by green-shaded lamps that do not flicker. You are just inside the green door at the west end, all three of you abreast, with Mrs. Tidwell and Prudence Quillfeather in the passage behind. Two pillars of shelving narrow the room in the middle, and the lecterns beyond them are in the way of anyone in a hurry.",
+      "At the far east end, risen from its desk, is the Hushkeeper: tall and thin and made of ledger paper and old ink, in a clerk\u2019s eyeshade, with one closed eye for a face and one tooth beneath it, holding a long red pen like a sword and a pot of ink it flicks like arrows. It writes things out, and what it writes out hurts. Near the lecterns on the north side, the Blot has peeled itself off a page, a fat black smudge of spilled ink with too many fingers and a mouth, and it is coming for whoever is nearest.",
+      "This is a real fight on ten-foot squares, and the Hushkeeper is stronger than anything the Undercroft has put in front of you yet. The Hushkeeper and Biggus are quickest this round, then the Blot, then Y\u00e4est, then Boobington. Set where you move, what you do, and a standing order for when things go wrong. One round plays tonight, then the table stops for new orders.",
+    ],
+    quote: { who: 'The Hushkeeper', text: "\u201cArrivals are entered at dusk. You are early. Early is irregular, and the irregular is struck out. Kindly hold still while I correct you.\u201d" },
+    playerNote: "The Hushkeeper, a tall thing of ledger paper and ink with a red pen and a closed eye, and the Blot, a fat ink smudge with claws, stand between you and the desk. You are at the green door on the west side. This is a fight on ten-foot squares. One round plays, then the table stops for new orders.",
+    moves: [
+      { id: "hush", label: "Take the fight to the Hushkeeper", tags: ['fight'], hint: "It hits twice a turn with the red pen or the flicked ink, and both bite like necrotic ink. It shrugs off poison entirely." },
+      { id: "blot", label: "Deal with the Blot before it gets among you", tags: ['fight'], hint: "It is fast, it bites and claws twice a turn, and it will slip away when it is hurt." },
+      { id: "door", label: "Hold the green door so nothing gets past to Mrs. Tidwell and Prudence", tags: ['fight'], hint: "Prudence has the Founding Book, and the Hushkeeper wants it shut." },
+    ],
+    freeDc: 11, absentText: 'Fights on their preset stance.',
+    after: { effects: [] },
+    next: 'The fight goes on. Orders for the next rounds stay open until everyone locks.' },
 ];
 
 
