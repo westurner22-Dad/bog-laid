@@ -736,6 +736,27 @@ export const NIGHTS = [
     freeDc: 11, absentText: "Keeps a clerk company at the end of the hall and lets the others do the poking around.",
     after: { effects: [] },
     next: "The ledger has been read, the clerks have nicknames for everybody, and one line in the book does not fit." },
+  { n: 37, id: 'laid1n37', adventure: 'laid1', title: 'The Line Nobody Can Read', place: 'The Undercroft \u00b7 Wing 3 \u00b7 The Ledger Office', bg: 'city', time: 'Dusk', battle: false,
+    prose: [
+      "Previously: Biggus read the account books and found half the council on the roll, Y\u00e4est turned a smile out of Prudence Quillfeather with a bell and a line about vanilla, and Boobington looked at the ward on the ledger and came away with a headache shaped like an eye.",
+      "At dusk, the Ledger Office stops being an office. The amber lamps drop to a glow, the rolling ladders park themselves, and every clerk in the hall puts down a pen and turns, with the grave attention of a congregation, to the stand at the far end of the room where the great membership ledger lies shut under its warded lock. Prudence Quillfeather stands beside it with her spectacles in her pocket. Nobody has told the three of you to leave, which has not happened before, and which the little accountant in the waistcoat finds so thrilling that he has to hold on to a chair.",
+      "The eye on the lock opens. It is not a metaphor: a closed eye stamped in brass on the lock lifts its lid, looks around the hall with the unhurried interest of a very old cat, and settles, for a long moment, on Boobington. Then the lock clicks, the ledger falls open by itself, and its pages begin to turn without a hand on them, riffling down to a clean sheet headed with the date, where an unseen pen begins to write the names of everyone it has seen today. Biggus\u2019s name comes first, in a firm hand. Y\u00e4est\u2019s comes second, with a small flourish that is somehow already in the ink. And beneath them, in a different hand and a different ink, with a date that is earlier than it should be, is one line that nobody in the hall can read.",
+      "\u201cThat line has been in the book for longer than anyone here can fairly explain,\u201d says Prudence Quillfeather, and for the first time all day she looks directly at Boobington without saying chocolate. \u201cIt is in no script our scholars know. We asked three of them. One cried. It has been sitting there ever since the book began writing it, and it will not rub out.\u201d A clerk at the back, who cannot help himself, adds in a whisper that it is probably about chocolate. Several people shush him, and several more nod.",
+      "Boobington, who has been right three times today and heard it from nobody, takes one step toward the ledger and then stops, because he can see the line from here. He does not say a word. His mohawk has gone very still. Biggus, who can read a man\u2019s face the way he reads a contract, says gently that perhaps he ought to look a little closer, and that nobody is laughing. Y\u00e4est, who is, says he is only laughing a little, and not at him.",
+    ],
+    quote: { who: 'Prudence Quillfeather, Head Clerk', text: "\u201cIt writes itself at dusk, and it has written that one line for longer than I would like to say. I have asked three scholars. Now I am asking a gentleman with a mohawk.\u201d" },
+    playerNote: "The ledger has opened itself at dusk, the eye on the lock is looking at Boobington, and there is one line on tonight\u2019s page that nobody in the hall can read. Say what you want to do about it.",
+    moves: [
+      { id: "read", label: "Have Boobington read the line that nobody else can", tags: ['choice'], hint: "A line in no script the scholars know, dated before it should be. He is the only one in the hall who looks like he might know it.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+      { id: "ask", label: "Ask Prudence Quillfeather about the page and the date on the line", tags: ['choice'], hint: "She has watched the book write itself for years. She has never been asked, and she has opinions.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+      { id: "page", label: "Read the rest of tonight\u2019s page, from the top of the arrivals", tags: ['choice'], hint: "Biggus and Y\u00e4est are already on it. It may say who else the eye has seen today.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+    ],
+    freeDc: 11, absentText: "Stands by the lamps with the little accountant and lets the others look at the book.",
+    after: { effects: [] },
+    next: "The line has been read, or at least looked at very hard, and the ledger has stopped being only a book." },
 ];
 
 
