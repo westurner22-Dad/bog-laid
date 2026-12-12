@@ -969,6 +969,26 @@ export const NIGHTS = [
     freeDc: 11, absentText: 'Fights on their preset stance.',
     after: { effects: [] },
     next: 'The fight goes on. Orders for the next rounds stay open until everyone locks.' },
+  { n: 49, id: 'laid1n49', adventure: 'laid1', title: 'The Register at the Desk', place: 'The Undercroft \u00b7 Wing 3 \u00b7 The Quiet Room', bg: 'city', time: 'Night', battle: false,
+    prose: [
+      "Previously: the Hushkeeper missed Biggus twice more, Biggus swung and smote it for the last of its 18 hit points, and it sat down at its desk and wrote \u201cGuest arrived. On time.\u201d before Y\u00e4est could finish saying \u201cSurrender\u201d or Boobington could finish throwing his chocolate missiles.",
+      "The Quiet Room is quiet in the ordinary way now, which is to say that you can hear the lamps. The Blot is a stain that has been scrubbed from the floor, the Hushkeeper sits slumped at the desk with its eyeshade over its single closed eye and its red pen laid neatly across the open register, and the register itself has turned over to a fresh page that has nothing on it but a ruled line and a small printed word, GUEST. Mrs. Tidwell comes down the room with her feather duster held at port arms, looks at the damage, looks at the three of you, and says that she will be needing a bigger duster. Then she dusts the Hushkeeper, tenderly, and says that it was very particular about hours but that it was never unkind to the books.",
+      "The Founding Book, in Prudence Quillfeather\u2019s arms, has stopped scratching and begun to hum, very softly, the way a kettle does before it decides. Prudence says that the ward on the membership ledger upstairs was kept by this desk, and that with the keeper at rest the ledger is no longer closed-eyed to anyone who knocks. She says it with the face of a woman who has just been told that the thing she has been guarding for twenty years has been unlocked by other people. Mrs. Tidwell points the duster at the register and says that the guest is to sign it with the pen that is kept there, and that she has waited long enough to see it done.",
+      "Nobody has told you what happens when the guest signs, or who B. is, or what the Undercroft does with a name once it has one. The room is quiet, the pen is lying where the Hushkeeper left it, and for the first time since the stair there is nobody in the building who is trying to stop you.",
+    ],
+    quote: { who: 'Mrs. Tidwell, Housekeeper', text: "\u201cI have kept this room for longer than any of you have been alive, and I have never once been thanked by the desk. I do not need the thanks. I should simply like to see the guest sign.\u201d" },
+    playerNote: "The Hushkeeper is down and the Quiet Room is yours. There is no fight tonight. The register is open at a blank page, the membership ledger upstairs is no longer warded, and there is a desk full of B.\u2019s papers. Say what you want to do.",
+    moves: [
+      { id: "sign", label: "Sign the register at the desk with the pen that is kept there", tags: ['choice'], hint: "Mrs. Tidwell says it is the rule and that the house will know the guest by it. Nobody has said what else the house does once it knows him.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+      { id: "ledger", label: "Take the stair up and read the membership ledger that the Hushkeeper kept shut", tags: ['choice'], hint: "The free-trade question lives in that ledger: who pays, who is paid, and whose names are on the council\u2019s page. It is Biggus\u2019s kind of reading.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+      { id: "desk", label: "Search the Hushkeeper\u2019s desk, the shelves and the Founding Book for what B. left behind", tags: ['choice'], hint: "The instructions were signed with a single letter. A desk this tidy keeps its letters somewhere.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+    ],
+    freeDc: 11, absentText: 'Stays by the green door with Mrs. Tidwell, who has found him a chair and is already telling him the history of the carpet.',
+    after: { effects: [] },
+    next: 'The Quiet Room has been left in a better condition than it was found, and the pen is still on the register.' },
 ];
 
 
