@@ -1028,6 +1028,26 @@ export const NIGHTS = [
     freeDc: 11, absentText: 'Is still at the table with a bowl of porridge and an opinion about the ladle.',
     after: { effects: [] },
     next: 'The porridge has been eaten, and one way or another the Undercroft is going to be spoken to.' },
+  { n: 52, id: 'laid1n52', adventure: 'laid1', title: 'The Day Before the Second Bell', place: 'The Undercroft \u00b7 Wing 3 \u00b7 Mrs. Tidwell\u2019s Kitchen', bg: 'city', time: 'Afternoon', battle: false,
+    prose: [
+      "Previously: Biggus sat with the ledger and the two women and asked for the day before he said aloud what Waukeen would want, Y\u00e4est wrote to B. and was told that the guest is for reading the Undercroft\u2019s totals out loud, once, in front of everyone, and Boobington walked to the Counting-House, rolled a 5, and came home with a form in triplicate and an appointment with the Collector at tomorrow\u2019s second bell.",
+      "The afternoon at Mrs. Tidwell\u2019s is the kind that arrives with tea. The porridge pot has been scrubbed, the lamps trimmed, and the form from the Counting-House lies on the table beside the Founding Book, a very fine form with a great many boxes. B.\u2019s answer is still on the page: the guest is a witness, and the totals are to be said out loud in front of the house. Nobody yet knows what the totals are, because Notary Prim has them under lock and a tenth of the Undercroft\u2019s trade behind them, and the Collector himself will not be seen until the second bell tomorrow.",
+      "Biggus has had the day he asked for. The three answers Prudence gave him lie on the table in her tidy hand: burn it, break it up, or open the books and hand the house to those who work in it. He has not said which. He has not said anything, and Mrs. Tidwell has taken to dusting around him with a studied lightness, in the way one dusts around a cat that may or may not be about to jump. There is a great deal of Lower Landing between here and the Counting-House, and a good deal of the Undercroft between here and the people who have been paying the tenth.",
+      "There is time before the second bell. There is no fight in it, unless one of you goes looking.",
+    ],
+    quote: { who: 'Mrs. Tidwell, Housekeeper', text: "\u201cThere is a great deal of tea and a good deal of time before the second bell. I should use both, and I should keep the duster out of it.\u201d" },
+    playerNote: "It is the afternoon before the appointment with the Collector. There is no fight. Biggus has not yet said what Waukeen would want done with the Undercroft; if you want him to say it now, write it in the order box. The form from the Counting-House is on the table, and B. has told Y\u00e4est the guest is meant to read the totals aloud. Say what you want to do.",
+    moves: [
+      { id: "call", label: "Biggus makes the call: say aloud what Waukeen would want done with the Undercroft (destroy it, break it up, or open the books and make it a co-op), and write which in the box", tags: ['choice'], hint: "This is Biggus\u2019s decision and nobody else\u2019s. Name it in your own words in the order box, and the story will write it down as said.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+      { id: "form", label: "Fill in the Collector\u2019s form in triplicate and prepare for the appointment at the second bell", tags: ['choice'], hint: "Notary Prim\u2019s form has a great many boxes and the Collector will see the guest tomorrow. A careful guest might find out what the boxes are for before walking in.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+      { id: "workers", label: "Walk the Undercroft and ask the workers themselves what the Collector\u2019s tenth costs them", tags: ['choice'], hint: "Every worker in the place knows Y\u00e4est, and every one of them is on the ledger. Somebody on Lower Landing has been paying a tenth for years and has never been asked what they think of it.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+    ],
+    freeDc: 11, absentText: 'Takes a second cup of tea and gives the cat of a decision some room.',
+    after: { effects: [] },
+    next: 'The afternoon has been spent, and the second bell is tomorrow.' },
 ];
 
 
