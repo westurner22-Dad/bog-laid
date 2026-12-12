@@ -1008,6 +1008,26 @@ export const NIGHTS = [
     freeDc: 11, absentText: 'Is already asleep with a tin of chocolate on the pillow and a pair of slippers that fit.',
     after: { rest: { kind: 'long', food: 'inn', water: 'inn' }, effects: [] },
     next: 'The party has slept, been fed by Mrs. Tidwell, and woken rested, with every hit point and spell slot restored.' },
+  { n: 51, id: 'laid1n51', adventure: 'laid1', title: 'Good Morning, B.', place: 'The Undercroft \u00b7 Wing 3 \u00b7 Mrs. Tidwell\u2019s Kitchen', bg: 'city', time: 'Morning', battle: false,
+    prose: [
+      "Previously: Biggus prayed over the ledger and decided nothing, but wrote \u201cFair terms need open books\u201d in the margin, Y\u00e4est found the Counting-House stamp on every line of the last page, and Boobington stared a dragon\u2019s stare at Mrs. Tidwell, who told him he would dry his eyes out and then showed him B.\u2019s note behind the drawer.",
+      "The morning at Mrs. Tidwell\u2019s is bright, unhurried and smells of porridge. Every one of you is rested, healed and topped up, and the Founding Book, open in Prudence\u2019s hands at a page that was blank last night, says in B.\u2019s patient hand, Good morning. It does not say anything else, and when Prudence taps it with one finger it does the equivalent of clearing its throat. On the desk in the Quiet Room the register lies open at Boobington\u2019s name, with Early and Welcome in two different inks beside it, and the note from the Hushkeeper\u2019s drawer is propped against the lamp, where every time anyone looks at it again it seems to have got a little more anxious.",
+      "Three things are on the table. The ledger, closed now, says that the Undercroft is a real trade, that half the council pays into it, and that two people who initial their work C. and P. take a tenth of the dues and a tenth of the workers\u2019 share for handling. A stamp on every line says where that money goes: the Counting-House, Lower Landing. Biggus has written that fair terms need open books, and has not yet written what he means to do about it. And B. is, at last, awake, or at least answering, in the margin of a book that spent the whole night asleep under a clerk\u2019s pillow.",
+      "Nobody has asked you to do any of it this morning. But Mrs. Tidwell says, with the ladle held across her chest, that a guest who has slept and eaten in her house has no excuse, and that she would like to know which of the three it is going to be before the porridge goes cold.",
+    ],
+    quote: { who: 'Mrs. Tidwell, Housekeeper', text: "\u201cI have kept this house a good many years and never once had a guest who knew what he was for before breakfast. Eat your porridge, and then tell me which it is to be.\u201d" },
+    playerNote: "You have slept, eaten and healed. Everyone is at full hit points with every spell slot back. There is no fight this morning. Three things are on the table: the ledger and the Undercroft\u2019s fate, B. answering in the Founding Book, and the Counting-House on Lower Landing. Say what you want to do.",
+    moves: [
+      { id: "decide", label: "Sit down with the open ledger, Prudence and Mrs. Tidwell, and decide what Waukeen would want done with the Undercroft", tags: ['choice'], hint: "Biggus\u2019s question: close it, break it up, or open the books and hand it to the people who work in it. He has written that fair terms need open books, and he has not yet said what that means.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+      { id: "bsays", label: "Write back to B. in the Founding Book and ask who B. is and what the guest is for", tags: ['choice'], hint: "The Book has just said Good morning. It answers anyone who is polite to it, and it has been waiting a long time to be asked a proper question.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+      { id: "counting", label: "Walk to the Counting-House on Lower Landing and ask the Collectors about the totals", tags: ['choice'], hint: "The stamp is on every line of the ledger, and the margin says the Collector will see you about them. A person who initials a tenth of everything is not likely to be pleased to be audited.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+    ],
+    freeDc: 11, absentText: 'Is still at the table with a bowl of porridge and an opinion about the ladle.',
+    after: { effects: [] },
+    next: 'The porridge has been eaten, and one way or another the Undercroft is going to be spoken to.' },
 ];
 
 
