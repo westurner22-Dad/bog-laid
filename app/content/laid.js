@@ -989,6 +989,25 @@ export const NIGHTS = [
     freeDc: 11, absentText: 'Stays by the green door with Mrs. Tidwell, who has found him a chair and is already telling him the history of the carpet.',
     after: { effects: [] },
     next: 'The Quiet Room has been left in a better condition than it was found, and the pen is still on the register.' },
+  { n: 50, id: 'laid1n50', adventure: 'laid1', title: 'Rooms, Aired at Last', place: 'The Undercroft \u00b7 Wing 3 \u00b7 Mrs. Tidwell\u2019s Guest Rooms', bg: 'city', time: 'Night', battle: false,
+    prose: [
+      "Previously: Boobington signed the register and it signed back with \u201cEarly\u201d and \u201cWelcome,\u201d Y\u00e4est searched the Hushkeeper\u2019s desk and found a great many mints and no note, and Biggus read the membership ledger upstairs and found a lot of council names, a fair rate for candles and a worker\u2019s share that was better than he liked.",
+      "Mrs. Tidwell\u2019s guest rooms are three small whitewashed bedrooms off the passage behind the green door, each with a lamp the height of her shoulder, a turned-down bed, a washstand, a tin of chocolate with the guest\u2019s name on the lid, and a pair of slippers that were evidently measured by a person who has never met any of you and got the sizes right. She has aired them, she says, in the way she airs everything, which is by standing at the open door and glaring at the draught until it gives up. Prudence Quillfeather is given the cot in the housekeeper\u2019s cupboard and is delighted by it. The Founding Book is put under her pillow and is, for once, quiet.",
+      "The question that Biggus read upstairs has come down with him, and it sits at the foot of every bed. The ledger says that the Undercroft is a real trade with real wages, that half the council pays for it, that the Temple\u2019s candles are on the books at a fair rate, and that two people who sign themselves C. and P. take their cut at the foot of the last page and will see you about the totals. Somewhere in the Quiet Room behind you the register is still turned to your name, and in a drawer in a desk that Y\u00e4est has already searched there may be a note from B. that the desk is not letting him see. Nobody has to decide anything tonight. Say what you want to do before you sleep, and in the morning the whole party will wake rested, with every spell slot back and every hit point restored.",
+    ],
+    quote: { who: 'Mrs. Tidwell, Housekeeper', text: "\u201cNobody decides a whole district on an empty stomach and a short night. The beds are aired, the chocolate is in the tins, and the slippers are by the door. I would use all three.\u201d" },
+    playerNote: "The Quiet Room is quiet, the register has your name in it, and Mrs. Tidwell has aired three guest rooms. This is a long rest: when the night resolves, every hero is restored to full hit points and every spell slot comes back. No fight tonight. Say what you want to do before you sleep.",
+    moves: [
+      { id: "decide", label: "Sit up with the ledger and decide what Waukeen would want done with the Undercroft", tags: ['choice'], hint: "Biggus\u2019s question: destroy it, break it up, or hand it to the people who work in it and make it fair. Nobody has to answer tonight, but the ledger is open on the washstand.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+      { id: "tidwell", label: "Ask Mrs. Tidwell, who has dusted that desk for years, where B. would have hidden a note", tags: ['choice'], hint: "Y\u00e4est found mints and nothing else. The Housekeeper has been dusting that desk since before the Hushkeeper moved in, and she has opinions about its drawers.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+      { id: "collector", label: "Read the last page of the ledger again for what C. and P. are owed, and where they keep their office", tags: ['choice'], hint: "The dues are initialed C. and P., and the margin says the Collector will see you about the totals. It does not say where, and it does not say when.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+    ],
+    freeDc: 11, absentText: 'Is already asleep with a tin of chocolate on the pillow and a pair of slippers that fit.',
+    after: { rest: { kind: 'long', food: 'inn', water: 'inn' }, effects: [] },
+    next: 'The party has slept, been fed by Mrs. Tidwell, and woken rested, with every hit point and spell slot restored.' },
 ];
 
 
