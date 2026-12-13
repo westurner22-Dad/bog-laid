@@ -1068,6 +1068,26 @@ export const NIGHTS = [
     freeDc: 11, absentText: 'Waits by the brass grille with the form, and is offered a seat by a clerk who has clearly never had a guest.',
     after: { effects: [] },
     next: 'The second bell has rung, and the Collector has been told, at last, what the Undercroft is to become.' },
+  { n: 54, id: 'laid1n54', adventure: 'laid1', title: 'The Members\u2019 Sitting', place: 'The Undercroft \u00b7 Wing 3 \u00b7 Mrs. Tidwell\u2019s Kitchen', bg: 'city', time: 'Afternoon', battle: false,
+    prose: [
+      "Previously: Biggus laid down his terms at the Counting-House and told the Collector to accept them one way or the other, Boobington read the Undercroft\u2019s totals aloud to a hall of listening clerks, and Y\u00e4est offered Crupp and Prim an honest salary, rolled a 6, and was told that a tenth of everything is a position, not a habit, and that there is a procedure.",
+      "The walk back up Lower Landing is quiet in the way of three people who have all had a good deal to say and have said it. Prudence Quillfeather carries the form that was never taken, the Founding Book turns over under her arm like a restless cat, and Biggus has not yet taken the Bulwark off, because the warmth of it is a comfort. Behind you, in the Counting-House, a young clerk with a sleeve-guard on each arm has quietly picked his stamp off the floor and put it in his pocket, and is not stamping anything today.",
+      "The Collector\u2019s tenth is a matter for the Members\u2019 Sitting, Crupp said, and Notary Prim will say when it meets. Mrs. Tidwell, when you reach her kitchen, says she has heard of the Sitting, which meets in the Undercroft\u2019s grand room and is made up of the paying members, half of them from the council, and that nobody has ever put a question to it that its chairman did not already know the answer to. She says it with a duster over one shoulder and the face of a woman who has made up her mind about the chairman.",
+      "Nothing is on fire. There is no fight, and the Collector himself has said not a word that would excuse one. But the tenth has not been given up, and three people who hold the keys to the Undercroft have been told, in front of two clerks, what their wages are. By dusk the whole building will know it.",
+    ],
+    quote: { who: 'Mrs. Tidwell, Housekeeper', text: "\u201cThe Sitting has never once been asked a question its chairman did not know the answer to. I should be most interested to see what it does with one that he does not.\u201d" },
+    playerNote: "The Collector has refused, politely, and sent the tenth to the Members\u2019 Sitting. There is no fight. Biggus has the Bulwark of the Open Market on his arm. Say what you want to do.",
+    moves: [
+      { id: "sitting", label: "Petition the Members\u2019 Sitting: put the co-op terms and the totals before the paying members and the council", tags: ['choice'], hint: "The Sitting is where the tenth is decided, and it is made of the people who pay it. A guest who has signed the register is entitled to be heard, and it is a room of people who dislike being embarrassed in public.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+      { id: "prim", label: "Ask Notary Prim for a quiet word about the procedure", tags: ['choice'], hint: "Prim said that keeper of the books had a very good ring to it, or very nearly said it. He is the one who knows the rules and has been told to follow them for a long time.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+      { id: "workers", label: "Take the totals down to the workers on Lower Landing and ask them to sign as owners", tags: ['choice'], hint: "Every one of them is on the ledger, and not one has been asked. A co-op needs members, and a Sitting looks different with a long list of names in front of it.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+    ],
+    freeDc: 11, absentText: 'Stays behind with a second cup of tea and the form that nobody took.',
+    after: { effects: [] },
+    next: 'The afternoon has been spent, and the Members\u2019 Sitting meets at dusk.' },
 ];
 
 
