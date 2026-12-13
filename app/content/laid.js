@@ -1048,6 +1048,26 @@ export const NIGHTS = [
     freeDc: 11, absentText: 'Takes a second cup of tea and gives the cat of a decision some room.',
     after: { effects: [] },
     next: 'The afternoon has been spent, and the second bell is tomorrow.' },
+  { n: 53, id: 'laid1n53', adventure: 'laid1', title: 'The Second Bell', place: 'The Undercroft \u00b7 Lower Landing \u00b7 The Counting-House', bg: 'city', time: 'Morning', battle: false,
+    prose: [
+      "Previously: Biggus said it aloud in Mrs. Tidwell\u2019s kitchen, that the Undercroft is to be reincorporated with the legitimate workers as its owners and Mrs. Tidwell holding forty percent, that the houses of borderline repute are to reopen if they prove legitimate, and that the houses may charge entrance fees; and the cabinet behind the clerk\u2019s desk opened by itself and gave him the Bulwark of the Open Market.",
+      "The second bell at the Counting-House is a dry little handbell, rung by a clerk in a sleeve-guard, and it goes off at exactly the moment the three of you reach the foot of the last stair. Lower Landing is quiet in the morning, with its brass grille down over the shuttered windows, and the painted sign that says COLLECTOR in friendly letters has been touched up since yesterday. Prudence Quillfeather has come with you, with the form filled in, in triplicate, and the Founding Book held to her chest like a hot-water bottle. It is warm, and it is not quite still.",
+      "Inside, behind the counter, a second desk has been drawn up beside the first. At the near one sits Notary Vellum Prim, with a pen behind each ear and a third in his hand. At the other, with his boots up on the blotter and a strongbox at his elbow, sits a broad, tired, well-shaved man in a collector\u2019s long coat, who is plainly Collector Crupp, and who looks at the four of you, and at the form, and at the shield on Biggus\u2019s arm or in his pack, with the patience of someone who has been told to expect trouble and has had his lunch. He does not stand. Prim does, with a small bow, and says that the Collector will see the guest about the totals.",
+      "The ledger is under your arm. The new terms are in Biggus\u2019s mouth. B.\u2019s page in the Book says that the guest is to read the totals aloud, once, in front of the house. There are two clerks in the hall, and a door at the back marked STRONGROOM, and nobody has yet said a word that cannot be taken back. This is a conversation. It stays one unless somebody makes it something else.",
+    ],
+    quote: { who: 'Notary Vellum Prim', text: "\u201cThe Collector will see the guest about the totals. He has asked me to say that he has had a very good lunch, and that he would prefer, on the whole, to be reasonable.\u201d" },
+    playerNote: "It is the second bell, and you are at the Counting-House with Collector Crupp and Notary Prim. There is no fight. Biggus has the Bulwark of the Open Market in his pack: swap it in on your sheet if you want it on your arm. Say what you want to do.",
+    moves: [
+      { id: "terms", label: "Lay Biggus\u2019s terms before the Collector: worker-owners, forty percent for Mrs. Tidwell, open books", tags: ['choice'], hint: "The decision is made. Now it has to be said to the two people it costs most. Crupp has been taking a tenth for years, and Prim has the books under lock.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+      { id: "aloud", label: "Read the Undercroft\u2019s totals aloud in the hall, as B. asked, with the clerks listening", tags: ['choice'], hint: "The guest is meant to say the totals out loud in front of everyone, once. Nobody has said what the Collector will do when he hears them.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+      { id: "deal", label: "Offer Crupp and Prim an honest living in place of a tenth of everything: paid keepers of the open books", tags: ['choice'], hint: "A tenth of everything is hard to give up. A salary, a title and a ledger that is no longer a secret might not be.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+    ],
+    freeDc: 11, absentText: 'Waits by the brass grille with the form, and is offered a seat by a clerk who has clearly never had a guest.',
+    after: { effects: [] },
+    next: 'The second bell has rung, and the Collector has been told, at last, what the Undercroft is to become.' },
 ];
 
 
