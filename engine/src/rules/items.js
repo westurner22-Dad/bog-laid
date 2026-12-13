@@ -147,6 +147,8 @@ export const RESKINS = {
   // Night 10 gift (Peaches Plunkett)
   slingshot_of_desire: { name: 'The Slingshot of Desire', base: 'sling', note: 'Reskinned Sling (simple ranged, 1d4, 30/120). A handsome sling with a suggestive curve. Comes with a pouch of Ben Wa Bullets that click together and return after a fight (GM rules it: no ammo tracking).' },
   ben_wa_bullets: { name: 'Ben Wa Bullets', base: 'sling_bullets', note: 'A pouch of twenty polished sling bullets that click together and return to the pouch after a fight (GM rules it: no ammo tracking).' },
+  // Wing 3 Waukeen relic (Wes approved adding it, Dec 12 2026; awarded to Biggus only when he makes the free-trade decision)
+  bulwark_of_the_open_market: { name: 'The Bulwark of the Open Market', base: 'shield', plus: 1, note: 'Reskinned +1 Shield (SRD "Armor, +1", Uncommon, no attunement). A coin-bossed shield stamped with Waukeen\u2019s face and the motto FAIR TERMS: +3 AC in all (+2 shield, +1 magic). Once per long rest, Invoke Fair Terms: as a reaction when the bearer or an ally within 30 ft is charmed or frightened, that creature can repeat the save with advantage (GM rules it).' },
 };
 
 
