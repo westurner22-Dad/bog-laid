@@ -1168,6 +1168,26 @@ export const NIGHTS = [
     freeDc: 11, absentText: 'Waits at the foot of the stair with the tea, and is given a duster for the effort.',
     after: { effects: [] },
     next: 'The bell has rung, and the door is open.' },
+  { n: 59, id: 'laid1n59', adventure: 'laid1', title: 'When the Signatories Are Seated', place: 'The Undercroft \u00b7 The Room Marked Management', bg: 'city', time: 'Morning', battle: false,
+    prose: [
+      "Previously: Y\u00e4est asked the Warden-sergeant what he carries up the stair and learned it is the grey pad going up and the minutes coming down, and that he has never looked inside the door, while Biggus and Boobington gathered five witnesses at the foot of the gallery stair and the three of you climbed together.",
+      "The door at the top of the gallery stands fully open now, and the small room beyond it is lit by a single lamp. It is very tidy. There is a desk, a chair turned very slightly toward the door, and a great many neat stacks of grey paper, each squared to the edges of the one below it. Nobody is sitting in the chair. On the desk, weighted by a smooth grey stone, lies a slip in the level hand you already know, and it says that the Management is glad you came, that it has been waiting, and that it will speak when the signatories are seated.",
+      "From the foot of the stair, five faces look up: Mrs. Tidwell with the tea tray, Prim with the charter in both arms, Crupp with the strongbox, Pell with his gavel case, and Odette in her hat. Nobody down there has said a word since the door opened. The lamp on the desk burns steadily, and somewhere in the room, very faintly, there is the sound of a pen being set down.",
+      "Nothing here is hostile, and nothing has been promised to anyone. There are three chairs in the room besides the one behind the desk, set out in a row as if someone counted the signatories in advance, and the slip on the desk is waiting for an answer.",
+    ],
+    quote: { who: 'Mrs. Tidwell, Housekeeper', text: "\u201cI have brought the tea up as far as the stair allows. If it wants tea, it will have to come and say so.\u201d" },
+    playerNote: "The door is open, the room is empty, and the slip says the Management will speak when the signatories are seated. There is no fight. Say what you want to do.",
+    moves: [
+      { id: "sit", label: "Sit down, all three of you, in the chairs set out for the signatories, and wait for the Management to speak", tags: ['choice'], hint: "The slip says it will speak when the signatories are seated. It asked politely, and sitting is the one thing it has asked for.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+      { id: "look", label: "Look through the neat stacks of grey paper on the desk and shelves before sitting, to see what the Management has been writing", tags: ['choice'], hint: "The room is full of paper in the same level hand. It may say who the Management is, or what it wants, or who wrote the closure notices, and it is all lying in plain sight.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+      { id: "charter", label: "Ask Prim to bring the signed charter up the stair, and lay it on the desk before you sit", tags: ['choice'], hint: "The slip from the night before named the charter and its signatories. If the Management asked for the charter, it should be on the table when it speaks.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+    ],
+    freeDc: 11, absentText: 'Waits at the foot of the stair with the witnesses, and is given a duster for the effort.',
+    after: { effects: [] },
+    next: 'The door is open, and the chairs are waiting.' },
 ];
 
 
