@@ -1108,6 +1108,26 @@ export const NIGHTS = [
     freeDc: 11, absentText: 'Takes a seat beside Mrs. Tidwell at the back, where she has found a cushion and a second duster.',
     after: { effects: [] },
     next: 'The chairman has asked his question, and the room is listening.' },
+  { n: 56, id: 'laid1n56', adventure: 'laid1', title: 'The Door Marked Management', place: 'The Undercroft \u00b7 The Grand Room \u00b7 The Gallery', bg: 'city', time: 'Night', battle: false,
+    prose: [
+      "Previously: Biggus put the co-op terms to the Sitting and rolled a 13, Y\u00e4est read the totals aloud to the members, and Boobington rolled a 15 on a chocolate-dragon glare and made Chairman Pell admit that the closure notices come from \u201cthe Management\u201d on grey paper, and the Sitting carried the co-op by show of hands, the chairman\u2019s hand last up.",
+      "The grand room does not empty so much as unwind. The members file out in twos and threes, plain coats on their shoulders and masks in their pockets, and not one of them looks at the long table where Chairman Orsin Pell is sitting with his gavel laid flat in front of him like a man who has just been told what his own signature costs. The workers do not leave at all. They cluster in the aisle in their working clothes, shaking each other\u2019s hands, reading their own names on the sheet and asking each other if it is real. Mrs. Tidwell is surrounded by a ring of them, with the duster held out in front of her like a sceptre, accepting congratulations with the stiff dignity of a woman who has just been told she owns forty percent of a district.",
+      "Notary Prim has crossed the floor and is standing at your elbow, with a pen behind each ear and an expression of the purest, most unprofessional delight, to say that the charter of a co-op has to be drawn up and signed by the new owners, and that he happens to have the blank form. Collector Crupp has not left his bench. He is looking at the strongbox, and at the sheet, and at the workers, and he has the face of a man who has just been told that his job description has changed in front of two hundred witnesses.",
+      "And at the top of the gallery, over the heads of the last of the members, a door marked MANAGEMENT stands a few inches open. A thin line of lamplight lies across the carpet from it, and behind it, patiently, something lifts a pen.",
+    ],
+    quote: { who: 'Notary Vellum Prim', text: "\u201cThe charter is a very simple form, and it has been waiting a good while for someone to sign it. I should say that I have never been so happy to be wrong about a procedure, and that I should also like to be somewhere else when that door opens.\u201d" },
+    playerNote: "The Sitting has carried the co-op, and the workers are celebrating in the grand room. There is no fight. The door marked MANAGEMENT is open at the top of the gallery. Say what you want to do.",
+    moves: [
+      { id: "knock", label: "Climb the gallery stair, knock on the door marked MANAGEMENT, and ask to be received", tags: ['choice'], hint: "The door is open a hand\u2019s breadth and the pen behind it has not stopped. The notices come from there. Nobody has ever knocked, and nobody can tell you what answers.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+      { id: "ask", label: "Ask B. in the Founding Book, and Chairman Pell, what waits behind the door before anyone knocks", tags: ['choice'], hint: "The Book has answered every polite question so far, and the chairman has just discovered that he is not quite as in charge as he thought. Both of them know more than they have said.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+      { id: "charter", label: "Sign the co-op\u2019s charter tonight with the workers, Mrs. Tidwell and the new keepers of the books", tags: ['choice'], hint: "Prim has the blank form. Crupp and Prim are still between jobs. If the Undercroft belongs to the people in it by nightfall, whoever is upstairs will find it harder to say that it does not.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+    ],
+    freeDc: 11, absentText: 'Stays with Mrs. Tidwell and the workers, who have found a second duster and a great deal of cake.',
+    after: { effects: [] },
+    next: 'The Sitting has carried, and the door at the top of the gallery is still open.' },
 ];
 
 
