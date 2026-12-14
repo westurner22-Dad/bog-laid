@@ -1208,6 +1208,26 @@ export const NIGHTS = [
     freeDc: 11, absentText: 'Waits at the foot of the stair with the witnesses, and is given a duster for the effort.',
     after: { effects: [] },
     next: 'The notices are downstairs, and the voice is waiting.' },
+  { n: 61, id: 'laid1n61', adventure: 'laid1', title: 'Whose Hand', place: 'The Undercroft \u00b7 The Room Marked Management', bg: 'city', time: 'Morning', battle: false,
+    prose: [
+      "Previously: Crupp brought the strongbox up the stair and laid the closure notices on the desk, the five witnesses followed him up, and Y\u00e4est laid the Management\u2019s slip beside the notices, where in the daylight the two hands were plainly different, and the unseen voice said quietly that it did not write the notices and asked that this be written in the minutes.",
+      "The notices and the slip lie side by side on the desk, and Prim\u2019s fresh line in the minutes is still drying. Five witnesses stand around the desk, and nobody has said anything for a little while, because everybody is looking at the same two hands and thinking the same question.",
+      "The question is whose hand it was. The paper is the Management\u2019s and the seal is the Management\u2019s, but the writing is not, and somebody had the pad and the seal and a reason to shut the houses of Lantern Row. The chair behind the desk is still empty and turned very slightly toward the door, and the voice has not spoken again.",
+      "Nothing here is hostile, and nobody has been accused of anything. The minutes are open, the witnesses are present, and the co-op has the floor.",
+    ],
+    quote: { who: 'Notary Prim, Keeper of the Books', text: "\u201cI have written that the Management did not write them. I have left a line underneath for whoever did.\u201d" },
+    playerNote: "The minutes say the Management did not write the closure notices. There is no fight. Say what you want to do.",
+    moves: [
+      { id: "who", label: "Ask the voice, politely, whether it knows whose hand wrote the closure notices", tags: ['choice'], hint: "It said it did not write them, and it did not say who did. It has answered politeness with politeness so far, and it may know more than it has said.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+      { id: "samples", label: "Ask each person in the room to write a line, and compare the samples with the florid hand on the notices", tags: ['choice'], hint: "Everyone who might have held the pad is either in the room or can be sent for. A sample of each hand, laid beside the notices, would let the witnesses see for themselves.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+      { id: "sergeant", label: "Send for the Warden-sergeant in the grey sash, who carried the grey pad up the stair every month, and ask him who else has handled it", tags: ['choice'], hint: "He is the only person known to have carried the pad, and he has been careful and correct so far. He may know who else had access to it.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+    ],
+    freeDc: 11, absentText: 'Waits by the door with the witnesses, and is given a duster for the effort.',
+    after: { effects: [] },
+    next: 'The minutes are open, and the question is whose hand.' },
 ];
 
 
