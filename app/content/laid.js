@@ -1128,6 +1128,26 @@ export const NIGHTS = [
     freeDc: 11, absentText: 'Stays with Mrs. Tidwell and the workers, who have found a second duster and a great deal of cake.',
     after: { effects: [] },
     next: 'The Sitting has carried, and the door at the top of the gallery is still open.' },
+  { n: 57, id: 'laid1n57', adventure: 'laid1', title: 'Until the First Bell', place: 'The Undercroft \u00b7 The Grand Room', bg: 'city', time: 'Night', battle: false,
+    prose: [
+      "Previously: the co-op\u2019s charter was signed in the grand room with Prim as keeper of the books and Crupp as salaried keeper of the strongbox, Biggus told the open door that processes made in the light do not require closed doors, and Y\u00e4est knocked on it and was answered by a grey slip that will receive the charter and its signatories at the first bell tomorrow.",
+      "The night between the signing and the first bell is long and strangely cheerful. The workers have taken over the grand room and are dividing the cake, and Mrs. Tidwell has been given a third duster. Crupp sits with the strongbox on his knees, counting what is left with the thorough sorrow of a man who has just been told it is no longer his, and Prim is writing the first line of the co-op\u2019s first minutes in a hand so careful it might be a love letter.",
+      "The grey slip lies on the table among the cake plates, with its small closed-eye seal. It says first bell, and it says the charter and those who have signed it. It does not say who the Management is, what it wants or whether it intends to be reasonable. It also does not say what happens to the houses on Lantern Row that were shut under its notices, which the new co-op is, strictly speaking, now responsible for reopening.",
+      "There is time. There is no fight, and nobody has promised one. But there is also a door that closes at the top of the gallery, a district of dark houses waiting to be told that they may light their lamps, and a morning on its way.",
+    ],
+    quote: { who: 'Mrs. Tidwell, Housekeeper', text: "\u201cI have dusted that door for thirty years and I have never once been asked to open it. I should like to see who is on the other side of a thing that cannot be dusted.\u201d" },
+    playerNote: "The charter is signed, the grey slip says the first bell, and the night is yours. There is no fight. Say what you want to do before morning.",
+    moves: [
+      { id: "bell", label: "Go to the Management\u2019s door at the first bell, all together, with the signed charter", tags: ['choice'], hint: "The slip names the hour and names the signatories. The Management has asked to be met, and it has asked politely. It is a very short stair.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+      { id: "who", label: "Spend the night finding out who the Management is first: ask B. in the Founding Book, Chairman Pell and Crupp, who counts what is left", tags: ['choice'], hint: "Three people know something about the grey paper and have not said all of it. The Book has answered every polite question, the chairman has just learned he is not in charge, and Crupp has been counting what is left for years.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+      { id: "lantern", label: "Send word to the closed houses on Lantern Row: tonight the co-op reopens any house that can show a clean book", tags: ['choice'], hint: "The closed houses are why this started. The charter says they reopen if they are legitimate, and the people who run them have been waiting a long time for somebody to say so.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+    ],
+    freeDc: 11, absentText: 'Stays with the workers and the cake, and is given a duster for the effort.',
+    after: { effects: [] },
+    next: 'The night is spent, and the first bell is near.' },
 ];
 
 
