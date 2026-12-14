@@ -1088,6 +1088,26 @@ export const NIGHTS = [
     freeDc: 11, absentText: 'Stays behind with a second cup of tea and the form that nobody took.',
     after: { effects: [] },
     next: 'The afternoon has been spent, and the Members\u2019 Sitting meets at dusk.' },
+  { n: 55, id: 'laid1n55', adventure: 'laid1', title: 'The Chairman\u2019s Question', place: 'The Undercroft \u00b7 The Grand Room \u00b7 The Members\u2019 Sitting', bg: 'city', time: 'Evening', battle: false,
+    prose: [
+      "Previously: Biggus gave Crupp an ultimatum and rolled a 23, and the Collector suspended the tenth until the Sitting rules and blamed the closings on grey paper from upstairs, Boobington got a quiet word and a card from Notary Prim about the Sitting\u2019s procedure, and Y\u00e4est rolled a 23 and came back from Lower Landing with a long sheet signed by two thirds of the workers.",
+      "The Members\u2019 Sitting meets at dusk in the grand room of the Undercroft, which is a velvet hall with three tiers of padded benches, a long table at the front, a very large lamp, and a smell of money that has been indoors for years. The members arrive in ones and twos in plain coats and closed-eye masks, which they have taken off by the time they sit, and about half of them are people whose faces you have seen on the council notices in Gildmoor. Notary Prim is at the clerk\u2019s desk with his pens in a row. Collector Crupp sits at the end of the front bench with the strongbox at his feet, and for the first time since you met him, he is not collecting anything. At the back, standing against the wall, a great many people in working clothes wait, quietly, with the look of those who have decided to be there and have not yet decided what that will cost.",
+      "The chairman is a plump, silver-haired man in a very good coat, who has been introduced on the card as Chairman Orsin Pell. He has the smooth, patient face of a man who has chaired a great many sittings and has never once had one go the wrong way. He taps his gavel twice and says that the first item is a petition from a guest of the house, and he looks over his spectacles at the three of you, and at the long sheet, and at the shield on Biggus\u2019s arm, with the courteous reserve of a man who is deciding how much of what is about to happen he has already arranged.",
+      "Mrs. Tidwell has come, with her duster, and has taken a seat at the very back, where she can see everything and be seen by nobody. Prudence Quillfeather is at your elbow with the Founding Book, which has gone still. There is no fight here, and nobody in the room has brought anything but pens. But this is where the tenth is decided, and the chairman has asked what the guest wishes to say.",
+    ],
+    quote: { who: 'Chairman Orsin Pell', text: "\u201cThe first item is a petition from a guest of the house. I will remind the members that the Sitting has never refused a guest, and that we have always found the guest to be reasonable. I look forward to finding it so again.\u201d" },
+    playerNote: "It is dusk, and the Members\u2019 Sitting has begun. The petition is yours, and the workers are standing at the back. There is no fight. Say what you want to do.",
+    moves: [
+      { id: "petition", label: "Biggus stands and puts the co-op terms to the Sitting, with the workers\u2019 sheet in front of the chairman", tags: ['choice'], hint: "The sheet carries the signatures of two thirds of the workers, and the clause says it must be heard before the dues are voted. Biggus is the one who made the decision, and he is the one it should come from.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+      { id: "aloud", label: "Read the totals to the members, as B. asked, and let the council hear what it has been paying for", tags: ['choice'], hint: "The members have never heard the totals, only seen their own line. A room of people who dislike being embarrassed in public is a good audience for numbers read out loud.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+      { id: "grey", label: "Ask the chairman who sends the closure notices on grey paper from upstairs", tags: ['choice'], hint: "Crupp says the closures are not his. Somebody upstairs signs them. A chairman who knows the answer to every question might be asked one that he would rather not answer in front of the workers.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+    ],
+    freeDc: 11, absentText: 'Takes a seat beside Mrs. Tidwell at the back, where she has found a cushion and a second duster.',
+    after: { effects: [] },
+    next: 'The chairman has asked his question, and the room is listening.' },
 ];
 
 
