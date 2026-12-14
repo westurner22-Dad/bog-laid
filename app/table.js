@@ -343,8 +343,10 @@ function resolutionView(k) {
   const flags = r.entries.flatMap(e => (e.effects || []).filter(x => x.cid === 'story')).map(x => x.what.replace(/^hook: /, ''));
   const ord = r.entries.filter(e => e.kind === 'orders' || (e.kind === 'absent' && r.battle && !r.battle.started));
   const ordersIn = ord.length ? `<div class="card"><h2>Orders in</h2><ul class="list">${ord.map(e => `<li>${AV(e.pid)}<div style="flex:1;min-width:0"><b>${esc(first(e.name))}</b><div class="meta">${e.kind === 'absent' ? `absent \u00b7 fought on <b>${STANCE_TXT[e.stance || stanceOf(e.pid)]}</b> stance` : orderText(e)}</div>${e.check ? `<div class="meta">${esc(e.check.label || e.check.skill)} ${e.check.nat} = ${e.check.total} vs DC ${e.check.dc}. ${e.check.ok ? 'Success.' : 'Failure.'}</div>` : ''}${e.say ? `<div class="meta"><b style="color:#7d1d2e">I say:</b> \u201c${esc(e.say)}\u201d</div>` : ''}</div></li>`).join('')}</ul></div>` : '';
-  return head + r.entries.map(e => entryCard(e, r)).join('') + ordersIn + battleCard(r) + lootResult(r) + narr + changes + (flags.length ? `<h2 style="margin-top:12px">New in the story</h2><ul class="list">${flags.map(f => `<li>\u2726 ${esc(f)}</li>`).join('')}</ul>` : '') +
-    `<div class="row" style="margin-top:10px"><button class="btn ghost sm" data-t="recap" data-v="${k}" style="width:auto">Recap</button><div class="sp"></div>${k < T.n ? `<button class="btn sm" data-t="go" data-v="table" style="width:auto">Tonight\u2019s scene \u2192</button>` : ''}</div></div>`;
+  // Wes (Dec 14 2026): recap order is narration, sheet changes, new in the story, then the per-character action cards last.
+  return head + narr + changes + (flags.length ? `<h2 style="margin-top:12px">New in the story</h2><ul class="list">${flags.map(f => `<li>\u2726 ${esc(f)}</li>`).join('')}</ul>` : '') + `</div>` +
+    ordersIn + battleCard(r) + lootResult(r) + r.entries.map(e => entryCard(e, r)).join('') +
+    `<div class="row" style="margin-top:10px"><button class="btn ghost sm" data-t="recap" data-v="${k}" style="width:auto">Recap</button><div class="sp"></div>${k < T.n ? `<button class="btn sm" data-t="go" data-v="table" style="width:auto">Tonight\u2019s scene \u2192</button>` : ''}</div>`;
 }
 function lootResult(r) {
   const nm = cid => esc(first(T.players.find(p => p.cid === cid)?.name || cid)); const out = [];
@@ -396,6 +398,12 @@ export function gmRequests(k, r, asks = T.asks || [], players = T.players || [])
   return asks.filter(a => a.night === k).sort((x, y) => x.at - y.at)
     .map(a => ({ pid: a.by, name: nameOf(a.by), kind: 'Ask the GM', text: a.text, ruling: a.answer ? `${a.answer.text}${a.answer.srd ? ` (${a.answer.srd})` : ''}` : 'Not answered yet.', result: '' }));
 }
+// Wes (Dec 14 2026): the recap popup shows Sheet changes and New in the story after the narration.
+function recapSheetHtml(r) {
+  const changes = (r.sheetChanges || []).length ? `<h2 style="margin-top:12px">Sheet changes</h2><ul class="list">${r.sheetChanges.map(c => `<li>${AV(pidOfCid(c.cid))}<span style="flex:1;min-width:0">${esc(first(c.name))} \u00b7 ${esc(c.what)}</span><span class="r ${/^\u2212|^-|\u2192 \d/.test(c.delta) && !/^\+/.test(c.delta) ? 'warn' : ''}" style="${/^\+|gained/.test(c.delta) ? 'color:#2f6a2c' : ''}">${esc(c.delta)}</span></li>`).join('')}</ul>` : '<div class="note">No sheet changes tonight.</div>';
+  const flags = (r.entries || []).flatMap(e => (e.effects || []).filter(x => x.cid === 'story')).map(x => x.what.replace(/^hook: /, ''));
+  return `<div class="card">${changes}${flags.length ? `<h2 style="margin-top:12px">New in the story</h2><ul class="list">${flags.map(f => `<li>\u2726 ${esc(f)}</li>`).join('')}</ul>` : ''}</div>`;
+}
 function recapPopupHtml(k, r) {
   const reqs = gmRequests(k, r);
   const reel = reelHtml(reelFor(k, T.scenes?.[k]?.id || r.sceneId || r.scene));
@@ -403,7 +411,7 @@ function recapPopupHtml(k, r) {
   const narr = `<div class="card"><h2>The GM narrates</h2>${(r.narration || '').split(/\n\s*\n/).map(p => `<p class="prose" style="font-size:15.5px">${md(p)}</p>`).join('')}</div>`;
   const checks = (r.entries || []).filter(e => e.check && (e.kind === 'free' || (e.kind === 'orders' && e.text) || e.dcCall));
   const ruled = checks.length ? `<div class="card"><h2>Write-in checks</h2><ul class="list">${checks.map(e => `<li>${AV(e.pid)}<div style="flex:1;min-width:0"><b>${esc(first(e.name))}</b><div class="meta">${esc(ruledCheckLine(e) || ((e.check.skill || '') + ' DC ' + e.check.dc))}</div></div></li>`).join('')}</ul></div>` : '';
-  return `<div class="recappop-in"><div class="card dark"><div class="eyebrow" style="color:#cdb27a">Night ${k} \u00b7 the recap</div><div class="title" style="color:#f0d58a">${esc(r.title || '')}</div></div>${reel}${front}${narr}${ruled}<button class="btn gold back" data-recapclose="1">Back to the table</button></div>`;
+  return `<div class="recappop-in"><div class="card dark"><div class="eyebrow" style="color:#cdb27a">Night ${k} \u00b7 the recap</div><div class="title" style="color:#f0d58a">${esc(r.title || '')}</div></div>${reel}${front}${narr}${recapSheetHtml(r)}${ruled}<button class="btn gold back" data-recapclose="1">Back to the table</button></div>`;
 }
 async function maybeRecapPopup() {
   if (T.view !== 'table' || !T.n || q.get('norecap')) return; const k = T.scene?.status === 'resolved' ? T.n : T.n - 1; if (k < 1 || seenNights().includes(k)) return;
