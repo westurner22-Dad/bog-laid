@@ -1148,6 +1148,26 @@ export const NIGHTS = [
     freeDc: 11, absentText: 'Stays with the workers and the cake, and is given a duster for the effort.',
     after: { effects: [] },
     next: 'The night is spent, and the first bell is near.' },
+  { n: 58, id: 'laid1n58', adventure: 'laid1', title: 'The First Bell', place: 'The Undercroft \u00b7 The Grand Room \u00b7 The Gallery Stair', bg: 'city', time: 'Morning', battle: false,
+    prose: [
+      "Previously: the three of you spent the night apart, Biggus writing to the closed houses of Lantern Row, Y\u00e4est comparing the Management\u2019s hand to the closure notices without being able to settle it, and Boobington learning from the chairman that a Warden-sergeant in a grey sash is the only person ever admitted past the door.",
+      "The first bell does not ring so much as clear its throat. It is a small brass one, hung over the gallery stair and polished by someone who has been waiting a long time for a reason, and when it sounds, the grand room, which is still faintly sticky with cake, goes entirely quiet. The charter lies on the long table where it was signed. The closure notice Y\u00e4est borrowed from Crupp lies beside it, and beside that the grey slip with its small closed eye. Mrs. Tidwell has laid out the tea for four and moved the duster out of reach of her own hands.",
+      "The door at the top of the gallery is standing open a hand\u2019s breadth, exactly as it was, with a strip of lamplight on the carpet. It has been open all night, and nobody has seen anyone go in or out. Somewhere below the stair, in the corridor where the grey pad is kept, there are footsteps of a slow, regular, official kind, and a sash the colour of wet slate goes past the end of the passage and does not look at anyone.",
+      "Nobody has promised a fight, and nobody is going to be given one. The charter is signed and the houses are waking, and the only thing left that nobody understands is on the other side of one polite door, which has asked, in a level hand, to be met at the bell.",
+    ],
+    quote: { who: 'Mrs. Tidwell, Housekeeper', text: "\u201cThe bell has rung and the door is still open. I do not think it intends to shut it. I think it has been waiting for someone to ask it to stay.\u201d" },
+    playerNote: "The first bell has rung and the door at the top of the gallery is open a hand\u2019s breadth. There is no fight. Say what you want to do.",
+    moves: [
+      { id: "bell", label: "Climb the gallery stair together at the first bell, with the signed charter and the closure notice, and answer the Management\u2019s invitation", tags: ['choice'], hint: "The slip asked for the charter and its signatories at the first bell, and the bell has rung. The door is open a hand\u2019s breadth and has been all night. Bring the notice if you want to ask about the hand it is written in.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+      { id: "sergeant", label: "Find the Warden-sergeant in the grey sash before you go up, and ask him what he carries up the stair every month", tags: ['choice'], hint: "He is the only person Pell has ever known to be admitted past the door, and he is walking the corridor now. He is not an enemy so far as anyone knows. He is, so far as anyone knows, a man with a pad of paper.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+      { id: "witness", label: "Ask Mrs. Tidwell, Prim, Crupp, Pell and Odette to wait at the foot of the gallery stair as witnesses, and go up as the co-op\u2019s three signatories", tags: ['choice'], hint: "The charter was made in the light and the co-op has more friends than it did yesterday. If the door asks for its signatories, the others can wait where everyone can see them, and nothing that is said upstairs will be said in private.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+    ],
+    freeDc: 11, absentText: 'Waits at the foot of the stair with the tea, and is given a duster for the effort.',
+    after: { effects: [] },
+    next: 'The bell has rung, and the door is open.' },
 ];
 
 
