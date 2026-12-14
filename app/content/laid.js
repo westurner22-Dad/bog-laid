@@ -1228,6 +1228,26 @@ export const NIGHTS = [
     freeDc: 11, absentText: 'Waits by the door with the witnesses, and is given a duster for the effort.',
     after: { effects: [] },
     next: 'The minutes are open, and the question is whose hand.' },
+  { n: 62, id: 'laid1n62', adventure: 'laid1', title: 'The Margins of the Minutes', place: 'The Undercroft \u00b7 The Room Marked Management', bg: 'city', time: 'Morning', battle: false,
+    prose: [
+      "Previously: Y\u00e4est asked the voice politely whose hand wrote the closure notices, and it said it knows the hand, has seen it in the margins of the minutes for years, and will not name it until the writer is asked in front of witnesses, while Biggus and Boobington sent for the Warden-sergeant, who said the pad was kept on a shelf in the corridor and that the Sitting\u2019s clerks had access to it.",
+      "The sergeant has gone back down the stair, and the room is quiet again. The notices and the slip lie side by side on the desk, and the minutes now hold two new lines: that the Management knows the hand, and that the clerks of the Sitting had access to the grey pad.",
+      "The clerks of the Sitting are the people who wrote the minutes, copied the notices of meetings, and kept the records in order. They are somewhere below, in the offices and corridors of the Undercroft, going about their day. One of them, perhaps, writes with a g like a fish-hook and a habit of underlining.",
+      "Nothing here is hostile, and nobody has been accused. The voice has said it will not name the writer until the writer is asked in front of witnesses, and the co-op has the floor.",
+    ],
+    quote: { who: 'Notary Prim, Keeper of the Books', text: "\u201cI have kept the minutes for years, and I have never once read the margins. I should like to see what I missed.\u201d" },
+    playerNote: "The voice knows the hand but will not name it until the writer is asked in front of witnesses. There is no fight. Say what you want to do.",
+    moves: [
+      { id: "margins", label: "Ask Prim to bring up the old minutes, and look in the margins for the small notes and corrections the voice says it has seen", tags: ['choice'], hint: "The voice says it has seen the hand in the margins of the minutes for years. If the notes are there, they can be laid beside the notices and compared in front of everyone.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+      { id: "clerks", label: "Ask the clerks of the Sitting to come up, one at a time, and write a line each, so the hands can be compared with the notices", tags: ['choice'], hint: "The clerks had access to the pad. A sample from each, written in front of witnesses, would let everyone see whose hand matches.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+      { id: "wait", label: "Stay in the room and ask the voice, politely, what it would like the co-op to do next", tags: ['choice'], hint: "It has been patient and polite, and it has said it is used to waiting. It may have a view on how the writer should be asked.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+    ],
+    freeDc: 11, absentText: 'Waits by the door with the witnesses, and is given a duster for the effort.',
+    after: { effects: [] },
+    next: 'The minutes are downstairs, and the clerks are somewhere below.' },
 ];
 
 
