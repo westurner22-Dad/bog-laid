@@ -1188,6 +1188,26 @@ export const NIGHTS = [
     freeDc: 11, absentText: 'Waits at the foot of the stair with the witnesses, and is given a duster for the effort.',
     after: { effects: [] },
     next: 'The door is open, and the chairs are waiting.' },
+  { n: 60, id: 'laid1n60', adventure: 'laid1', title: 'The Closure Notices', place: 'The Undercroft \u00b7 The Room Marked Management', bg: 'city', time: 'Morning', battle: false,
+    prose: [
+      "Previously: all three of you sat in the chairs set out for the signatories and waited, and a level, polite voice spoke from somewhere in the room without anyone being seen, saying it was glad the charter was signed in the light and asking the co-op to bring it the closure notices, so that the hand that wrote them could be settled in front of witnesses.",
+      "The voice has stopped, and the room is quiet again. The lamp burns steadily on the desk, the grey paper stays squared in its stacks, and the chair behind the desk is still turned very slightly toward the door. Nothing in the room has moved, and yet the request hangs in the air as plainly as if it had been written on a slip.",
+      "Down at the foot of the gallery stair, Crupp is holding the strongbox with both hands now, and he is looking at it as though it had become heavier. The closure notices are in there, every one he has counted. Prim has the charter, Odette has her ledger, and Mrs. Tidwell has the tea, which is cooling with great patience. Pell holds his gavel case and says nothing, which for Pell is remarkable.",
+      "Nothing here is hostile, and nobody has been asked to do anything but bring some paper upstairs. The Management has asked for the notices and for witnesses, and it has said it is used to waiting. The question is how the notices come up the stair, and who comes with them.",
+    ],
+    quote: { who: 'Crupp, Salaried Keeper of the Strongbox', text: "\u201cI have counted these notices more times than I have been paid. If somebody wants them looked at, I should like to be there when it happens.\u201d" },
+    playerNote: "The Management has asked for the closure notices and for witnesses. There is no fight. Say what you want to do.",
+    moves: [
+      { id: "notices", label: "Ask Crupp to bring the strongbox up the stair, open it, and lay the closure notices on the desk, with the witnesses following him up", tags: ['choice'], hint: "The Management asked for the notices and for witnesses. Crupp has counted them all, and he is the one holding the box.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+      { id: "compare", label: "Bring the notices up yourselves, and lay the Management\u2019s slip beside them on the desk, so the two hands can be compared in front of everyone", tags: ['choice'], hint: "Y\u00e4est could not settle the question of the hands last night by lamplight. In front of witnesses, with both papers on one desk, it may be easier to see.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+      { id: "ask", label: "Stay seated and ask the voice, politely, who it is and why it wants the notices looked at in front of witnesses, before anything is brought up", tags: ['choice'], hint: "It has spoken, and it has not said who it is. A polite question is not a demand, and it has answered politeness with politeness so far.",
+        success: { text: "You get on with it, and the ledger, which has been waiting for this, writes it down.", effects: [] } },
+    ],
+    freeDc: 11, absentText: 'Waits at the foot of the stair with the witnesses, and is given a duster for the effort.',
+    after: { effects: [] },
+    next: 'The notices are downstairs, and the voice is waiting.' },
 ];
 
 
