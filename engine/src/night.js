@@ -280,6 +280,11 @@ export function resolveNight(g, scene, plan, { seed, now = Date.now(), early = f
   for (const a of plan.awards || []) { const r = L.addLoot(g, a.spec, { why: a.why || 'GM award' }); loot.push({ why: a.why || 'GM award', gm: true, ...r }); } // GM-awarded loot rides in the batch
   let rest = null; const R0 = scene.after?.rest || (battle?.cleared === 'victory' ? scene.after?.victory?.rest : null); const R = typeof R0 === 'string' ? { kind: R0 } : R0;
   if (R && !g.state.encounter) { const spend = {}, focus = {}, arcane = {}; for (const e of plan.entries) { if (e.rest?.hitDice) spend[e.cid] = e.rest.hitDice; if (e.rest?.identify) focus[e.cid] = { identify: e.rest.identify }; else if (e.rest?.attune) focus[e.cid] = { attune: e.rest.attune }; if (e.rest?.arcane?.length) arcane[e.cid] = e.rest.arcane; }
+  // L.A.I.D. auto short rest (Wes, Dec 14 2026): a scene may set after.rest.autoHitDice (or after.victory.rest.autoHitDice).
+  // Each hero then spends Hit Point Dice on the short rest until full HP or out of dice, unless that player chose a number
+  // of dice tonight. Content flag only: nothing new is stored in the save.
+  if (R && R.kind === 'short' && R.autoHitDice) for (const cid of g.state.party.order) { const c = g.state.chars[cid]; if (spend[cid] != null) continue;
+    const sh = deriveSheet(c); spend[cid] = c.hp.cur > 0 && c.hp.cur < sh.hpMax ? sh.hitDice.left : 0; }
     // a scripted interruption happens unless someone succeeded on the move that prevents it (e.g. keeping watch)
     let interrupt = R.interrupt || null; if (interrupt?.unlessMove && entries.some(x => x.kind === 'move' && plan.entries.find(p => p.pid === x.pid)?.moveId === interrupt.unlessMove && x.check?.ok)) { interrupt = null; }
     A.restAfterFightWait(g, { kind: R.kind, interrupt });
