@@ -104,6 +104,8 @@ base.cask_of_tankard_export_ale = { id: 'cask_of_tankard_export_ale', name: 'Cas
 base.laid_ring_of_ample_lubrication = { id: 'laid_ring_of_ample_lubrication', name: 'Jade Ring', kind: 'wondrous', slot: 'ring', attune: false, rarity: 'common', weight: 0, cost: 5000, gm: true };
 base.laid_choker_of_sweet_nothings = { id: 'laid_choker_of_sweet_nothings', name: 'Velvet Choker', kind: 'wondrous', slot: 'neck', attune: false, rarity: 'common', weight: 0, cost: 5000, advSkill: ['performance'] };
 base.laid_harness_of_unshakable_footing = { id: 'laid_harness_of_unshakable_footing', name: 'Leather Harness', kind: 'wondrous', slot: 'belt', attune: false, rarity: 'common', weight: 1, cost: 5000, advSkill: ['athletics'], gm: true };
+base.laid_nipple_ring_of_the_spare_spark = { id: 'laid_nipple_ring_of_the_spare_spark', name: 'Nipple Ring', kind: 'wondrous', slot: 'ring', attune: false, rarity: 'uncommon', weight: 0, cost: 5000, gm: true };
+base.laid_hat_of_protection = { id: 'laid_hat_of_protection', name: 'Hat of Protection', kind: 'wondrous', slot: 'head', attune: false, rarity: 'uncommon', weight: 0.5, cost: 5000, gm: true };
 
 // ---- every other SRD 5.2.1 magic item with a single rarity: named, valued and slotted; effect is "GM rules it"
 const CONSUMABLE = /^(potion|oil|philter|elixir|dust|bead|ammunition|feather token|universal solvent|sovereign glue)/i;
@@ -149,6 +151,9 @@ export const RESKINS = {
   ben_wa_bullets: { name: 'Ben Wa Bullets', base: 'sling_bullets', note: 'A pouch of twenty polished sling bullets that click together and return to the pouch after a fight (GM rules it: no ammo tracking).' },
   // Wing 3 Waukeen relic (Wes approved adding it, Dec 12 2026; awarded to Biggus only when he makes the free-trade decision)
   bulwark_of_the_open_market: { name: 'The Bulwark of the Open Market', base: 'shield', plus: 1, note: 'Reskinned +1 Shield (SRD "Armor, +1", Uncommon, no attunement). A coin-bossed shield stamped with Waukeen\u2019s face and the motto FAIR TERMS: +3 AC in all (+2 shield, +1 magic). Once per long rest, Invoke Fair Terms: as a reaction when the bearer or an ally within 30 ft is charmed or frightened, that creature can repeat the save with advantage (GM rules it).' },
+  // Act 1 finale thank-you gifts (Night 81)
+  nipple_ring_of_the_spare_spark: { name: 'Nipple Ring of the Spare Spark', base: 'laid_nipple_ring_of_the_spare_spark', note: 'Fills a ring slot. Grants one additional 1st-level spell per rest (GM rules it).' },
+  hat_of_protection: { name: 'Hat of Protection', base: 'laid_hat_of_protection', note: 'A snug, ribbed cap that unmistakably looks like a condom. Lets the wearer cast their Shield spell one additional time per rest (GM rules it).' },
 };
 
 
