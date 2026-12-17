@@ -65,9 +65,9 @@ test('maxRounds 3 still stops at a round boundary, not mid-next-round', () => { 
   startEncounter(g, { name: 'x', party: [{ cid: 'tank', pos: [1, 1] }], foes: [{ monster: 'troll', pos: [12, 10] }] });
   g.state.chars.tank.hp.cur = 9999; const r = resolveBattle(g, { tank: { standing: [{ if: 'always', then: { action: { do: 'dodge' }, move: 'hold' } }] } }, { maxRounds: 3 });
   assert.equal(r.stop.reason, 'round_limit'); assert.equal(g.state.encounter.round, 4); assert.equal(g.state.encounter.turn, 0); assert.equal(g.log.filter(e => e.t === 'turn').length, 6); });
-test('stop triggers: ally down stops after that turn; reinforcements stop the batch', () => { let seen = new Set();
+test('stop triggers (legacy mode, notices: []): ally down stops after that turn; reinforcements stop the batch', () => { let seen = new Set();
   for (let s = 0; s < 60 && seen.size < 2; s++) { const g = party('trig' + s); startEncounter(g, { name: 'x', party: PARTY_POS, foes: [{ monster: 'ogre', pos: [4, 5] }, { monster: 'ogre', pos: [4, 7] }], script: [{ round: 2, add: [{ monster: 'goblin_warrior', pos: [14, 1] }], text: 'Goblins pour in' }] });
-    for (let k = 0; k < 5 && ['active', 'awaiting_orders'].includes(g.state.encounter.status); k++) { const r = resolveBattle(g, {}); if (r.stop) seen.add(r.stop.reason); if (r.stop?.reason === 'ally_down') { const ev = g.log.filter(e => e.t === 'turn').at(-1); assert.ok(ev.triggers.some(t => t.id === 'ally_down')); } } }
+    for (let k = 0; k < 5 && ['active', 'awaiting_orders'].includes(g.state.encounter.status); k++) { const r = resolveBattle(g, {}, { notices: ['boss_phase', 'concentration_broken'] }); if (r.stop) seen.add(r.stop.reason); if (r.stop?.reason === 'ally_down') { const ev = g.log.filter(e => e.t === 'turn').at(-1); assert.ok(ev.triggers.some(t => t.id === 'ally_down')); } } }
   assert.ok(seen.has('ally_down')); assert.ok(seen.has('new_enemy')); });
 test('cutoff: battle pauses, survives JSON, and resumes next night exactly where it stopped', () => {
   const mk = () => { const g = party('resume'); startEncounter(g, { name: 'Crypt', party: PARTY_POS, foes: [{ monster: 'ghoul', pos: [6, 5] }, { monster: 'skeleton', pos: [6, 7] }, { monster: 'skeleton', pos: [7, 6] }] }); return g; };

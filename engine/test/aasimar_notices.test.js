@@ -36,14 +36,14 @@ test('Aasimar: Necrotic Shroud frightens nearby enemies that fail a WIS save (DC
   d.push(1); resolveBattle(g, { a: { thisRound: { bonus: { do: 'celestial_revelation', form: 'shroud' }, action: { do: 'dodge' }, move: 'hold' } } }, { cutoffAfterTurns: 1 });
   assert.ok(C(g, 'f1').conditions.some(c => c.id === 'frightened')); assert.ok(!C(g, 'f2').conditions.some(c => c.id === 'frightened'), 'out of 10 ft'); });
 test('Pacing lock: boss phase change is a notice, not a stop; the batch keeps running and the notice is logged', () => { const g = party('np'); startEncounter(g, { name: 'x', party: PARTY_POS, foes: [{ monster: 'ogre', pos: [3, 5], boss: true }] });
-  assert.deepEqual(NOTICE_ONLY, ['boss_phase', 'concentration_broken']);
+  assert.deepEqual(NOTICE_ONLY, ['boss_phase', 'concentration_broken', 'ally_down']);
   const ogre = Object.values(g.state.encounter.combatants).find(c => c.boss); g.state.encounter.combatants[ogre.uid].hp.cur = Math.floor(ogre.maxHp / 2) + 1;
   const r = resolveBattle(g, {}); assert.notEqual(r.stop.reason, 'boss_phase');
   const e = g.state.encounter; if (e.notices?.length) assert.ok(e.notices.every(n => NOTICE_ONLY.includes(n.id) && n.text));
   assert.ok(g.log.some(x => x.t === 'battle_notice') || e.status === 'victory'); assert.deepEqual(rebuild(g.log, g.initial), g.state);
   const g2 = party('np'); startEncounter(g2, { name: 'x', party: PARTY_POS, foes: [{ monster: 'ogre', pos: [3, 5], boss: true }] }); const o2 = Object.values(g2.state.encounter.combatants).find(c => c.boss); g2.state.encounter.combatants[o2.uid].hp.cur = Math.floor(o2.maxHp / 2) + 1;
   const r2 = resolveBattle(g2, {}, { notices: [] }); assert.ok(['boss_phase', 'victory', 'ally_down', 'order_impossible', 'concentration_broken'].includes(r2.stop.reason), 'legacy mode still stops'); });
-test('Pacing lock: broken concentration is a notice; ally down still stops the batch', () => { const d = new Rigged(); const g = party('cb', d); startEncounter(g, { name: 'x', party: PARTY_POS, foes: [{ monster: 'ogre', pos: [3, 6] }] });
+test('Pacing lock: broken concentration is a notice (a hero going down is a notice too, Dec 15 2026)', () => { const d = new Rigged(); const g = party('cb', d); startEncounter(g, { name: 'x', party: PARTY_POS, foes: [{ monster: 'ogre', pos: [3, 6] }] });
   g.state.chars.cumbeard.conc = { spell: 'bless', rounds: 10 }; const e = g.state.encounter; e.order = ['f1', ...e.order.filter(u => u !== 'f1')]; e.turn = 0;
   const cum = C(g, 'cumbeard'); g.state.encounter.combatants.f1.pos = [3, 7];
   const r = resolveBattle(g, {}, { cutoffAfterTurns: 1 }); const st = g.state.encounter;

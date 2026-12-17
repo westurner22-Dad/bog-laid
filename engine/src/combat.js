@@ -144,6 +144,7 @@ function moveToward(g, T, c, goal, wantDist, budget) {
     // opportunity attacks: leaving an enemy's reach
     if (!T.disengaged) for (const f of foesOf(g, c)) {
       if (!conscious(g, f) || !st.combatants[f.uid].reaction) continue;
+      if (f.kind === 'npc' && hasCond(g, f, 'phantasm')) continue; // busy with the Phantasmal Force illusion
       const reach = f.kind === 'pc' ? Math.max(5, ...sheet(g, f).attacks.filter(a => a.melee).map(a => a.reach)) : 5;
       if (D(g, c, f) <= reach && D(g, { pos: [best.x, best.y], size: c.size }, f) > reach) {
         if (f.kind === 'pc' && T.orders?.[f.cid]?.reactions?.opportunity === false) continue;
@@ -547,7 +548,9 @@ export function castSpell(g, T, c, id, L, targets, opt = {}) {
       for (const t of targets) { const tt = C(g, t.uid); if (!up(g, tt)) continue; const r = saveRoll(g, tt, m.save, dc, sp.name); let v = r.ok ? (m.half || (evoker && sp.level === 0) ? Math.floor(dmg / 2) : 0) : dmg;
         if (m.save === 'dex' && tt.kind === 'pc' && ((ch(g, tt).cls === 'rogue' && ch(g, tt).level >= 7) || (ch(g, tt).cls === 'monk' && ch(g, tt).level >= 7)) && m.half && conscious(g, tt)) v = r.ok ? 0 : Math.floor(dmg / 2); const fs = failedSave(g, v, r, dc); v = fs.v; say(g, `${tt.name} ${r.ok ? 'saves' : 'fails'} (${r.total} vs DC ${dc}): ${v} ${m.type}.${fs.tag}`); if (v) applyDamage(g, T, tt, v, m.type, { magical: true });
         if (!r.ok && m.push && pushSpellOn(g) && (tt.size || 1) <= 2 && up(g, C(g, tt.uid))) { const cur = C(g, tt.uid), dx = Math.sign(cur.pos[0] - c.pos[0]), dy = Math.sign(cur.pos[1] - c.pos[1]); let p = [...cur.pos]; for (let i = 0; i < Math.max(1, Math.round(m.push / squareFt(g))); i++) { const n = [p[0] + dx, p[1] + dy]; if (!inMap(g, n[0], n[1], cur.size) || occupied(g, cur, n[0], n[1]) || terrain(g, n[0], n[1]) === 'wall') break; p = n; } if (p[0] !== cur.pos[0] || p[1] !== cur.pos[1]) { g.set(['encounter', 'combatants', cur.uid, 'pos'], p); say(g, `${cur.name} is pushed ${m.push} feet.`); } }
-        if (!r.ok && id === 'vicious_mockery' && foeFixOn(g) && up(g, C(g, tt.uid))) { addEff(g, C(g, tt.uid), { id: 'mockery', src: c.uid, rounds: 1 }); say(g, `${tt.name} has Disadvantage on its next attack roll (Vicious Mockery).`); } }
+        if (!r.ok && id === 'vicious_mockery' && foeFixOn(g) && up(g, C(g, tt.uid))) { addEff(g, C(g, tt.uid), { id: 'mockery', src: c.uid, rounds: 1 }); say(g, `${tt.name} has Disadvantage on its next attack roll (Vicious Mockery).`); }
+        // Phantasmal Force (Wes, Dec 16 2026): a failed save means the target believes the illusion for as long as the caster concentrates (immunity blocks only the psychic damage)
+        if (!r.ok && id === 'phantasmal_force' && conc && tt.kind === 'npc' && up(g, C(g, tt.uid)) && addCond(g, C(g, tt.uid), { id: 'phantasm', src: c.uid, conc, dc, spell: id })) say(g, `${tt.name} believes the illusion is real (Phantasmal Force).`); }
       break; }
     case 'heal': { for (const t of targets) { const amt = g.roll(dmgDice(m.dice, m.upcast), {}, sp.name).total + (m.addMod ? smod : 0) + (life ? 2 + L : 0); heal(g, t, amt, sp.name + (life ? ' + Disciple of Life' : '')); } break; }
     case 'buff': {
@@ -605,7 +608,8 @@ export function pauseAtCutoff(g, why = '9:00 PM PT cutoff') {
 // run up to maxRounds combat rounds (default 1). A mid-round start counts the current (partial) round
 // as one of them and stops at the next round boundary. orders: {cid: {thisRound, standing, smite, reactions, stance, absent}}
 // Locked (Wes, Nov 10): these triggers are NOTICES — logged and shown in the recap, the batch keeps going.
-export const NOTICE_ONLY = ['boss_phase', 'concentration_broken'];
+// L.A.I.D. (Wes, Dec 15 2026): a hero dropping to 0 HP is a notice too, so the round plays on (death saves, hits on a downed hero and healing are unchanged).
+export const NOTICE_ONLY = ['boss_phase', 'concentration_broken', 'ally_down'];
 function ensureNoticeGimmick(g) {
   const e = enc(g); if (!e || e.name !== 'Notice Served' || e.gimmick) return;
   g.event('battle_gimmick', { name: e.name }, () => {
@@ -1003,6 +1007,7 @@ function nailGoal(g, c) {
   return { already: false, pos: cands[0].pos };
 }
 function npcTurn(g, T, c) {
+  if (phantasmTurn(g, c)) return;
   const frac = c.tactics?.fleeAt ?? (c.tactics?.flee && !c.boss ? 0.25 : null);
   if (frac != null && hpOf(g, c) <= c.maxHp * frac) {
     g.set(['encounter', 'combatants', c.uid, 'fled'], true);
@@ -1040,6 +1045,15 @@ function npcTurn(g, T, c) {
   else if (ranged) { atk = ranged; if (D(g, c, t) > ranged.range) moveToward(g, T, c, t, ranged.range, speedOf(g, c)); }
   if (!atk) { say(g, `${c.name}: no automated attack (GM runs its actions).`); return; }
   for (let i = 0; i < c.multi; i++) { t = C(g, t.uid); if (isDead(g, t) || (hpOf(g, t) === 0 && !c.tactics?.finisher)) { const n = pool.filter(p => up(g, p) && D(g, C(g, c.uid), p) <= (atk.melee ? 5 : atk.range)); if (!n.length) return; t = n[0]; } attack(g, T, C(g, c.uid), t, atk); if (!up(g, C(g, c.uid))) return; }
+}
+// Phantasmal Force (Wes, Dec 16 2026): a foe that believes the illusion spends its action examining it (INT check, Investigation,
+// vs the caster's spell DC; monsters use their INT save modifier). Success ends the illusion for it; failure means it spends the turn on the illusion.
+function phantasmTurn(g, c) {
+  const p = conds(g, c).find(x => x.id === 'phantasm'); if (!p) return false;
+  const caster = C(g, p.conc || p.src); if (!caster || obj(g, caster)?.conc?.spell !== 'phantasmal_force') { remCond(g, c, 'phantasm'); return false; }
+  const r = d20Test(g, c, 'check', { why: `INT (Investigation) vs DC ${p.dc} (Phantasmal Force)` }); const total = r.nat + (c.saves?.int ?? 0) + r.bonus;
+  if (total >= p.dc) { remCond(g, c, 'phantasm'); say(g, `${c.name} examines the illusion (${total} vs DC ${p.dc}) and sees through it.`); return true; }
+  say(g, `${c.name} examines the illusion (${total} vs DC ${p.dc}), still believes it, and spends its turn fighting it.`); return true;
 }
 // Foe AI from the fix night (foe fix): attack an adjacent hero in melee; archers (a ranged weapon at least as good as their melee one, or
 // tactics.ranged) shoot from where they stand and only walk until they are in range; melee foes path to the nearest hero, fall back to a
