@@ -501,6 +501,10 @@ function heatMetalBurn(g, T, c, t, dice, dc, name) {
   else say(g, `${t.name} is no longer touching the hot metal; Heat Metal can't burn ${t.name} again.`);
 }
 
+// Magic Missile dart lines (Wes, Dec 17 2026: "Fix darts going forward"): from Night 77 each dart writes its target and damage to the log notes.
+// Earlier nights keep the notes as they were logged.
+export const MM_DART_LINES_NIGHT = 77;
+const dartLinesOn = g => ((g.state.meta?.night) || 0) >= MM_DART_LINES_NIGHT;
 export function castSpell(g, T, c, id, L, targets, opt = {}) {
   const sp = SRD.spells[id]; const m = spellModelForCast(g, id); if (!sp) return { ok: false, why: 'unknown spell' };
   const c0 = ch(g, c); L = sp.level === 0 ? 0 : Math.max(L || sp.level, sp.level);
@@ -535,9 +539,9 @@ export function castSpell(g, T, c, id, L, targets, opt = {}) {
         for (let i = 0; i < n; i++) { let t = targets[i % targets.length]; t = t && C(g, t.uid);
           if (!t || !up(g, t) || t.side === c.side) { t = pickTarget(g, C(g, c.uid), 'nearest', foesOf(g, c).filter(f => up(g, f) && D(g, C(g, c.uid), f) <= rng)); if (t) say(g, `The next dart turns toward ${t.name}.`); }
           if (!t) { say(g, `${n - i} dart${n - i === 1 ? ' stays' : 's stay'} unfired: no one left to hit.`); break; }
-          applyDamage(g, T, t, g.roll(m.dice, {}, 'dart').total, m.type, { magical: true }); }
+          { const dart = g.roll(m.dice, {}, 'dart').total; if (dartLinesOn(g)) say(g, `Magic Missile dart → ${t.name}: ${dart} ${m.type}.`); applyDamage(g, T, t, dart, m.type, { magical: true }); } }
         break; }
-      for (let i = 0; i < n; i++) { const t = targets[i % targets.length]; if (t && up(g, C(g, t.uid))) applyDamage(g, T, t, g.roll(m.dice, {}, 'dart').total, m.type, { magical: true }); } break; }
+      for (let i = 0; i < n; i++) { const t = targets[i % targets.length]; if (t && up(g, C(g, t.uid))) { const dart = g.roll(m.dice, {}, 'dart').total; if (dartLinesOn(g)) say(g, `Magic Missile dart → ${C(g, t.uid).name}: ${dart} ${m.type}.`); applyDamage(g, T, t, dart, m.type, { magical: true }); } } break; }
     case 'true_strike': { const t = targets[0] && C(g, targets[0].uid); if (!t || !up(g, t) || !c.side) { say(g, `${c.name} has no target for True Strike.`); break; }
       const w = trueStrikeWeapon(g, c, t, smod); if (!w) { say(g, `${c.name} has no weapon that can reach ${t.name} for True Strike.`); failOrder(g, `${c.name}: True Strike needs a weapon in reach`); break; }
       const resists = t.kind === 'npc' && ([...(t.resist || []), ...(t.immune || [])].includes('radiant')); const lvl = c0.level; const bonus = lvl >= 17 ? '3d6' : lvl >= 11 ? '2d6' : lvl >= 5 ? '1d6' : null;
