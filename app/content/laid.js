@@ -1662,7 +1662,7 @@ export const NIGHTS = [
     prose: [
       'Previously: Lantern Row threw a thank-you celebration with trinkets for all three heroes, roasted Boobington mercilessly over his untouched healing potion, and sent everyone off for a well-earned long rest.',
       'Morning finds the three of you back at Mags\u2019s Tavern down the hill from Lantern Row. The floorboards are freshly scrubbed, the stew pot is simmering, and Mags is glaring at every boot that crosses her threshold from behind her supply counter (open if you want to gear up or sell off loot).',
-      'Pinned to the heavy timber post beside the hearth is the Adventurers\u2019 Guild board, freshly updated with three battle contracts waiting for a crew that just toppled the Marquis de Shade. Two are Medium jobs and one is Hard: (1) The Dockside Debt Collectors [Medium] \u2014 smugglers and trained guard drakes shaking down river barges at the Low Wharf warehouses; (2) The Cask-Cellar Ooze [Medium] \u2014 an acidic, faintly boozy horror dissolving barrels in the Old Brewery vaults beneath Brewer\u2019s Lane; and (3) The Bell-Tower Gargoyles [Hard] \u2014 three stone gargoyles and a winged cultist nesting in ruined St. Swithin\u2019s Belfry, dropping masonry on the market and carrying a big guild bounty.',
+      'Pinned to the heavy timber post beside the hearth is the Adventurers\u2019 Guild board, freshly updated with three battle contracts waiting for a crew that just toppled the Marquis de Shade. Two are Medium jobs and one is Hard: (1) The Dockside Debt Collectors [Medium] \u2014 smugglers and trained guard drakes shaking down river barges at the Low Wharf warehouses; (2) The Cask-Cellar Ooze [Medium] \u2014 an acidic, faintly boozy horror dissolving barrels in the Old Brewery vaults beneath Brewer\u2019s Lane; and (3) The Bell-Tower Gargoyles [Hard] \u2014 two stone gargoyles and a winged cultist nesting in ruined St. Swithin\u2019s Belfry, dropping masonry on the market and carrying a big guild bounty.',
     ],
     quote: { who: 'Mags, from behind the counter', text: '\u201cWipe your feet, eat your stew, and pick a job off that post before you track Undercroft dust onto my boards.\u201d' },
     playerNote: 'Back at Mags\u2019s Tavern! Mags\u2019s counter is open for shopping. Pick which of the three guild battles (two Medium, one Hard) you want to take next.',
@@ -1671,7 +1671,7 @@ export const NIGHTS = [
         success: { text: 'You vote for the Dockside Debt Collectors contract.', effects: [{ flag: 'guild_vote_docks', flagText: 'voted for the Dockside Debt Collectors (Medium)' }] } },
       { id: 'contract_brewery', label: '[Medium] Take the Cask-Cellar Ooze contract beneath Brewer\u2019s Lane', tags: ['choice'], hint: 'Clear an acidic, boozy ooze infestation out of the Old Brewery vaults before it eats through the ceiling.',
         success: { text: 'You vote for the Cask-Cellar Ooze contract.', effects: [{ flag: 'guild_vote_brewery', flagText: 'voted for the Cask-Cellar Ooze (Medium)' }] } },
-      { id: 'contract_belfry', label: '[Hard] Take the Bell-Tower Gargoyles contract at St. Swithin\u2019s Belfry', tags: ['choice'], hint: 'Three stone gargoyles and a winged cultist holding the high ground. Tough fight, biggest guild bounty.',
+      { id: 'contract_belfry', label: '[Hard] Take the Bell-Tower Gargoyles contract at St. Swithin\u2019s Belfry', tags: ['choice'], hint: 'Two stone gargoyles and a winged cultist holding the high ground. Tough fight, biggest guild bounty.',
         success: { text: 'You vote for the Bell-Tower Gargoyles contract.', effects: [{ flag: 'guild_vote_belfry', flagText: 'voted for the Bell-Tower Gargoyles (Hard)' }] } },
     ],
     freeDc: 11, absentText: 'Finishes their stew and goes along with the group\u2019s pick on the guild board.',
@@ -1681,7 +1681,7 @@ export const NIGHTS = [
     prose: [
       "Previously: all three of you picked the Hard contract on Mags\u2019s board, the Bell-Tower Gargoyles at St. Swithin\u2019s Belfry, settled up at Mags\u2019s counter, and headed out across Gildmoor.",
       "St. Swithin\u2019s Belfry is a cracked stone tower at the edge of the market, missing its bells and most of its roof. Chunks of masonry lie in the square below, and the stallholders have moved their stalls as far away as they can while still keeping an eye on their goods.",
-      "At the top of the tower, three stone gargoyles crouch on the broken ledges, and a winged cultist stands between them as if the belfry were a pulpit. The guild contract promises a big bounty for clearing them out. Say how you want to go in. The fight starts when this night resolves.",
+      "At the top of the tower, two stone gargoyles crouch on the broken ledges, and a winged cultist stands between them as if the belfry were a pulpit. The guild contract promises a big bounty for clearing them out. Say how you want to go in. The fight starts when this night resolves.",
     ],
     quote: { who: 'The Winged Cultist, from the belfry', text: "\u201cMore visitors! The gargoyles do so enjoy visitors. They keep pieces of the last ones.\u201d" },
     playerNote: "The Hard guild contract: the Bell-Tower Gargoyles. Say how you want to go in. The fight starts when this night resolves.",
@@ -1706,7 +1706,6 @@ export const NIGHTS = [
         foes: [
           { monster: 'gargoyle', name: 'Stone Gargoyle', pos: [7, 2], uid: 'garg1', tier: 'Medium', acAdj: 0, defeatText: 'The Stone Gargoyle cracks down the middle, topples off its ledge, and lands in the square below with a noise like a dropped cathedral.' },
           { monster: 'gargoyle', name: 'Stone Gargoyle', pos: [8, 4], uid: 'garg2', tier: 'Medium', acAdj: 0, defeatText: 'The Stone Gargoyle loses a wing, then an arm, then interest, and crumbles into a very ugly pile of gravel.' },
-          { monster: 'gargoyle', name: 'Stone Gargoyle', pos: [7, 5], uid: 'garg3', tier: 'Medium', acAdj: 0, defeatText: 'The Stone Gargoyle freezes mid-snarl, which for a gargoyle is hard to tell from winning, and then falls apart.' },
           { monster: 'cultist_fanatic', name: 'Winged Cultist', pos: [8, 6], uid: 'wc1', tier: 'Medium', acAdj: 0, defeatText: 'The Winged Cultist drops the pact blade, folds up like a bad umbrella, and decides the belfry is no longer worth the view.' }
         ]
       }
