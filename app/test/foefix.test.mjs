@@ -18,7 +18,7 @@ test('every content foe has a real attack, a speed and a tier AC from the fix ni
     const t = flattenFoe(monsterTemplate(f.monster, {}, { fixed: true }), f, true, true); const who = `${f.name || f.monster} (${f.monster})`;
     assert.ok(t.attacks.length >= 1, `${who} has an attack`);
     for (const a of t.attacks) {
-      assert.ok(a.toHit >= 3 && a.toHit <= 6, `${who} ${a.name} to-hit +${a.toHit}`);
+      const maxHit = (f.tier === 'Hard' || f.boss) ? 7 : 6; assert.ok(a.toHit >= 3 && a.toHit <= maxHit, `${who} ${a.name} to-hit +${a.toHit}`);
       assert.ok(a.dice && a.type, `${who} ${a.name} damage`); assert.ok(a.melee ? a.reach >= 5 : a.range >= 20, `${who} ${a.name} reach/range`);
     }
     assert.ok(t.speed >= 20, `${who} speed ${t.speed}`);

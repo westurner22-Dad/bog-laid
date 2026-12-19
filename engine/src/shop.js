@@ -54,6 +54,11 @@ export const SHOPS = {
   mags: { id: 'mags', name: 'Mags\u2019s Counter', place: 'Gildmoor \u00b7 Mags\u2019s inn', blurb: 'A scarred counter by the inn door. She sells what a traveler needs and writes the prices on a slate that is never quite clean.', buys: true,
     stock: ['rations', 'waterskin', 'torch', 'rope', 'tinderbox', 'bedroll', 'healers_kit', 'potion_of_healing', 'antitoxin', 'dagger', 'club', 'sling', 'sling_bullets x20'],
     limits: { potion_of_healing: 2, antitoxin: 1 } },
+  // BoG: L.A.I.D. — Fabrizio's Arcane Haberdashery (unlocked permanently at Teslandia Guild Hall in laid_11_teslandia_grand_opening)
+  fabrizio: { id: 'fabrizio', name: 'Fabrizio\u2019s Arcane Haberdashery', place: 'Teslandia \u00b7 Guild Hall Alcove', blurb: 'Wands, weaves, and exclusives for casters of taste. Unsolicited fashion advice included at no extra charge.', buys: true,
+    stock: ['laid_bloodwell_vial_1', 'laid_prism_of_draconic_poise', 'laid_signet_of_quick_quips', 'laid_vial_of_arcane_sheen', 'scroll:shield', 'scroll:chromatic_orb', 'scroll:misty_step', 'scroll:fireball', 'arcane_focus', 'potion_of_healing', 'potion_of_healing_greater'],
+    limits: { laid_bloodwell_vial_1: 1, laid_prism_of_draconic_poise: 1, laid_signet_of_quick_quips: 1, laid_vial_of_arcane_sheen: 4, 'scroll:shield': 2, 'scroll:chromatic_orb': 2, 'scroll:misty_step': 2, 'scroll:fireball': 1, potion_of_healing_greater: 2 },
+    discountFlag: 'fabrizio_discount' },
 };
 
 export const DISCOUNT = 0.9; // the Agent at Court reward: 10% off at the capital's guild stalls (decision D4-2)
