@@ -1903,6 +1903,26 @@ export const NIGHTS = [
     freeDc: 11, absentText: 'Fights on their preset stance.',
     after: { effects: [] },
     next: 'The fight goes on. Orders for the next round stay open until everyone locks.' },
+  { n: 927, id: 'laid1tavern2', adventure: 'laid1', title: 'Payday at Mags\u2019s Tavern', place: 'Gildmoor \u00b7 Mags\u2019s Tavern', bg: 'city', time: 'Evening', battle: false, shop: 'mags',
+    prose: [
+      'Previously: Biggus split the last Stone Gargoyle clean through with his glowing longsword, the Bell-Tower Gargoyles contract was won, and the belfry finally went quiet over the market.',
+      'By evening the three of you are back down the hill at Mags\u2019s Tavern, dusty with gargoyle grit, and the regulars have already heard how St. Swithin\u2019s went. Mags slides three bowls of stew across her counter without being asked and, with slightly less suspicion than usual, counts out the guild\u2019s bounty for clearing the belfry. The Adventurers\u2019 Guild had already added its bonus to your victory pay when the last gargoyle fell, and the spoils from the tower were split three ways on the spot, so tonight\u2019s payout is mostly the satisfaction of hearing Mags admit, grudgingly, that you earned it. Her counter is open if you want to gear up or sell off loot.',
+      'Upstairs, three rooms are waiting with clean sheets and a long rest that nobody intends to cut short. Down by the hearth, the Adventurers\u2019 Guild board on the heavy timber post has been updated again. Two Medium contracts are still pinned there: (1) The Dockside Debt Collectors [Medium] \u2014 smugglers and trained guard drakes shaking down river barges at the Low Wharf warehouses; and (2) The Cask-Cellar Ooze [Medium] \u2014 an acidic, faintly boozy horror dissolving barrels in the Old Brewery vaults beneath Brewer\u2019s Lane.',
+      'There is also something new: a cream-colored envelope sealed with dark green wax, pinned right in the middle of the board. The seal shows a tiny island with a palm tree, and the lettering reads \u201cTo the heroes who cleared St. Swithin\u2019s Belfry \u2014 regarding the estate of the late, and very wealthy, Lord of Doesn\u2019t Stink Island.\u201d A nervous messenger in a powdered wig has been sitting by the fire all afternoon waiting for you, clutching a second copy and refusing to say more until you open it.',
+    ],
+    quote: { who: 'The powdered-wig messenger, whispering', text: '\u201cThe island is lovely this time of year. The heir, I am told, is a little less lovely. Please, just read the letter.\u201d' },
+    playerNote: 'Back at Mags\u2019s Tavern to collect on the Bell-Tower Gargoyles contract and take a long rest. Mags\u2019s counter is open for shopping. Pick what to take on next: the Dockside Debt Collectors, the Cask-Cellar Ooze, or the mysterious letter about the Heir of Doesn\u2019t Stink Island.',
+    moves: [
+      { id: 'contract_docks', label: '[Medium] Take the Dockside Debt Collectors contract at Low Wharf', tags: ['choice'], hint: 'Smugglers, brass knuckles, and guard drakes in the riverside loading bay. Solid pay, manageable risk.',
+        success: { text: 'You vote for the Dockside Debt Collectors contract.', effects: [{ flag: 'guild_vote_docks', flagText: 'voted for the Dockside Debt Collectors (Medium)' }] } },
+      { id: 'contract_brewery', label: '[Medium] Take the Cask-Cellar Ooze contract beneath Brewer\u2019s Lane', tags: ['choice'], hint: 'Clear an acidic, boozy ooze infestation out of the Old Brewery vaults before it eats through the ceiling.',
+        success: { text: 'You vote for the Cask-Cellar Ooze contract.', effects: [{ flag: 'guild_vote_brewery', flagText: 'voted for the Cask-Cellar Ooze (Medium)' }] } },
+      { id: 'heir_stink_island', label: 'Open the sealed letter about the Heir of Doesn\u2019t Stink Island', tags: ['choice'], hint: 'A mysterious inheritance, a nervous messenger, and an island with a very confident name.',
+        success: { text: 'You vote to open the letter about the Heir of Doesn\u2019t Stink Island.', effects: [{ flag: 'sidequest_vote_stink_island', flagText: 'voted to follow the Heir of Doesn\u2019t Stink Island letter' }] } },
+    ],
+    freeDc: 11, absentText: 'Finishes their stew, turns in for the night, and goes along with the group\u2019s pick.',
+    after: { rest: { kind: 'long', food: 'inn', water: 'inn' }, effects: [{ flag: 'belfry_contract_turned_in', flagText: 'Bell-Tower Gargoyles contract turned in at Mags\u2019s Tavern' }] },
+    next: 'Everyone wakes rested at Mags\u2019s Tavern, and the party\u2019s next job is chosen.' },
 ];
 
 
