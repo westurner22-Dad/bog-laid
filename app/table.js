@@ -9,7 +9,7 @@ import SRD from '../engine/srd/data/srd.js';
 import * as P from './portrait.js';
 import * as G from './gear.js';
 import * as F5 from './phase5.js';
-import * as PA from './portrait-art.js';
+import * as PA from './portrait-art.js?v=20261219-1800';
 import { partySupplies, suppliesOf, SHOPS } from '../engine/src/shop.js';
 import { normalizeDraft, draftAction, FREE_TEXT_MAX, capFreeText } from './draft.js';
 import { spellModel } from '../engine/src/rules/spellEffects.js';

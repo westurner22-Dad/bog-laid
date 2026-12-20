@@ -54,7 +54,7 @@ let MANIFEST = null; let BASE = './assets/';
 export function setManifest(m, base) { MANIFEST = m || { portraits: {} }; if (base) BASE = base; }
 export async function loadManifest(base = './assets/') { BASE = base; try { const r = await fetch(base + 'portraits/manifest.json', { cache: 'no-cache' }); MANIFEST = r.ok ? await r.json() : { portraits: {} }; } catch { MANIFEST = { portraits: {} }; } return MANIFEST; }
 // the exact painting for this look, else null (fallback = procedural SVG; GM paints the missing one)
-export function paintingFor(L) { const p = MANIFEST?.portraits?.[lookKey(L)]; return p ? BASE + 'portraits/' + p.file : null; }
+export function paintingFor(L) { const p = MANIFEST?.portraits?.[lookKey(L)]; return p ? BASE + 'portraits/' + p.file + (p.fullArt ? '?v=20261219-1800' : '') : null; }
 // ---------- gear overlay (live: armor, weapon, shield, magic) ----------
 const ARMOR_SPRITE = { chain: 'armor-chain', plate: 'armor-plate', leather: 'armor-leather', studded: 'armor-studded' };
 const WEAPON_SPRITE = { great: 'w-greatsword', blade: 'w-longsword', axe: 'w-axe', greataxe: 'w-greataxe', mace: 'w-mace', maul: 'w-warhammer', staff: 'w-staff', spear: 'w-spear', dagger: 'w-dagger', bow: 'w-bow', spell: 'w-spell', fists: null }; // fists: no sprite, the monk's own painting carries it
@@ -99,6 +99,10 @@ export function layers(d, ch, { sprite } = {}) {
   const L = lookOf(d, ch); let paint = paintingFor(L); if (paint && BAD.has(paint)) paint = null; const G = gearOf(d, ch);
   // Wes, Dec 19 2026: updated character portraits are full art that already shows armor and gear, so a painting marked fullArt skips the live gear overlay.
   const fullArt = !!MANIFEST?.portraits?.[lookKey(L)]?.fullArt;
-  const style = paint ? cssLayers(fullArt ? [] : overlayBoxes(G, sprite), [paint, svgDataUrl(svg)]) : cssLayers([], [svgDataUrl(svg)]);
+  // Wes, Dec 19 2026: full-art portraits are shown alone: no gear overlay and no procedural SVG underneath, and the whole photo
+  // is fitted inside the frame (contain, centered) so nothing is cropped or stretched.
+  if (paint && fullArt) return { painted: true, paint, key: lookKey(L), look: L, gear: G, fullArt: true, svg,
+    style: `background-image:url("${paint}");background-size:contain;background-position:center;background-repeat:no-repeat` };
+  const style = paint ? cssLayers(overlayBoxes(G, sprite), [paint, svgDataUrl(svg)]) : cssLayers([], [svgDataUrl(svg)]);
   return { painted: !!paint, paint, key: lookKey(L), look: L, gear: G, style, svg };
 }

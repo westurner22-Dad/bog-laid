@@ -8,7 +8,7 @@ import SRD from '../engine/srd/data/srd.js';
 import { createStore, LockedError, RtdbRest, LIVE_OK } from './storage.js';
 import { GoogleAuth, EMULATOR, LIVE_CONFIG } from './auth.js';
 import * as P from './portrait.js';
-import * as PA from './portrait-art.js';
+import * as PA from './portrait-art.js?v=20261219-1800';
 import * as SI from './spell-info.js';
 const SPELL_KEYS = ['cantrips', 'spellbook', 'prepared', 'mi.cantrips', 'mi.spell'];  // Forge choice groups whose options are spells (note 4)
 // portrait as CSS layers: painting + live gear when the library has this look, else the procedural SVG (offline-safe)
