@@ -11,11 +11,14 @@ const dylan = JSON.parse(readFileSync(join(here, 'fixtures/battle-dylan-n12.json
 
 test('the four party members map to their own sprites by cid and by name', () => {
   assert.equal(spriteFor({ kind: 'pc', cid: 'hero-p1', name: 'Biggus Dickus' }).id, 'biggus');
+  // L.A.I.D.: hero-p2 is Yäest (Wes, Dec 20 2026: "You can switch the table avatar."); Gorlock still maps by name.
+  assert.equal(spriteFor({ kind: 'pc', cid: 'hero-p2', name: 'Yäest of Nutrient' }).id, 'yaest');
+  assert.equal(spriteFor({ kind: 'pc', cid: 'hero-p2' }).id, 'yaest');
   assert.equal(spriteFor({ kind: 'pc', cid: 'hero-p2', name: 'Gorlock the Queerslayer' }).id, 'gorlock');
   assert.equal(spriteFor({ kind: 'pc', cid: 'hero-p3', name: 'Boobington' }).id, 'boobington');
   assert.equal(spriteFor({ kind: 'pc', name: 'Yäest of Nutrient' }).id, 'yaest');
   assert.equal(spriteFor({ kind: 'pc', cid: 'hero-p1' }).src, 'assets/sprites/pc/biggus.webp');
-  assert.equal(Object.keys(PC_SPRITES).length, 4);
+  assert.equal(Object.keys(PC_SPRITES).length, 5); // three seats + hero-p4 + Gorlock by name
 });
 
 test('unknown heroes get no party sprite (old bust token can still be used)', () => {
@@ -76,10 +79,10 @@ test('Night 12 Dylan fight still renders: down tokens, selection, destination, a
   assert.match(html, /class="dest"/);
   assert.match(html, /left:179px;top:179px/); // dest 4,4
   assert.match(html, /Saved/);
-  // Gorlock is at 0 hp: greyed sprite, not omitted
+  // hero-p2 is at 0 hp: greyed sprite, not omitted
   const gor = dylan.combatants.find(c => c.cid === 'hero-p2');
   assert.equal(gor.hp, 0);
-  assert.match(html, /gorlock\.webp/);
+  assert.match(html, /yaest\.webp/); // L.A.I.D. hero-p2 is Yäest
   assert.match(html, /tok sprite pc down/);
   // down guards still show a sprite plus an X
   assert.match(html, /tok-x/);

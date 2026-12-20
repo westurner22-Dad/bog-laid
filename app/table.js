@@ -18,7 +18,7 @@ import { actionSpells, bonusSpells, smiteSpells, bonusFeatures, actionFeatures, 
 import { TWO_WEAPON_NIGHT } from '../engine/src/character.js';
 import { reelFor, reelHtml } from './content/battle-reels.js';
 import { currentMissions, suggestedIdeas, pickWriteIn, ruledCheckLine, MAIN_QUEST } from './content/missions.js';
-import { mapHtml as spriteMap, initStripHtml, foeLabel, installMapFit, toggleMapZoom, woundTier } from './content/battle-sprites.js';
+import { mapHtml as spriteMap, initStripHtml, foeLabel, installMapFit, toggleMapZoom, woundTier } from './content/battle-sprites.js?v=20261220-yaest';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const md = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>');

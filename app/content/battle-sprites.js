@@ -6,19 +6,21 @@ export const SPRITE_BASE = 'assets/sprites/';
 
 export const PC_SPRITES = {
   'hero-p1': { id: 'biggus', src: 'assets/sprites/pc/biggus.webp', name: 'Biggus Dickus' },
-  'hero-p2': { id: 'gorlock', src: 'assets/sprites/pc/gorlock.webp', name: 'Gorlock the Queerslayer' },
+  // L.A.I.D.: hero-p2 is Yäest (BoG V has Gorlock as p2). Wes, Dec 20 2026: "You can switch the table avatar."
+  'hero-p2': { id: 'yaest', src: 'assets/sprites/pc/yaest.webp?v=20261220-yaest', name: 'Yäest of Nutrient' },
   'hero-p3': { id: 'boobington', src: 'assets/sprites/pc/boobington.webp', name: 'Boobington' },
   'hero-p4': { id: 'yaest', src: 'assets/sprites/pc/yaest.webp', name: 'Yäest of Nutrient' },
+  gorlock: { id: 'gorlock', src: 'assets/sprites/pc/gorlock.webp', name: 'Gorlock the Queerslayer' },
 };
 
 // Name slugs (lowercase, punctuation stripped) also map to the four party sprites.
 export const PC_BY_NAME = {
   'biggus dickus': 'hero-p1',
-  'gorlock the queerslayer': 'hero-p2',
-  gorlock: 'hero-p2',
+  'gorlock the queerslayer': 'gorlock',
+  gorlock: 'gorlock',
   boobington: 'hero-p3',
-  'yaest of nutrient': 'hero-p4',
-  yaest: 'hero-p4',
+  'yaest of nutrient': 'hero-p2',
+  yaest: 'hero-p2',
 };
 
 export const FOE_SPRITES = [
@@ -47,9 +49,10 @@ const slug = s => String(s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, 
 export function spriteFor(c) {
   if (!c) return null;
   if (isPc(c)) {
-    if (c.cid && PC_SPRITES[c.cid]) return { ...PC_SPRITES[c.cid], kind: 'pc' };
+    // Match by hero name first, so a hero never borrows another hero's sprite from a seat id.
     const key = PC_BY_NAME[slug(c.name)];
     if (key && PC_SPRITES[key]) return { ...PC_SPRITES[key], kind: 'pc' };
+    if (c.cid && PC_SPRITES[c.cid]) return { ...PC_SPRITES[c.cid], kind: 'pc' };
     return null; // unknown hero: caller keeps the existing painted-bust token
   }
   const typ = String(c.type || c.monster || '').toLowerCase();
