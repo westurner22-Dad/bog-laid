@@ -97,6 +97,8 @@ export function verify(urls, onBad) { if (typeof Image === 'undefined') return; 
 export function layers(d, ch, { sprite } = {}) {
   let svg; try { svg = renderPortrait(portraitSpec(d, ch)); } catch { svg = fallbackCrest(d?.name); }
   const L = lookOf(d, ch); let paint = paintingFor(L); if (paint && BAD.has(paint)) paint = null; const G = gearOf(d, ch);
-  const style = paint ? cssLayers(overlayBoxes(G, sprite), [paint, svgDataUrl(svg)]) : cssLayers([], [svgDataUrl(svg)]);
+  // Wes, Dec 19 2026: updated character portraits are full art that already shows armor and gear, so a painting marked fullArt skips the live gear overlay.
+  const fullArt = !!MANIFEST?.portraits?.[lookKey(L)]?.fullArt;
+  const style = paint ? cssLayers(fullArt ? [] : overlayBoxes(G, sprite), [paint, svgDataUrl(svg)]) : cssLayers([], [svgDataUrl(svg)]);
   return { painted: !!paint, paint, key: lookKey(L), look: L, gear: G, style, svg };
 }
