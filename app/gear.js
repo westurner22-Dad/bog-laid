@@ -7,6 +7,7 @@ import * as L from '../engine/src/loot.js';
 import { Game } from '../engine/src/game.js';
 import { deriveSheet, TWO_WEAPON_NIGHT } from '../engine/src/character.js';
 import { itemDef, sellValue } from '../engine/src/rules/items.js';
+import { gearDetails, detailsText } from './gear-details.js';
 import { questBoard } from './content/sidequests.js';
 import { currentMissions, pickWriteIn, GUILD_SHOP_ID } from './content/missions.js';
 import * as I from './issues.js';
@@ -43,13 +44,37 @@ function cartCard(P) {
    <div class="row" style="margin-top:8px"><span class="meta">Coin ${gp(c0.coin)} \u2192 <b>${gp(P.c.coin)}</b> (${d >= 0 ? '+' : '\u2212'}${gp(Math.abs(d))})${P.s.ac.v !== deriveSheet(c0).ac.v ? ` \u00b7 AC ${deriveSheet(c0).ac.v} \u2192 <b>${P.s.ac.v}</b>` : ''}</span></div>
    <div class="note">${bad ? `<span class="warn">${bad} line${bad > 1 ? 's' : ''} won\u2019t go through as things stand.</span> ` : ''}Saved with tonight\u2019s action. The GM\u2019s batch applies it when the night resolves (before any fight).</div></div>`;
 }
+// ---------- item details (Wes, Dec 22 2026): what each piece of gear does; a Details button where it doesn't fit
+const detKey = it => 'gd:' + it.uid;
+const detOpen = it => !!X.T.open?.[detKey(it)];
+const detBtn = (it, label) => `<button type="button" class="gdet" data-t="toggle" data-v="${esc(detKey(it))}" aria-expanded="${detOpen(it)}">${detOpen(it) ? 'Hide' : label}</button>`;
+const detBody = det => det.lines.map(l => `<div>${esc(l)}</div>`).join('');
+// pack: a short description sits under the name; a longer one is clamped to two lines with a Details button
+const PACK_FITS = 80;
+function packDetails(it) {
+  const det = gearDetails(it); if (!det) return '';
+  const long = detailsText(det).length > PACK_FITS || det.lines.length > 2; const on = detOpen(it);
+  return `<div class="gdesc${long && !on ? ' clamp' : ''}">${detBody(det)}</div>${long ? detBtn(it, 'Details') : ''}`;
+}
+function dollDetails(c) {
+  const out = [];
+  for (const slot of ['head', 'neck', 'cloak', 'armor', 'main', 'off', 'ranged', 'hands', 'ring1', 'ring2', 'belt', 'feet']) {
+    const it = c.inventory.find(i => i.slot === slot); if (!it || !detOpen(it)) continue; const det = gearDetails(it); if (!det) continue;
+    out.push(`<div class="gpanel"><div class="gh"><span class="sl">${esc(SLOT_L[slot])}</span> ${esc(det.name)}</div>${detBody(det)}</div>`);
+  }
+  return out.length ? `<div class="gpanels">${out.join('')}</div>` : '';
+}
 // ---------- paperdoll
 const SLOT_L = { head: 'Head', neck: 'Neck', cloak: 'Cloak', armor: 'Armor', main: 'Main hand', off: 'Off hand', ranged: 'Ranged', hands: 'Hands', ring1: 'Ring', ring2: 'Ring', belt: 'Belt', feet: 'Feet' };
 function slotHtml(c, s, slot) {
   const it = c.inventory.find(i => i.slot === slot); if (!it) return `<div class="slot empty"><div class="sl">${SLOT_L[slot]}</div><div class="si">empty</div></div>`;
   const d = itemDef(it); const a = s.attacks.find(x => x.uid === it.uid);
-  const sub = d.kind === 'armor' ? `AC ${d.ac?.base ?? ''}${d.strReq ? ` \u00b7 STR ${d.strReq} ${s.scores.str >= d.strReq ? '\u2713' : '\u2717'}` : ''}` : d.kind === 'shield' ? `+${2 + (d.plus || 0)} AC` : a ? `${sgn(a.toHit)} \u00b7 ${a.dice}${a.dmgBonus ? sgn(a.dmgBonus) : ''}` : d.attune ? (it.attuned ? 'attuned' : 'not attuned') : d.focus ? 'focus' : '';
-  return `<button class="slot" ${open() ? `data-t="cart" data-v="unequip" data-k="${it.uid}"` : 'disabled'}><div class="sl">${SLOT_L[slot]}</div><div class="si">${esc(d.name)}</div>${sub ? `<div class="ss">${esc(sub)}</div>` : ''}</button>`;
+  const sub = d.kind === 'armor' ? `AC ${d.ac?.base ?? ''}${d.strReq ? ` · STR ${d.strReq} ${s.scores.str >= d.strReq ? '✓' : '✗'}` : ''}` : d.kind === 'shield' ? `+${2 + (d.plus || 0)} AC` : a ? `${sgn(a.toHit)} · ${a.dice}${a.dmgBonus ? sgn(a.dmgBonus) : ''}` : d.attune ? (it.attuned ? 'attuned' : 'not attuned') : d.focus ? 'focus' : '';
+  const det = gearDetails(it);
+  const body = `<div class="sl">${SLOT_L[slot]}</div><div class="si">${esc(d.name)}</div>${sub ? `<div class="ss">${esc(sub)}</div>` : ''}`;
+  // the slot used to be one button that takes the item off; with a Details button inside it becomes a box holding both
+  if (!det) return `<button class="slot" ${open() ? `data-t="cart" data-v="unequip" data-k="${it.uid}"` : 'disabled'}>${body}</button>`;
+  return `<div class="slot hasdet">${open() ? `<button type="button" class="smain" data-t="cart" data-v="unequip" data-k="${it.uid}">${body}</button>` : `<div class="smain">${body}</div>`}${detBtn(it, 'Details')}</div>`;
 }
 function dollCard(c, s) {
   const acParts = s.ac.parts.filter(p => p.v).map(p => `${p.src.replace(/ armor$/i, '')} ${p.v}`).join(' + ');
@@ -57,6 +82,7 @@ function dollCard(c, s) {
   return `<div class="card"><h2>Equipped \u00b7 ${esc(X.first(c.name))}</h2><div class="doll"><div class="col">${['head', 'neck', 'cloak', 'armor'].map(k => slotHtml(c, s, k)).join('')}</div>
    <div class="fig">${X.AV(me().pid)}<div class="acn">${s.ac.v}</div><div class="ack">Armor class</div></div><div class="col">${['main', 'off', 'ranged', 'hands'].map(k => slotHtml(c, s, k)).join('')}</div></div>
    <div class="bot">${['ring1', 'ring2', 'belt', 'feet'].map(k => slotHtml(c, s, k)).join('')}</div>
+   ${dollDetails(c)}
    <div class="row" style="margin-top:9px;flex-wrap:wrap;gap:5px"><span class="tag k">AC ${s.ac.v} = ${esc(acParts)}</span>${s.armor?.stealthDis ? '<span class="tag w">Stealth: disadvantage</span>' : ''}<span class="tag m">Attuned ${s.attuned} / 3</span>${over ? `<span class="tag w">Over capacity: speed 5 ft (${s.carry.carried} / ${s.carry.cap} lb)</span>` : ''}</div>
    ${open() ? '<div class="note">Tap a slot to take it off (goes in your cart).</div>' : ''}</div>`;
 }
@@ -84,7 +110,7 @@ function packCard(c, s) {
       if (it.unid && rest) btn.push(`<button class="btn ${rp.identify === it.uid ? 'gold' : 'ghost'} sm" data-t="restpick" data-v="identify" data-k="${it.uid}">${rp.identify === it.uid ? '\u2713 Study on rest' : 'Study on rest'}</button>`);
       if (it.unid && canIdentify && hasPearl) btn.push(`<button class="btn ghost sm" data-t="cart" data-v="identify" data-k="${it.uid}">Identify</button>`);
       if (d.attune && !it.attuned && !it.unid && rest) btn.push(`<button class="btn ${rp.attune === it.uid ? 'gold' : 'ghost'} sm" data-t="restpick" data-v="attune" data-k="${it.uid}">${rp.attune === it.uid ? '\u2713 Attune on rest' : 'Attune on rest'}</button>`); }
-    return `<div class="item">${thumb(d)}<div style="flex:1"><div class="nm">${esc(it.id === 'keepsake' ? it.name || d.name : d.name)}${n > 1 ? ` \u00d7${n}` : ''}</div><div class="tags">${tags.map(([t, k]) => `<span class="tag ${k}">${esc(t)}</span>`).join('')}</div></div>${btn.length ? `<div class="ibtns">${btn.join('')}</div>` : ''}</div>`; });
+    return `<div class="item">${thumb(d)}<div style="flex:1"><div class="nm">${esc(it.id === 'keepsake' ? it.name || d.name : d.name)}${n > 1 ? ` \u00d7${n}` : ''}</div><div class="tags">${tags.map(([t, k]) => `<span class="tag ${k}">${esc(t)}</span>`).join('')}</div>${packDetails(it)}</div>${btn.length ? `<div class="ibtns">${btn.join('')}</div>` : ''}</div>`; });
   if (miscG.length) rows.push(`<button class="btn ghost sm" data-t="toggle" data-v="packmisc" style="margin-top:8px">${showMisc ? 'Hide other gear' : `Other gear \u00b7 ${miscG.reduce((a, g) => a + g.n, 0)} items (packs, tools, clothes)`}</button>`);
   return `<div class="card"><h2>Pack</h2>${rows.join('') || '<div class="note">Empty.</div>'}<div class="note">Carrying ${s.carry.carried} / ${s.carry.cap} lb \u00b7 Coin ${gp(c.coin)}${rest ? ' \u00b7 tonight ends with a short rest: study one item to identify it, or attune to one' : ''}</div></div>`;
 }
