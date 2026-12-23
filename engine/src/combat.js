@@ -2,7 +2,7 @@
 // night; a mid-round resume finishes that round and stops at the boundary) with stop triggers, absentee stances, and pause/resume at the 9 PM PT cutoff. Each turn is one event.
 import { deriveSheet, mod, twoWeaponOn, marginDamageOn, MARGIN_DAMAGE_NIGHT, allRulesOn } from './character.js';
 import { itemDef, componentFor } from './rules/items.js';
-import { spellModel, cantripDice } from './rules/spellEffects.js';
+import { spellModel, cantripDice, spellTargeting } from './rules/spellEffects.js';
 import { CONDITIONS, flag } from './rules/conditions.js';
 import { monsterTemplate, NPC_ON_HIT } from './monsters.js';
 import { SPECIES } from './rules/origins.js';
@@ -104,6 +104,7 @@ function speedOf(g, c) {
   let s = c.kind === 'pc' ? sheet(g, c).speed : c.speed - (c.tactics?.exhaustion || 0);
   if (flag(conds(g, c), 'speed0') || hasCond(g, c, 'grappled')) return 0;
   if (effects(g, c).some(e => e.id === 'slow')) s = Math.max(0, s - 10);
+  if (c.kind !== 'pc' && effects(g, c).some(e => e.id === 'longstrider')) s += 10;
   return s;
 }
 // greedy step-by-step movement toward a goal distance; triggers opportunity attacks; returns feet used
@@ -181,21 +182,87 @@ function saveRoll(g, c, ab, dc, why) {
   if (['str', 'dex'].includes(ab) && flag(conds(g, c), 'autoFailStrDex')) { say(g, `${c.name} auto-fails the ${ab.toUpperCase()} save (${why}).`); return { ok: false, total: 0, auto: true }; }
   let m, adv = false, dis = false;
   if (c.kind === 'pc') { const s = sheet(g, c); m = s.saves[ab].v; if (ab === 'str' && hasEff(g, c, 'rage')) adv = true; if (ab === 'dex' && ch(g, c).cls === 'barbarian' && ch(g, c).level >= 2 && !flag(conds(g, c), 'noActions')) adv = true; }
-  else m = c.saves[ab];
+  else { m = c.saves[ab] + (hasEff(g, c, 'warding_bond') ? 1 : 0); }
   if (ab === 'dex' && hasCond(g, c, 'restrained')) dis = true;
+  const enh = effects(g, c).find(e => e.id === 'enhance_ability'); if (enh && enh.ability === ab) adv = true;
+  if (ab === 'str' && hasEff(g, c, 'enlarge')) adv = true;
+  if (ab === 'str' && hasEff(g, c, 'reduce')) dis = true;
   const r = d20Test(g, c, 'save', { adv, dis, why: `${ab.toUpperCase()} save vs DC ${dc} (${why})` }); const total = r.nat + m + r.bonus;
   return { ok: total >= dc, total, nat: r.nat, mod: m, bonus: r.bonus };
 }
 
 // ---------- damage / healing / death
+const WARD_TYPES = ['Aberration', 'Celestial', 'Elemental', 'Fey', 'Fiend', 'Undead'];
+function endWardingBond(g, tgt, why) {
+  tgt = C(g, tgt.uid) || tgt; const bond = effects(g, tgt).find(e => e.id === 'warding_bond'); if (!bond) return;
+  remEff(g, tgt, e => e.id === 'warding_bond');
+  const caster = C(g, bond.src); if (caster) remEff(g, caster, e => e.id === 'warding_bond_caster' && e.partner === tgt.uid);
+  say(g, `Warding Bond on ${tgt.name} ends${why ? ` (${why})` : ''}.`);
+}
+function endBondsFor(g, c) {
+  if (!enc(g)) return;
+  for (const x of Object.values(enc(g).combatants)) {
+    if (effects(g, x).some(e => e.id === 'warding_bond' && (e.src === c.uid || x.uid === c.uid))) endWardingBond(g, x, c.uid === x.uid ? 'the bonded creature fell' : 'the caster fell');
+    if (effects(g, x).some(e => e.id === 'warding_bond_caster' && x.uid === c.uid)) {
+      const partner = effects(g, x).find(e => e.id === 'warding_bond_caster')?.partner; remEff(g, x, e => e.id === 'warding_bond_caster');
+      if (partner && C(g, partner)) endWardingBond(g, C(g, partner), 'the caster fell');
+    }
+  }
+}
+function shareWardingBond(g, T, tgt, dmg, type, opt) {
+  if (opt?.fromBond || !(dmg > 0)) return;
+  const bond = effects(g, tgt).find(e => e.id === 'warding_bond'); if (!bond) return;
+  const caster = C(g, bond.src); if (!caster || isDead(g, caster) || hpOf(g, caster) <= 0) { endWardingBond(g, tgt, 'the caster is down'); return; }
+  if (D(g, tgt, caster) > 60) { endWardingBond(g, tgt, 'more than 60 feet apart'); return; }
+  say(g, `${caster.name} takes ${dmg} ${type} through Warding Bond.`);
+  applyDamage(g, T, caster, dmg, type, { magical: true, fromBond: true });
+  if (!C(g, caster.uid) || hpOf(g, C(g, caster.uid)) <= 0) endWardingBond(g, tgt, 'the caster dropped to 0 HP');
+}
+function breakCharmOnDamage(g, tgt, by) {
+  if (!by || !hasCond(g, tgt, 'charmed')) return;
+  const chm = conds(g, tgt).find(x => x.id === 'charmed' && x.spell === 'animal_friendship'); if (!chm) return;
+  if (by.side === C(g, chm.src)?.side || by.uid === chm.src) { remCond(g, tgt, 'charmed'); say(g, `${tgt.name} is no longer charmed (Animal Friendship ends when it takes damage).`); }
+}
+function dismissSteed(g, steed) {
+  if (!steed?.steed) return;
+  g.set(['encounter', 'combatants', steed.uid, 'hp', 'cur'], 0); g.set(['encounter', 'combatants', steed.uid, 'fled'], true);
+  say(g, `${steed.name} disappears.`);
+}
+function dismissSteedOf(g, caster) {
+  if (!enc(g)) return;
+  for (const x of Object.values(enc(g).combatants)) if (x.steed && x.master === caster.uid && up(g, x)) dismissSteed(g, x);
+}
+function breakInvisibility(g, c) {
+  if (!c) return;
+  if (hasCond(g, c, 'invisible') || hasEff(g, c, 'invisibility')) { remCond(g, c, 'invisible'); remEff(g, c, e => e.id === 'invisibility'); say(g, `${c.name} is visible again.`); }
+}
+export function squareFtOf(g) { return squareFt(g); }
+export function zoneContains(g, zone, pos) {
+  if (!zone || !pos) return false;
+  const origin = zone.follow && C(g, zone.follow) ? C(g, zone.follow).pos : zone.origin;
+  if (!origin) return false;
+  return D(g, { pos: origin, size: 1 }, { pos, size: 1 }) <= (zone.radiusFt || 0);
+}
+export function zoneSquares(g, zone) {
+  const e = enc(g); if (!e?.map || !zone) return [];
+  const out = []; for (let y = 0; y < e.map.h; y++) for (let x = 0; x < e.map.w; x++) if (zoneContains(g, zone, [x, y])) out.push([x, y]);
+  return out;
+}
+function addZone(g, zone) { const list = [...(enc(g).zones || [])]; list.push(zone); g.set(['encounter', 'zones'], list); }
+function zoneSpec(id, m, up_) {
+  const z = m.zone; if (!z) return null;
+  return { radiusFt: (z.radiusFt || 0) + (z.radiusPerSlot || 0) * (up_ || 0), shape: z.shape || 'sphere', color: z.color, label: z.label || SRD.spells[id]?.name || id };
+}
 export function applyDamage(g, T, tgt, amount, type, opt = {}) {
   tgt = C(g, tgt.uid); if (isDead(g, tgt) || amount <= 0) return 0;
   let resist = [], immune = [], vuln = [];
   if (tgt.kind === 'pc') { resist = sheet(g, tgt).resist; } else { resist = tgt.resist; immune = tgt.immune; vuln = tgt.vuln; }
   if (flag(conds(g, tgt), 'resistAll')) resist = [...resist, type];
+  if (hasEff(g, tgt, 'warding_bond')) { resist = [...resist, type]; }
   let dmg = amount; const why = [];
   if (immune.includes(type)) { dmg = 0; why.push('immune'); } else { if (resist.includes(type)) { dmg = Math.floor(dmg / 2); why.push('resisted'); } if (vuln.includes(type)) { dmg *= 2; why.push('vulnerable'); } }
   if (dmg <= 0) { say(g, `${tgt.name} takes no ${type} damage (${why.join(', ')}).`); return 0; }
+  const finishDmg = dealt => { shareWardingBond(g, T, tgt, dealt, type, opt); breakCharmOnDamage(g, tgt, opt.by); return dealt; };
   const o = obj(g, tgt); let temp = o.hp.temp || 0, cur = o.hp.cur;
   const fromTemp = Math.min(temp, dmg); temp -= fromTemp; let rest = dmg - fromTemp;
   const max = maxHp(g, tgt);
@@ -203,20 +270,21 @@ export function applyDamage(g, T, tgt, amount, type, opt = {}) {
     const P = base(tgt); const c0 = ch(g, tgt);
     if (cur === 0) { // damage while at 0 HP
       g.set([...P, 'hp', 'temp'], temp);
-      if (rest >= max) { kill(g, tgt, 'massive damage at 0 HP'); return dmg; }
+      if (rest >= max) { kill(g, tgt, 'massive damage at 0 HP'); return finishDmg(dmg); }
       const f = c0.death.f + (opt.crit ? 2 : 1); g.set([...P, 'death', 'f'], Math.min(3, f)); g.set([...P, 'death', 'stable'], false); say(g, `${tgt.name} takes damage at 0 HP: ${opt.crit ? 2 : 1} death save failure(s).`);
-      if (f >= 3) kill(g, tgt, 'three failed death saves'); return dmg;
+      if (f >= 3) kill(g, tgt, 'three failed death saves'); return finishDmg(dmg);
     }
     let nhp = cur - rest;
     if (nhp <= 0) {
       const over = -nhp;
-      if (over >= max) { g.set([...P, 'hp'], { cur: 0, temp }); kill(g, tgt, `massive damage (${over} over 0 ≥ ${max} max HP)`); return dmg; }
+      if (over >= max) { g.set([...P, 'hp'], { cur: 0, temp }); kill(g, tgt, `massive damage (${over} over 0 ≥ ${max} max HP)`); return finishDmg(dmg); }
       const sh = sheet(g, tgt);
-      if (SPECIES[c0.species].relentless && sh.resources.relentless_endurance?.left > 0) { g.set([...P, 'resSpent', 'relentless_endurance'], (c0.resSpent.relentless_endurance || 0) + 1); g.set([...P, 'hp'], { cur: 1, temp }); say(g, `${tgt.name}'s Relentless Endurance: drops to 1 HP instead.`); return dmg; }
+      if (SPECIES[c0.species].relentless && sh.resources.relentless_endurance?.left > 0) { g.set([...P, 'resSpent', 'relentless_endurance'], (c0.resSpent.relentless_endurance || 0) + 1); g.set([...P, 'hp'], { cur: 1, temp }); say(g, `${tgt.name}'s Relentless Endurance: drops to 1 HP instead.`); return finishDmg(dmg); }
       g.set([...P, 'hp'], { cur: 0, temp }); g.set([...P, 'death'], { s: 0, f: 0, stable: false, dead: false });
       addCond(g, tgt, { id: 'unconscious', src: 'dying' }); addCond(g, tgt, { id: 'prone', src: 'dying' });
       say(g, `${tgt.name} drops to 0 HP and is dying!`); endConcentration(g, tgt, 'unconscious'); trig(g, 'ally_down', tgt.name); remEff(g, tgt, e => e.id === 'rage');
-      return dmg;
+      endBondsFor(g, tgt); dismissSteedOf(g, tgt);
+      return finishDmg(dmg);
     }
     g.set([...P, 'hp'], { cur: nhp, temp });
   } else {
@@ -228,12 +296,14 @@ export function applyDamage(g, T, tgt, amount, type, opt = {}) {
   // concentration
   const o2 = obj(g, tgt);
   if (o2.conc && up(g, tgt)) { const dc = Math.min(30, Math.max(10, Math.floor(dmg / 2))); const r = saveRoll(g, tgt, 'con', dc, 'concentration'); if (!r.ok) { say(g, `${tgt.name} loses concentration on ${o2.conc.spell} (CON ${r.total} vs DC ${dc}).`); endConcentration(g, tgt, 'failed save'); } else say(g, `${tgt.name} keeps concentration (CON ${r.total} vs DC ${dc}).`); }
-  return dmg;
+  if (tgt.kind !== 'pc' && hpOf(g, tgt) <= 0) dismissSteed(g, tgt);
+  return finishDmg(dmg);
 }
 function kill(g, c, why) {
   if (c.kind !== 'pc') { g.set([...base(c), 'hp', 'cur'], 0); return; }
   const P = base(c); g.set([...P, 'hp', 'cur'], 0); g.set([...P, 'death'], { s: 0, f: 3, stable: false, dead: true });
   say(g, `${c.name} DIES (${why}).`); endConcentration(g, c, 'died'); trig(g, 'ally_down', `${c.name} died`);
+  endBondsFor(g, c); dismissSteedOf(g, c);
 }
 export function heal(g, tgt, amt, src) {
   tgt = C(g, tgt.uid) || tgt; if (isDead(g, tgt)) return 0; const o = obj(g, tgt); const max = maxHp(g, tgt);
@@ -247,6 +317,7 @@ export function endConcentration(g, c, why) {
   for (const x of all) { const ob = obj(g, x); if (!ob) continue;
     if ((ob.effects || []).some(e => e.conc === c.uid)) setEffects(g, x, ob.effects.filter(e => e.conc !== c.uid));
     if ((ob.conditions || []).some(e => e.conc === c.uid)) setConds(g, x, ob.conditions.filter(e => e.conc !== c.uid)); }
+  if (g.state.encounter?.zones) g.set(['encounter', 'zones'], g.state.encounter.zones.filter(z => z.conc !== c.uid && z.caster !== c.uid));
   if (g.state.encounter && ['failed save', 'unconscious', 'incapacitated'].includes(why)) trig(g, 'concentration_broken', `${c.name}: ${SRD.spells[sp]?.name || sp}`);
 }
 export function deathSave(g, c) {
@@ -259,7 +330,7 @@ export function deathSave(g, c) {
 }
 
 // ---------- attacks
-const acOf = (g, c) => (c.kind === 'pc' ? sheet(g, c).ac.v : c.ac + (hasEff(g, c, 'shield_of_faith') ? 2 : 0));
+const acOf = (g, c) => (c.kind === 'pc' ? sheet(g, c).ac.v : c.ac + (hasEff(g, c, 'shield_of_faith') ? 2 : 0) + (hasEff(g, c, 'warding_bond') ? 1 : 0));
 function bestWeapon(g, c, target, meleeOnly) {
   const s = sheet(g, c); const d = D(g, c, target); let list = s.attacks.filter(a => a.weapon !== 'unarmed' || s.cls === 'monk');
   list = list.filter(a => (a.melee ? d <= a.reach : !meleeOnly && d <= (a.range?.[1] || 0) && (!a.ammo || ammoLeft(g, c, a) > 0)));
@@ -285,6 +356,9 @@ export function attack(g, T, a, t, atk, opt = {}) {
   if (hasCond(g, t, 'prone')) { if (melee && d <= 5) adv = true; else { dis = true; why.push('prone target at range'); } }
   if (hasEff(g, t, 'dodge') && conscious(g, t)) { dis = true; why.push('target Dodging'); }
   if (hasEff(g, t, 'faerie_fire')) adv = true;
+  if (hasCond(g, a, 'invisible') && !hasEff(g, t, 'starry_wisp') && !hasEff(g, t, 'mind_spike')) { adv = true; why.push('Invisible'); }
+  if (hasCond(g, t, 'invisible') && !hasEff(g, t, 'starry_wisp') && !(hasEff(g, t, 'mind_spike') && effects(g, t).some(e => e.id === 'mind_spike' && e.src === a.uid))) { dis = true; why.push('target Invisible'); }
+  if (hasEff(g, t, 'protection_from_evil_and_good') && WARD_TYPES.includes(a.type)) { dis = true; why.push('Protection from Evil and Good'); }
   if (hasEff(g, t, 'guiding_bolt_adv')) { adv = true; remEff(g, t, e => e.id === 'guiding_bolt_adv'); }
   if (hasEff(g, t, 'reckless')) adv = true;
   if (effects(g, a).some(e => e.id === 'vex' && e.target === t.uid)) { adv = true; remEff(g, a, e => e.id === 'vex' && e.target === t.uid); why.push('Vex'); }
@@ -343,6 +417,8 @@ export function attack(g, T, a, t, atk, opt = {}) {
     if (!T.frenzy && c0.cls === 'barbarian' && c0.subclass && hasEff(g, a, 'rage') && hasEff(g, a, 'reckless') && atk.ability === 'str') { T.frenzy = true; extra.push([`${+P.rageDamage}d6`, atk.type, 'Frenzy']); }
     if (!T.divineStrike && c0.cls === 'cleric' && c0.level >= 7 && !atk.spell) { T.divineStrike = true; extra.push(['1d8', 'radiant', 'Blessed Strikes']); }
     if (atk.trueStrike) extra.push([atk.trueStrike, 'radiant', 'True Strike']);
+    if (!atk.spell && hasEff(g, a, 'divine_favor')) extra.push(['1d4', 'radiant', 'Divine Favor']);
+    if (!atk.spell && hasEff(g, a, 'enlarge')) extra.push(['1d4', atk.type, 'Enlarge']);
     if (atk.spell && atk.agonizing) flat += P.mods.cha;
     if (P.gwf && !atk.spell && atk.melee && (atk.twoHanded || atk.properties.includes('versatile'))) opt.gwf = true;
   } else if (atk.extra) {
@@ -354,10 +430,14 @@ export function attack(g, T, a, t, atk, opt = {}) {
     }
   }
   let main;
-  if (pc) {
+  if (atk.burst) {
+    const burst = rollSorcerousBurst(g, dice, atk.burst.mod, crit); main = { total: burst.total + (flat || 0), faces: burst.faces };
+    if (burst.extra) say(g, `Sorcerous Burst exploded ${burst.extra} extra d8${burst.extra === 1 ? '' : 's'} (${burst.faces.join(', ')}).`);
+  } else if (pc) {
     main = g.roll(dice, { crit, minFace: opt.gwf ? 3 : 0 }, `${atk.name} damage`);
     if (P.savage && !T.savage && !atk.spell && atk.weapon !== 'unarmed') { const again = g.roll(dice, { crit, minFace: opt.gwf ? 3 : 0 }, 'Savage Attacker reroll'); T.savage = true; if (again.total > main.total) main = again; }
     main = { ...main, total: main.total + (flat || 0) };
+    if (!atk.spell && hasEff(g, a, 'reduce')) { const pen = g.roll('1d4', {}, 'Reduce').total; main = { ...main, total: Math.max(1, main.total - pen) }; }
   } else main = g.roll(dice, { crit }, `${atk.name} damage`);
   const byType = { [atk.type]: Math.max(0, main.total) };
   for (const [e, ty] of extra) byType[ty] = (byType[ty] || 0) + g.roll(e, { crit }, ty + ' extra').total;
@@ -371,6 +451,7 @@ export function attack(g, T, a, t, atk, opt = {}) {
     if (tc0.cls === 'rogue' && tc0.level >= 5 && T.orders?.[t.cid]?.reactions?.uncanny_dodge !== false) { for (const k of Object.keys(byType)) byType[k] = Math.floor(byType[k] / 2); g.set(['encounter', 'combatants', t.uid, 'reaction'], false); say(g, `${t.name} uses Uncanny Dodge: damage halved.`); }
     else if (tc0.cls === 'monk' && tc0.level >= 3 && ['bludgeoning', 'piercing', 'slashing'].includes(atk.type) && T.orders?.[t.cid]?.reactions?.deflect !== false && tot >= 6) { const red = g.roll('1d10', {}, 'Deflect Attacks').total + sheet(g, t).mods.dex + tc0.level; byType[atk.type] = Math.max(0, byType[atk.type] - red); g.set(['encounter', 'combatants', t.uid, 'reaction'], false); say(g, `${t.name} Deflects Attacks: −${red}.`); } }
   let dealt = 0; for (const [ty, v] of Object.entries(byType)) dealt += applyDamage(g, T, t, v, ty, { crit, magical: atk.magical, by: a });
+  breakInvisibility(g, a);
   if (T.searing) { const victim = C(g, t.uid); if (up(g, victim)) { addEff(g, victim, { id: 'searing_smite', src: a.uid, dice: T.searing.dice, dc: T.searing.dc, rounds: 100 }); say(g, `${t.name} is lit by Searing Smite.`); } T.searing = null; }
   if (pc && up(g, C(g, t.uid)) && ch(g, a).cls === 'monk' && ch(g, a).level >= 5 && atk.melee && !atk.spell && !T.stunUsed && T.orders?.[a.cid]?.stunningStrike && P.resources.focus?.left > 0) { T.stunUsed = true; g.set(['chars', a.cid, 'resSpent', 'focus'], (ch(g, a).resSpent.focus || 0) + 1); const sr = saveRoll(g, C(g, t.uid), 'con', 8 + P.mods.wis + P.pb, 'Stunning Strike'); if (!sr.ok) { addCond(g, C(g, t.uid), { id: 'stunned', src: a.uid, untilSrcTurn: true }); say(g, `${t.name} is Stunned.`); } else addEff(g, C(g, t.uid), { id: 'stun_half_speed', src: a.uid, rounds: 1 }); }
   // mastery riders (pc)
@@ -397,9 +478,22 @@ function smiteDice(m, L) {
   if (above > 0 && m.upcast) { const u = String(m.upcast).match(/^(\d+)d(\d+)$/); if (u) n += above * +u[1]; }
   return `${n}d${face}`;
 }
-function spendSlot(g, c, L) { const c0 = ch(g, c); const s = sheet(g, c).spellcasting; if (s.pact) g.set(['chars', c.cid, 'pactSpent'], c0.pactSpent + 1); else { const a = [...c0.slotsSpent]; while (a.length < L) a.push(0); a[L - 1] = (a[L - 1] || 0) + 1; g.set(['chars', c.cid, 'slotsSpent'], a); } }
+function npcSlotsLeft(c, L) { const slots = c.slots || []; const spent = c.slotsSpent || []; for (let i = L; i <= slots.length; i++) if ((slots[i - 1] || 0) - (spent[i - 1] || 0) > 0) return i; return 0; }
+function spendSlot(g, c, L) {
+  if (c.kind !== 'pc') { const a = [...(c.slotsSpent || [])]; while (a.length < L) a.push(0); a[L - 1] = (a[L - 1] || 0) + 1; g.set(['encounter', 'combatants', c.uid, 'slotsSpent'], a); return; }
+  const c0 = ch(g, c); const s = sheet(g, c).spellcasting; if (s.pact) g.set(['chars', c.cid, 'pactSpent'], c0.pactSpent + 1); else { const a = [...c0.slotsSpent]; while (a.length < L) a.push(0); a[L - 1] = (a[L - 1] || 0) + 1; g.set(['chars', c.cid, 'slotsSpent'], a); }
+}
 export function knowsSpell(c0, id) { const s = deriveSheet(c0).spellcasting; const mi = c0.choices.magicInitiate; if (s?.species?.cantrips.includes(id)) return true; return c0.cantrips.includes(id) || c0.prepared.includes(id) || (s?.always || []).includes(id) || (mi && (mi.cantrips.includes(id) || mi.spell === id)); }
+function knowsSpellC(g, c, id) { if (c.kind !== 'pc') return (c.spells || []).includes(id); return knowsSpell(ch(g, c), id); }
 function cannotCastWhy(g, c, id, L, T, opt = {}) {
+  if (c.kind !== 'pc') {
+    if (flag(conds(g, c), 'noActions')) return 'cannot act';
+    if (!(c.spells || []).length) return 'no spellcasting';
+    if (!knowsSpellC(g, c, id)) return 'not prepared';
+    if (L > 0 && T?.slotSpell && !opt.reaction) return 'only one spell with a spell slot per turn (2024 rule)';
+    if (L > 0 && !npcSlotsLeft(c, L)) return `no level ${L}+ slot left`;
+    return 'cannot cast';
+  }
   const c0 = ch(g, c); const s = sheet(g, c).spellcasting;
   if (flag(conds(g, c), 'noActions')) return 'cannot act';
   if (!s) return 'no spellcasting';
@@ -410,9 +504,16 @@ function cannotCastWhy(g, c, id, L, T, opt = {}) {
   if (L > 0) return `no level ${L}+ slot left`;
   return 'cannot cast';
 }
-function canCastNow(g, c, id, L, reaction) { const c0 = ch(g, c); const s = sheet(g, c).spellcasting; if (!s || !s.canCast || !knowsSpell(c0, id)) return false; if (flag(conds(g, c), 'noActions')) return false; if (L > 0) { if (!reaction && g._T?.slotSpell) return false; if (s.pact) return s.pactLeft > 0 && s.pact.level >= L; return s.slotsLeft[L - 1] > 0; } return true; }
-function affinity(g, c, type, T) { const c0 = ch(g, c); if (c0.cls === 'sorcerer' && c0.level >= 6 && c0.choices.dragon?.endsWith(':' + type) && !T?.affinity) { if (T) T.affinity = true; return deriveSheet(c0).mods.cha; } return 0; }
-const spellMod = (g, c, id) => { const c0 = ch(g, c); const s = sheet(g, c); const mi = c0.choices.magicInitiate; if (mi && (mi.cantrips.includes(id) || mi.spell === id) && !(s.spellcasting && classList(c0.cls).includes(id))) return { dc: s.spellcasting.miDc ?? 8 + s.mods[mi.ability] + s.pb, atk: s.spellcasting.miAttack ?? s.mods[mi.ability] + s.pb, mod: s.mods[mi.ability] }; const inn = c0.cls === 'sorcerer' && (obj(g, c).effects || []).some(e => e.id === 'innate_sorcery') ? 1 : 0; return { dc: s.spellcasting.dc + inn, atk: s.spellcasting.attack, mod: s.mods[s.spellcasting.ability] }; };
+function canCastNow(g, c, id, L, reaction) {
+  if (flag(conds(g, c), 'noActions')) return false;
+  if (c.kind !== 'pc') { if (!knowsSpellC(g, c, id)) return false; if (L > 0) { if (!reaction && g._T?.slotSpell) return false; return !!npcSlotsLeft(c, L); } return true; }
+  const c0 = ch(g, c); const s = sheet(g, c).spellcasting; if (!s || !s.canCast || !knowsSpell(c0, id)) return false; if (L > 0) { if (!reaction && g._T?.slotSpell) return false; if (s.pact) return s.pactLeft > 0 && s.pact.level >= L; return s.slotsLeft[L - 1] > 0; } return true;
+}
+function affinity(g, c, type, T) { if (c.kind !== 'pc') return 0; const c0 = ch(g, c); if (c0.cls === 'sorcerer' && c0.level >= 6 && c0.choices.dragon?.endsWith(':' + type) && !T?.affinity) { if (T) T.affinity = true; return deriveSheet(c0).mods.cha; } return 0; }
+const spellMod = (g, c, id) => {
+  if (c.kind !== 'pc') return { dc: c.spellDc ?? 12, atk: c.spellAttack ?? 4, mod: c.spellMod ?? 2 };
+  const c0 = ch(g, c); const s = sheet(g, c); const mi = c0.choices.magicInitiate; if (mi && (mi.cantrips.includes(id) || mi.spell === id) && !(s.spellcasting && classList(c0.cls).includes(id))) return { dc: s.spellcasting.miDc ?? 8 + s.mods[mi.ability] + s.pb, atk: s.spellcasting.miAttack ?? s.mods[mi.ability] + s.pb, mod: s.mods[mi.ability] }; const inn = c0.cls === 'sorcerer' && (obj(g, c).effects || []).some(e => e.id === 'innate_sorcery') ? 1 : 0; return { dc: s.spellcasting.dc + inn, atk: s.spellcasting.attack, mod: s.mods[s.spellcasting.ability] };
+};
 const _cl = {}; const classList = cls => (_cl[cls] = _cl[cls] || Object.values(SRD.spells).filter(s => s.classes.includes(cls)).map(s => s.id));
 // cast a spell (in or out of combat). targets: combatant objects. Returns {ok, why}
 // Wes, Nov 19 2026 8:04 PM PT: for the rest of the Director of Subversion fight only,
@@ -500,15 +601,57 @@ function heatMetalBurn(g, T, c, t, dice, dc, name) {
   if (r.ok || metal) { addEff(g, t, { id: 'heat_metal', src: c.uid, conc: c.uid, spell: 'heat_metal', dice, dc }); addEff(g, t, { id: 'heat_metal_dis', src: c.uid, rounds: 1 }); }
   else say(g, `${t.name} is no longer touching the hot metal; Heat Metal can't burn ${t.name} again.`);
 }
+function fleeFrom(g, T, t, from) {
+  const dx = Math.sign(t.pos[0] - from.pos[0]) || 1, dy = Math.sign(t.pos[1] - from.pos[1]);
+  let p = [...t.pos]; const steps = Math.max(1, Math.round(speedOf(g, t) / squareFt(g)));
+  for (let i = 0; i < steps; i++) { const n = [p[0] + dx, p[1] + dy]; if (!inMap(g, n[0], n[1], t.size) || occupied(g, t, n[0], n[1]) || terrain(g, n[0], n[1]) === 'wall') break; p = n; }
+  if (p[0] !== t.pos[0] || p[1] !== t.pos[1]) { g.set(['encounter', 'combatants', t.uid, 'pos'], p); say(g, `${t.name} flees from ${from.name} (Dissonant Whispers).`); }
+  else say(g, `${t.name} tries to flee from ${from.name} but has nowhere to go.`);
+}
+function placeZone(g, c, id, m, target, conc, up_, dc, follow = false) {
+  const spec = zoneSpec(id, m, up_); if (!spec || !enc(g)) return;
+  const origin = follow ? [...c.pos] : [...((target && (C(g, target.uid) || target).pos) || c.pos)];
+  addZone(g, { id: `${id}_${c.uid}_${(enc(g).zones || []).length}`, spell: id, caster: c.uid, conc: conc || null, origin, follow: follow ? c.uid : null, radiusFt: spec.radiusFt, shape: spec.shape, color: spec.color, label: spec.label, dc, save: m.save || null, startOfTurn: !!m.startOfTurn, squareFt: squareFt(g) });
+}
+function freeSquareNear(g, c, rangeFt) {
+  const cand = [];
+  for (let y = 0; y < enc(g).map.h; y++) for (let x = 0; x < enc(g).map.w; x++) {
+    if (!inMap(g, x, y, 1) || terrain(g, x, y) === 'wall') continue;
+    if (Object.values(enc(g).combatants).some(o => !isDead(g, o) && o.pos[0] === x && o.pos[1] === y)) continue;
+    const d = D(g, c, { pos: [x, y], size: 1 }); if (d <= rangeFt) cand.push({ x, y, d });
+  }
+  cand.sort((a, b) => a.d - b.d); return cand[0] ? [cand[0].x, cand[0].y] : null;
+}
+function summonSteed(g, c, L, satk) {
+  dismissSteedOf(g, c);
+  const pos = freeSquareNear(g, c, 30); if (!pos) { say(g, `${c.name} finds no free space for the steed.`); return; }
+  const hp = 5 + 10 * L; const uid = `steed_${c.uid}`;
+  const steed = { uid, side: c.side, kind: 'npc', steed: true, master: c.uid, name: `${c.name}'s Otherworldly Steed`, type: 'Celestial', size: gridSize(g, 2), ac: 10 + L, maxHp: hp, hp: { cur: hp, temp: 0 }, init: c.init || 0, speed: 60, dexMod: 1, saves: { str: 4, dex: 1, con: 2, int: -2, wis: 1, cha: -1 }, xp: 0, cr: '0', resist: [], immune: [], condImmune: [], vuln: [], attacks: [{ name: 'Otherworldly Slam', melee: true, ranged: false, toHit: satk, dice: `1d8+${L}`, type: 'radiant', extra: null, reach: 5, range: 5 }], multi: 1, conditions: [], effects: [], tactics: {}, reaction: true, pos, level: L };
+  g.set(['encounter', 'combatants', uid], steed);
+  const order = [...enc(g).order]; const ix = order.indexOf(c.uid); order.splice(ix >= 0 ? ix + 1 : order.length, 0, uid); g.set(['encounter', 'order'], order);
+  say(g, `${steed.name} appears (AC ${steed.ac}, ${hp} HP). Mounted combat stays with the rider; the steed fights on its own turn.`);
+}
 
 // Magic Missile dart lines (Wes, Dec 17 2026: "Fix darts going forward"): from Night 77 each dart writes its target and damage to the log notes.
 // Earlier nights keep the notes as they were logged.
 export const MM_DART_LINES_NIGHT = 77;
 const dartLinesOn = g => ((g.state.meta?.night) || 0) >= MM_DART_LINES_NIGHT;
+function casterLevel(g, c) { return c.kind === 'pc' ? ch(g, c).level : (c.level || 1); }
+function rollSorcerousBurst(g, dice, mod, crit) {
+  const parsed = String(dice).match(/^(\d+)d8$/); const n0 = parsed ? +parsed[1] : 1; const n = crit ? n0 * 2 : n0;
+  const cap = Math.max(0, mod || 0); let extra = 0, total = 0; const faces = [];
+  const queue = n;
+  let left = queue;
+  while (left > 0) {
+    left--; const f = g.roll('1d8', {}, 'Sorcerous Burst').total; faces.push(f); total += f;
+    if (f === 8 && extra < cap) { extra++; left++; }
+  }
+  return { total, faces, extra };
+}
 export function castSpell(g, T, c, id, L, targets, opt = {}) {
   const sp = SRD.spells[id]; const m = spellModelForCast(g, id); if (!sp) return { ok: false, why: 'unknown spell' };
-  const c0 = ch(g, c); L = sp.level === 0 ? 0 : Math.max(L || sp.level, sp.level);
-  const miFree = sp.level === 1 && c0.choices.magicInitiate?.spell === id && deriveSheet(c0).resources.magic_initiate?.left > 0 && opt.free;
+  const pc = c.kind === 'pc'; const c0 = pc ? ch(g, c) : { level: c.level || 1, cls: null, subclass: null, choices: {} }; L = sp.level === 0 ? 0 : Math.max(L || sp.level, sp.level);
+  const miFree = pc && sp.level === 1 && c0.choices.magicInitiate?.spell === id && deriveSheet(c0).resources.magic_initiate?.left > 0 && opt.free;
   if (opt.freeCast) { /* feature-granted cast without a slot (e.g. Favored Enemy) */ } else
   if (!miFree && !canCastNow(g, c, id, L, opt.reaction)) return { ok: false, why: cannotCastWhy(g, c, id, L, T, opt) };
   // costly material components (SRD: a focus or pouch can't replace a component with a cost)
@@ -518,16 +661,23 @@ export function castSpell(g, T, c, id, L, targets, opt = {}) {
   if (opt.freeCast) {} else if (miFree) g.set(['chars', c.cid, 'resSpent', 'magic_initiate'], (c0.resSpent.magic_initiate || 0) + 1); else if (L > 0) { spendSlot(g, c, L); if (T) T.slotSpell = true; }
   const up_ = Math.max(0, L - sp.level); const { dc, atk: satk, mod: smod } = spellMod(g, c, id);
   say(g, `${c.name} casts ${sp.name}${L > sp.level ? ` at level ${L}` : ''}.`);
+  breakInvisibility(g, c);
   if (sp.concentration && m.kind !== 'smite') { endConcentration(g, c, 'new spell'); g.set([...base(c), 'conc'], { spell: id, rounds: 10 }); }
   const conc = sp.concentration ? c.uid : null;
   const dmgDice = (base_, upd) => { let d = base_; if (m.cantrip || sp.level === 0) d = cantripDice(m, c0.level); if (upd && up_) { const mm = String(upd).match(/(\d+)d(\d+)/); const bb = String(d).match(/^(\d+)d(\d+)(.*)$/); if (mm && bb && mm[2] === bb[2]) d = `${+bb[1] + mm[1] * up_}d${bb[2]}${bb[3]}`; else d = `${d}+${up_ * mm[1]}d${mm[2]}`; } return d; };
-  const evoker = c0.cls === 'wizard' && c0.level >= 3; // Potent Cantrip: half on save success for cantrips
-  const life = c0.cls === 'cleric' && c0.subclass === 'life' && L > 0;
+  const evoker = pc && c0.cls === 'wizard' && c0.level >= 3; // Potent Cantrip: half on save success for cantrips
+  const life = pc && c0.cls === 'cleric' && c0.subclass === 'life' && L > 0;
   switch (m.kind) {
+    case 'burst': {
+      const t = targets[0] && C(g, targets[0].uid); if (!t || !up(g, t)) break;
+      const dtype = (m.chooseType || []).includes(opt.dtype) ? opt.dtype : (m.type || 'fire');
+      const dice = dmgDice(m.dice, m.upcast);
+      const hit = attack(g, T, c, t, { name: sp.name, melee: false, reach: 5, range: [999], toHit: satk, dice, dmgBonus: affinity(g, c, dtype, T), type: dtype, magical: true, ammo: null, properties: [], spell: true, burst: { mod: smod } }, {});
+      void hit; break; }
     case 'attack': {
       const n = (m.rays ? m.rays + (m.raysPerSlot || 0) * up_ : 0) || (m.beamsAt ? Object.entries(m.beamsAt).reduce((a, [l, k]) => (c0.level >= +l ? k : a), 1) : 1);
       let focus = null;
-      for (let i = 0; i < n; i++) { const t = targets[i % targets.length]; if (!t || !up(g, C(g, t.uid))) continue; focus = t; attack(g, T, c, t, { name: sp.name, melee: /touch|5 feet/i.test(sp.range || '') , reach: 5, range: [999], toHit: satk, dice: dmgDice(m.dice, m.upcast), dmgBonus: affinity(g, c, opt.dtype || m.type, T), agonizing: id === 'eldritch_blast' && c0.choices.invocations?.includes('agonizing_blast'), type: opt.dtype || m.type, magical: true, ammo: null, properties: [], spell: true }, {}); if (m.rider === 'guiding_bolt_adv' && up(g, C(g, t.uid))) addEff(g, C(g, t.uid), { id: 'guiding_bolt_adv', src: c.uid, rounds: 1 }); }
+      for (let i = 0; i < n; i++) { const t = targets[i % targets.length]; if (!t || !up(g, C(g, t.uid))) continue; focus = t; attack(g, T, c, t, { name: sp.name, melee: /touch|5 feet/i.test(sp.range || '') , reach: 5, range: [999], toHit: satk, dice: dmgDice(m.dice, m.upcast), dmgBonus: affinity(g, c, opt.dtype || m.type, T), agonizing: id === 'eldritch_blast' && c0.choices?.invocations?.includes('agonizing_blast'), type: opt.dtype || m.type, magical: true, ammo: null, properties: [], spell: true }, {}); if (m.rider === 'guiding_bolt_adv' && up(g, C(g, t.uid))) addEff(g, C(g, t.uid), { id: 'guiding_bolt_adv', src: c.uid, rounds: 1 }); if (m.rider === 'starry_wisp' && up(g, C(g, t.uid))) { addEff(g, C(g, t.uid), { id: 'starry_wisp', src: c.uid, rounds: 2 }); say(g, `${C(g, t.uid).name} can't benefit from Invisible (Starry Wisp).`); } }
       if (spellThenOn(g) && m.then && focus) {
         const th = m.then;
         applySaveBurst(g, T, { center: focus, radius: th.radius ?? 5, save: th.save, dc, dice: dmgDice(th.dice, th.upcast), type: th.type, half: !!th.half, why: `${sp.name} burst`, evoker, cantrip: !!(m.cantrip || sp.level === 0) });
@@ -554,31 +704,50 @@ export function castSpell(g, T, c, id, L, targets, opt = {}) {
         if (!r.ok && m.push && pushSpellOn(g) && (tt.size || 1) <= 2 && up(g, C(g, tt.uid))) { const cur = C(g, tt.uid), dx = Math.sign(cur.pos[0] - c.pos[0]), dy = Math.sign(cur.pos[1] - c.pos[1]); let p = [...cur.pos]; for (let i = 0; i < Math.max(1, Math.round(m.push / squareFt(g))); i++) { const n = [p[0] + dx, p[1] + dy]; if (!inMap(g, n[0], n[1], cur.size) || occupied(g, cur, n[0], n[1]) || terrain(g, n[0], n[1]) === 'wall') break; p = n; } if (p[0] !== cur.pos[0] || p[1] !== cur.pos[1]) { g.set(['encounter', 'combatants', cur.uid, 'pos'], p); say(g, `${cur.name} is pushed ${m.push} feet.`); } }
         if (!r.ok && id === 'vicious_mockery' && foeFixOn(g) && up(g, C(g, tt.uid))) { addEff(g, C(g, tt.uid), { id: 'mockery', src: c.uid, rounds: 1 }); say(g, `${tt.name} has Disadvantage on its next attack roll (Vicious Mockery).`); }
         // Phantasmal Force (Wes, Dec 16 2026): a failed save means the target believes the illusion for as long as the caster concentrates (immunity blocks only the psychic damage)
-        if (!r.ok && id === 'phantasmal_force' && conc && tt.kind === 'npc' && up(g, C(g, tt.uid)) && addCond(g, C(g, tt.uid), { id: 'phantasm', src: c.uid, conc, dc, spell: id })) say(g, `${tt.name} believes the illusion is real (Phantasmal Force).`); }
+        if (!r.ok && id === 'phantasmal_force' && conc && tt.kind === 'npc' && up(g, C(g, tt.uid)) && addCond(g, C(g, tt.uid), { id: 'phantasm', src: c.uid, conc, dc, spell: id })) say(g, `${tt.name} believes the illusion is real (Phantasmal Force).`);
+        if (!r.ok && m.rider === 'mind_spike' && conc && up(g, C(g, tt.uid))) { addEff(g, C(g, tt.uid), { id: 'mind_spike', src: c.uid, conc, spell: id }); say(g, `${c.name} knows ${tt.name}'s location (Mind Spike).`); }
+        if (!r.ok && m.rider === 'dissonant_whispers' && up(g, C(g, tt.uid)) && C(g, tt.uid).reaction !== false) { g.set(['encounter', 'combatants', tt.uid, 'reaction'], false); fleeFrom(g, T, C(g, tt.uid), c); } }
       break; }
     case 'heal': { for (const t of targets) { const amt = g.roll(dmgDice(m.dice, m.upcast), {}, sp.name).total + (m.addMod ? smod : 0) + (life ? 2 + L : 0); heal(g, t, amt, sp.name + (life ? ' + Disciple of Life' : '')); } break; }
     case 'buff': {
-      for (const t of targets.slice(0, (m.targets || 1) + (m.targetsPerSlot || 0) * up_)) {
+      const list = (m.self ? [c] : targets).slice(0, (m.targets || 1) + (m.targetsPerSlot || 0) * up_);
+      for (let t of list) {
+        t = t && C(g, t.uid); if (!t) continue;
+        if (m.notSelf && t.uid === c.uid) { say(g, `${sp.name} needs another creature.`); continue; }
+        if (m.effect === 'enlarge' && t.side !== c.side) { const r = saveRoll(g, t, m.unwillingSave || 'con', dc, sp.name); if (r.ok) { say(g, `${t.name} resists Enlarge/Reduce (${r.total} vs DC ${dc}).`); continue; } }
         const e = { id: m.effect, src: c.uid, conc, rounds: m.rounds || 10, spell: id };
         if (m.effect === 'hunters_mark' || m.effect === 'hex') { e.target = opt.markTarget?.uid; addEff(g, c, e); break; }
         if (m.effect === 'aid') { e.maxHp = 5 * (1 + up_); addEff(g, t, e); heal(g, t, e.maxHp, 'Aid'); continue; }
         if (m.effect === 'heroism') e.temp = smod;
         if (m.effect === 'false_life') { const tmp = g.roll(m.temp, {}, 'False Life').total + 5 * up_; g.set([...base(t), 'hp', 'temp'], Math.max(obj(g, t).hp.temp || 0, tmp)); continue; }
+        if (m.effect === 'enhance_ability') e.ability = opt.ability || m.ability || 'str';
+        if (m.effect === 'enlarge') e.id = (opt.mode === 'reduce' ? 'reduce' : 'enlarge');
+        if (m.effect === 'warding_bond') {
+          for (const x of Object.values(enc(g).combatants)) { if (effects(g, x).some(ef => ef.id === 'warding_bond' && (ef.src === c.uid || x.uid === t.uid || ef.src === t.uid))) endWardingBond(g, x, 'the spell was cast again'); }
+          e.partner = c.uid; addEff(g, t, e); addEff(g, c, { id: 'warding_bond_caster', src: c.uid, partner: t.uid, rounds: m.rounds || 4800, spell: id });
+          say(g, `${t.name} is bonded to ${c.name}: +1 AC and saves, Resistance to all damage.`); continue;
+        }
+        if (m.effect === 'invisibility') { addEff(g, t, e); addCond(g, t, { id: 'invisible', src: c.uid, conc, spell: id }); say(g, `${t.name} is Invisible.`); continue; }
         addEff(g, t, e);
+        if (m.effect === 'longstrider') say(g, `${t.name}'s Speed increases by 10 feet (Longstrider).`);
       }
       break; }
     case 'debuff': {
       const n = (m.targets || 1) + (m.targetsPerSlot || 0) * up_;
       for (const t of targets.slice(0, n)) { const tt = C(g, t.uid); if (!up(g, tt)) continue;
         if (m.condition === 'paralyzed' && tt.type && tt.type !== 'Humanoid' && id === 'hold_person') { say(g, `${tt.name} is not a Humanoid: Hold Person has no effect.`); continue; }
+        if (m.beastsOnly && tt.type && tt.type !== 'Beast') { say(g, `${tt.name} is not a Beast: Animal Friendship has no effect.`); continue; }
         const r = saveRoll(g, tt, m.save, dc, sp.name);
         if (r.ok) { say(g, `${tt.name} resists ${sp.name} (${r.total} vs DC ${dc}).`); continue; }
         if (m.condition) { if (addCond(g, tt, { id: m.condition, src: c.uid, conc, save: m.repeatSave ? m.save : null, dc, spell: id })) say(g, `${tt.name} is ${m.condition} (${sp.name}).`); }
         if (m.effect) addEff(g, tt, { id: m.effect, src: c.uid, conc, rounds: 10, spell: id });
       }
+      if (m.zone) placeZone(g, c, id, m, targets[0], conc, up_, dc);
       break; }
     case 'summon_attack': { addEff(g, c, { id: 'spiritual_weapon', src: c.uid, conc, rounds: 10, dice: dmgDice(m.dice, m.upcast), type: m.type }); const t = targets[0]; if (t) attack(g, T, c, t, { name: 'Spiritual Weapon', melee: true, reach: 999, toHit: satk, dice: dmgDice(m.dice, m.upcast), dmgBonus: smod, type: m.type, magical: true, properties: [], spell: true }); break; }
-    case 'aura': addEff(g, c, { id: 'aura', src: c.uid, conc, rounds: 100, save: m.save, dice: dmgDice(m.dice, m.upcast), type: m.type, dc, radius: 15 }); break;
+    case 'aura': addEff(g, c, { id: 'aura', src: c.uid, conc, rounds: 100, save: m.save, dice: dmgDice(m.dice, m.upcast), type: m.type, dc, radius: 15 }); placeZone(g, c, id, m, c, conc, up_, dc, true); break;
+    case 'zone': placeZone(g, c, id, m, targets[0] || c, conc, up_, dc); say(g, `${sp.name} fills a ${zoneSpec(id, m, up_)?.radiusFt || 20}-foot area.`); break;
+    case 'summon': summonSteed(g, c, L, satk); break;
     case 'cure': for (const t of targets) for (const x of m.removes) remCond(g, t, x); break;
     default: say(g, `(${sp.name}: GM adjudicates the effect.)`);
   }
@@ -591,8 +760,8 @@ export function startEncounter(g, { name, map = { w: 16, h: 12, terrain: {} }, p
     const cmb = {};
     for (const p of party) { const c0 = g.state.chars[p.cid]; cmb[p.cid] = { uid: p.cid, cid: p.cid, kind: 'pc', side: 'party', name: c0.name, pos: p.pos, size: 1, reaction: true }; }
     const v2 = allRulesOn(g) || (g.state.meta?.night || 0) >= RULES_V2_NIGHT; const v3 = marginDamageOn(g); const fx = foeFixOn(g); const tpl0 = f => (v2 ? flattenFoe(monsterTemplate(f.monster, { name: f.name || null }, { fixed: fx }), f, v3, fx) : monsterTemplate(f.monster, { name: f.name || null })); const tpl = f => { const t = tpl0(f); return fx ? { ...t, size: gridSize(g, t.size) } : t; };
-    foes.forEach((f, i) => { const uid = f.uid || `f${i + 1}`; cmb[uid] = { uid, side: 'foe', ...tpl(f), name: f.name || `${monsterTemplate(f.monster).name} ${i + 1}`, pos: f.pos, boss: !!f.boss, tactics: f.tactics || {}, reaction: true, ...(f.defeatText ? { defeatText: f.defeatText } : {}) }; });
-    g.set(['encounter'], { name, location, map, round: 1, turn: 0, order: [], combatants: cmb, status: 'active', stop: null, batch: null, script, ammoSpent: {}, startedNight: g.state.meta.night, pause: null, xpAwarded: false });
+    foes.forEach((f, i) => { const uid = f.uid || `f${i + 1}`; cmb[uid] = { uid, side: 'foe', ...tpl(f), name: f.name || `${monsterTemplate(f.monster).name} ${i + 1}`, pos: f.pos, boss: !!f.boss, tactics: f.tactics || {}, reaction: true, ...(f.defeatText ? { defeatText: f.defeatText } : {}), ...(f.spells ? { spells: f.spells, spellDc: f.spellDc ?? 12, spellAttack: f.spellAttack ?? 4, spellMod: f.spellMod ?? 2, slots: f.slots || [2], slotsSpent: [], level: f.level || 1 } : {}) }; });
+    g.set(['encounter'], { name, location, map, round: 1, turn: 0, order: [], combatants: cmb, status: 'active', stop: null, batch: null, script, ammoSpent: {}, startedNight: g.state.meta.night, pause: null, xpAwarded: false, zones: [] });
     // initiative
     const rolls = [];
     for (const c of Object.values(cmb)) {
@@ -726,10 +895,15 @@ export function takeTurn(g, uid, orders) {
       // Spirit-guardians style auras hurt enemies starting their turn inside
       for (const f of foesOf(g, c)) for (const a of effects(g, f).filter(x => x.id === 'aura')) if (up(g, f) && D(g, f, c) <= a.radius && up(g, c)) { const r = saveRoll(g, c, a.save, a.dc, 'aura'); const dmg = g.roll(a.dice, {}, 'aura').total; const fs = failedSave(g, r.ok ? Math.floor(dmg / 2) : dmg, r, a.dc); applyDamage(g, T, c, fs.v, a.type, { magical: true }); if (fs.tag) say(g, `${c.name} fails the aura save (${r.total} vs DC ${a.dc}).${fs.tag}`); }
       c = C(g, uid);
+      checkWardingBonds(g);
+      applyStartOfTurnZones(g, T, c);
+      c = C(g, uid);
       if (c.kind === 'pc') { const c0 = ch(g, c); const hero = effects(g, c).find(x => x.id === 'heroism'); if (hero && up(g, c)) g.set(['chars', c.cid, 'hp', 'temp'], Math.max(c0.hp.temp, hero.temp)); }
       if (c.kind === 'pc' && hpOf(g, c) === 0) deathSave(g, c);
+      else if (hasEff(g, c, 'stinking_cloud')) say(g, `${c.name} retches in the Stinking Cloud and can't take an action or a Bonus Action.`);
       else if (conscious(g, c)) { if (c.kind === 'pc') pcTurn(g, T, c, orders[c.cid] || {}); else npcTurn(g, T, c); }
       else say(g, `${c.name} can't act (${conds(g, c).map(x => x.id).join(', ')}).`);
+      c = C(g, uid); remEff(g, c, e => e.id === 'stinking_cloud'); if (hasCond(g, c, 'poisoned') && conds(g, c).some(x => x.id === 'poisoned' && x.spell === 'stinking_cloud')) remCond(g, c, 'poisoned');
       // end-of-turn repeat saves
       c = C(g, uid); for (const x of conds(g, c).filter(x => x.save)) { if (!up(g, c)) break; const r = saveRoll(g, c, x.save, x.dc, SRD.spells[x.spell]?.name || x.id); if (r.ok) { remCond(g, c, x.id); say(g, `${c.name} shakes off ${x.id}.`); } }
     }
@@ -748,6 +922,7 @@ function tickEffects(g, c) {
     if (changed) setEffects(g, x, k); }
   const o = obj(g, c); if (o.conc) { const r = (o.conc.rounds ?? 10) - 1; if (r <= 0) endConcentration(g, c, 'expired'); else g.set([...base(c), 'conc', 'rounds'], r); }
   remCond(g, c, 'shield_spell'); remEff(g, c, x => x.id === 'shield_spell');
+  checkWardingBonds(g);
   for (const x of all) if (conds(g, x).some(k => k.untilSrcTurn && k.src === c.uid)) setConds(g, x, conds(g, x).filter(k => !(k.untilSrcTurn && k.src === c.uid)));
 }
 
@@ -823,7 +998,7 @@ function pcTurn(g, T, c, o) {
   let target = null, want = 5;
   if (act.do === 'attack') { target = pickTarget(g, c, act.target); if (target) { const o = attackOptions(g, c); T.mode = act.melee ? 'melee' : (act.ranged || act.rangedOnly || (o.ranged && (!o.melee || o.ranged.ev >= o.melee.ev))) ? 'ranged' : 'melee'; if (T.mode === 'ranged' && !o.ranged) T.mode = 'melee';
       want = T.mode === 'ranged' ? Math.min(o.ranged.range, 60) : o.melee ? o.melee.reach : 5; if (act.rangedOnly && T.mode !== 'ranged') target = D(g, c, target) <= 5 ? target : null; } }
-  if (act.do === 'cast') { const sp = SRD.spells[act.spell]; const mdl = sp && spellModel(act.spell); const ally = ['heal', 'buff', 'cure'].includes(mdl?.kind); target = ally ? pickAlly(g, c, act.target) : pickTarget(g, c, act.target); const rng = parseInt(sp?.range) || (/touch/i.test(sp?.range || '') ? 5 : /self/i.test(sp?.range || '') ? 15 : 60); want = Math.min(rng, ally ? rng : 60); if (rulesV2(g) && act.spell === 'true_strike') want = trueStrikeReach(g, c); }
+  if (act.do === 'cast') { const sp = SRD.spells[act.spell]; const mdl = sp && spellModelForCast(g, act.spell); const tg = spellTargeting(act.spell); const ally = tg.side === 'ally' || ['heal', 'buff', 'cure'].includes(mdl?.kind); target = tg.side === 'self' || mdl?.kind === 'summon' ? c : ally ? pickAlly(g, c, tg.notSelf && (act.target === 'self' || !act.target) ? 'ally_lowest' : act.target) : pickTarget(g, c, act.target); if (tg.notSelf && target?.uid === c.uid) target = pickAlly(g, c, 'ally_lowest'); const rng = parseInt(sp?.range) || (/touch/i.test(sp?.range || '') ? 5 : /self/i.test(sp?.range || '') ? 15 : 60); want = Math.min(rng, ally || tg.side === 'self' ? rng : 60); if (rulesV2(g) && act.spell === 'true_strike') want = trueStrikeReach(g, c); }
   if (['help', 'stabilize', 'lay_on_hands', 'healing_hands', 'potion'].includes(act.do)) { target = act.do === 'potion' ? pickAlly(g, c, act.target || 'self') : pickAlly(g, c, act.target); want = 5; }
   if (['grapple', 'shove'].includes(act.do)) { target = pickTarget(g, c, act.target); want = 5; }
   if (act.do === 'check' && act.target && !['dodge', 'dash'].includes(act.target)) { const ally = act.target === 'self' || act.target === 'ally_lowest' || (act.target && alliesOf(g, c).some(a => a.uid === act.target || a.cid === act.target)); target = ally ? pickAlly(g, c, act.target) : pickTarget(g, c, act.target); }
@@ -842,6 +1017,24 @@ function pcTurn(g, T, c, o) {
 }
 const spName = id => SRD.spells[id]?.name || id; const tgName = (g, t) => ({ nearest: 'nearest foe', weakest: 'weakest foe', boss: 'the boss' }[t] || g?.state.encounter?.combatants?.[t]?.name || t);
 const describe = (p, g) => [p.move === 'hold' ? 'hold position' : Array.isArray(p.move) ? `move to ${p.move}` : null, p.bonus ? `bonus: ${p.bonus.do}${p.bonus.spell ? ' ' + spName(p.bonus.spell) : ''}` : null, p.action ? `${p.action.do === 'cast' ? 'cast ' + spName(p.action.spell) : p.action.do}${Array.isArray(p.action.targets) && p.action.targets.length > 1 ? ' \u2192 ' + p.action.targets.map(t => tgName(g, t)).join(', ') : p.action.target ? ' \u2192 ' + tgName(g, p.action.target) : ''}` : null].filter(Boolean).join('; ');
+function checkWardingBonds(g) {
+  if (!enc(g)) return;
+  for (const x of Object.values(enc(g).combatants)) {
+    const bond = effects(g, x).find(e => e.id === 'warding_bond'); if (!bond) continue;
+    const caster = C(g, bond.src); if (!caster || hpOf(g, caster) <= 0 || isDead(g, caster)) { endWardingBond(g, x, 'the caster is down'); continue; }
+    if (D(g, x, caster) > 60) endWardingBond(g, x, 'more than 60 feet apart');
+  }
+}
+function applyStartOfTurnZones(g, T, c) {
+  if (!up(g, c) || !enc(g)?.zones) return;
+  for (const z of enc(g).zones) {
+    if (!z.startOfTurn || !zoneContains(g, z, c.pos)) continue;
+    const r = saveRoll(g, c, z.save || 'con', z.dc, z.label || z.spell);
+    if (r.ok) { say(g, `${c.name} resists ${z.label} (CON ${r.total} vs DC ${z.dc}).`); continue; }
+    addCond(g, c, { id: 'poisoned', src: z.caster, spell: z.spell }); addEff(g, c, { id: 'stinking_cloud', src: z.caster, rounds: 1, spell: z.spell });
+    say(g, `${c.name} fails the ${z.label} save (${r.total} vs DC ${z.dc}) and is Poisoned until the end of this turn.`);
+  }
+}
 function pickAlly(g, c, sel) {
   const allies = alliesOf(g, c).filter(a => !isDead(g, a));
   if (sel === 'self' || !sel) return c; if (enc(g).combatants[sel]) { const t = C(g, sel); return t.uid === c.uid || allies.some(x => x.uid === t.uid) ? t : c; } // an enemy picked for an ally spell (old Heroism picker) falls back to the caster
@@ -868,7 +1061,7 @@ function doAction(g, T, c, act, target) {
     case 'cast': {
       const sp = SRD.spells[act.spell]; if (!sp) { failOrder(g, `unknown spell ${act.spell}`, { corrupt: true }); return; }
       const mdl = spellModel(act.spell); let L = act.level || sp.level; if (L > 0 && !canCastNow(g, c, act.spell, L)) L = pickSlot(g, c, L) || 0;
-      let targets = []; if (['save'].includes(mdl.kind) && target && foeFixOn(g) && SINGLE_TARGET_SAVE.has(act.spell)) targets = [target]; else if (['save'].includes(mdl.kind) && target && !(rulesV2(g) && act.spell === 'heat_metal')) targets = foesOf(g, c).filter(f => up(g, f) && D(g, f, target) <= (act.radius ?? 5)).slice(0, act.maxTargets || 3); else if (target) targets = [target];
+      let targets = []; if (['save'].includes(mdl.kind) && target && foeFixOn(g) && SINGLE_TARGET_SAVE.has(act.spell)) targets = [target]; else if (['save'].includes(mdl.kind) && target && !(rulesV2(g) && act.spell === 'heat_metal')) targets = foesOf(g, c).filter(f => up(g, f) && D(g, f, target) <= (act.radius ?? mdl.radiusFt ?? 5)).slice(0, act.maxTargets || 3); else if (target) targets = [target];
       if (((mdl.kind === 'buff') || (mdl.kind === 'heal' && mdl.targets)) && Array.isArray(act.targets) && act.targets.length) { // multi-target ally spells (Bless, Aid...): every pick must be alive and in range
         const rngT = parseInt(sp.range) || (/touch/i.test(sp.range) ? 5 : 60); const picked = [...new Set(act.targets.map(u => u === 'self' ? c.uid : u))].map(u => C(g, u)).filter(t => t && !isDead(g, t));
         const near = picked.filter(t => t.uid === c.uid || D(g, c, t) <= rngT); const far = picked.filter(t => !near.includes(t)); if (far.length) say(g, `${far.map(t => t.name).join(' and ')} ${far.length > 1 ? 'are' : 'is'} out of ${sp.name}'s range.`);
@@ -879,7 +1072,7 @@ function doAction(g, T, c, act, target) {
         if (picked.length) { targets = picked; if (!target || !picked.some(t => t.uid === target.uid)) target = picked[0]; } }
       const okRange = target && D(g, c, target) <= (parseInt(sp.range) || (/touch/i.test(sp.range) ? 5 : foeFixOn(g) && selfAreaFt(sp) ? selfAreaFt(sp) : 60));
       if (rulesV2(g) && castRounds(sp) > 1 && castRounds(sp) <= 10) { if ((sp.level === 0 || L) && canCastNow(g, c, act.spell, L || 0) && (okRange || (/self|touch/i.test(sp.range) && !(foeFixOn(g) && selfAreaFt(sp))))) { startLongCast(g, T, c, sp, act.spell, L, target); return; } }
-      const res = (sp.level === 0 || L) && (okRange || (/self/i.test(sp.range) && !(foeFixOn(g) && selfAreaFt(sp)))) ? castSpell(g, T, c, act.spell, L, targets.length ? targets : [c], { dtype: act.dtype, markTarget: target }) : { ok: false, why: okRange ? 'no slot left' : 'out of range' };
+      const res = (sp.level === 0 || L) && (okRange || (/self/i.test(sp.range) && !(foeFixOn(g) && selfAreaFt(sp))) || spellModel(act.spell)?.kind === 'summon') ? castSpell(g, T, c, act.spell, L, targets.length ? targets : [c], { dtype: act.dtype, markTarget: target, ability: act.ability, mode: act.mode }) : { ok: false, why: okRange ? 'no slot left' : 'out of range' };
       if (!res.ok) {
         if (orderContinueOn(g)) {
           say(g, res.why === 'out of range' ? `${c.name}'s ${sp.name} fizzles, out of reach.` : `${c.name}'s ${sp.name} fizzles (${res.why}).`);
@@ -956,7 +1149,7 @@ function bonusAction(g, T, c, b) {
   if (b.do === 'innate_sorcery' && s.resources.innate_sorcery?.left > 0 && !hasEff(g, c, 'innate_sorcery')) { spend('innate_sorcery'); addEff(g, c, { id: 'innate_sorcery', src: c.uid, rounds: 10 }); T.bonusUsed = true; say(g, `${c.name} unleashes Innate Sorcery.`); return; }
   if (b.do === 'flurry' && c0.cls === 'monk' && s.resources.focus?.left > 0) { const t = pickTarget(g, c, b.target || 'nearest'); if (!t || D(g, c, t) > 5) return; spend('focus'); T.bonusUsed = true; T.flurry = true; return; }
   if (b.do === 'patient_defense' && c0.cls === 'monk') { T.bonusUsed = true; if (s.resources.focus?.left > 0) { spend('focus'); addEff(g, c, { id: 'dodge', src: c.uid, rounds: 1 }); } T.disengaged = true; return; }
-  if (b.do === 'cast') { const sp = SRD.spells[b.spell]; const m = spellModel(b.spell); if (!m?.bonusAction) return; const ally = ['heal', 'buff', 'cure'].includes(m.kind) && m.effect !== 'hunters_mark' && m.effect !== 'hex'; const t = ally ? pickAlly(g, c, b.target || 'ally_lowest') : pickTarget(g, c, b.target || 'nearest');
+  if (b.do === 'cast') { const sp = SRD.spells[b.spell]; const m = spellModel(b.spell); if (!m?.bonusAction) return; const ally = (['heal', 'buff', 'cure'].includes(m.kind) || spellTargeting(b.spell).side === 'ally') && m.effect !== 'hunters_mark' && m.effect !== 'hex'; const t = m.self || spellTargeting(b.spell).side === 'self' ? c : ally ? pickAlly(g, c, b.target || 'ally_lowest') : pickTarget(g, c, b.target || 'nearest');
     if (!t) return; if ((m.effect === 'hunters_mark' || m.effect === 'hex') && effects(g, c).some(e => e.id === m.effect && up(g, C(g, e.target) || {}) )) return;
     if (ally && m.kind === 'heal' && b.onlyIfDown && hpOf(g, t) > 0) return;
     const rng = parseInt(sp.range) || 60; if (D(g, c, t) > rng) { failOrder(g, `${c.name}: ${sp.name} out of range`, { line: `${c.name}'s ${sp.name} fizzles, out of reach.` }); return; }
@@ -1010,8 +1203,27 @@ function nailGoal(g, c) {
   cands.sort((a, b) => a.d - b.d || (b.onDoor - a.onDoor));
   return { already: false, pos: cands[0].pos };
 }
+function npcTrySpells(g, T, c) {
+  const spells = c.spells || []; if (!spells.length) return false;
+  const hurt = alliesOf(g, c).filter(a => a.uid !== c.uid && !isDead(g, a) && hpOf(g, a) > 0 && hpOf(g, a) / (a.maxHp || 1) < 0.5).sort((a, b) => hpOf(g, a) / a.maxHp - hpOf(g, b) / b.maxHp)[0];
+  const healId = spells.find(id => ['healing_word', 'cure_wounds'].includes(id));
+  if (hurt && healId && canCastNow(g, c, healId, SRD.spells[healId].level)) {
+    const rng = parseInt(SRD.spells[healId].range) || 60; if (D(g, c, hurt) > rng) moveToward(g, T, c, hurt, rng, speedOf(g, c));
+    c = C(g, c.uid); if (D(g, c, hurt) <= rng) { castSpell(g, T, c, healId, SRD.spells[healId].level, [C(g, hurt.uid)]); return true; }
+  }
+  const buffId = spells.find(id => ['bless', 'shield_of_faith'].includes(id));
+  if (buffId && canCastNow(g, c, buffId, SRD.spells[buffId].level)) {
+    const ally = alliesOf(g, c).find(a => up(g, a) && !hasEff(g, a, buffId === 'bless' ? 'bless' : 'shield_of_faith'));
+    if (ally) { castSpell(g, T, c, buffId, SRD.spells[buffId].level, [ally]); return true; }
+  }
+  const foe = pickTarget(g, c, 'nearest'); if (!foe) return false;
+  const dmgId = spells.find(id => ['magic_missile', 'guiding_bolt', 'command', 'fire_bolt'].includes(id) && canCastNow(g, c, id, SRD.spells[id].level || 0));
+  if (dmgId) { const rng = parseInt(SRD.spells[dmgId].range) || 60; if (D(g, c, foe) > rng) moveToward(g, T, c, foe, rng, speedOf(g, c)); c = C(g, c.uid); if (D(g, C(g, c.uid), foe) <= rng) { castSpell(g, T, C(g, c.uid), dmgId, SRD.spells[dmgId].level, [C(g, foe.uid)]); return true; } }
+  return false;
+}
 function npcTurn(g, T, c) {
   if (phantasmTurn(g, c)) return;
+  if (npcTrySpells(g, T, c)) return;
   const frac = c.tactics?.fleeAt ?? (c.tactics?.flee && !c.boss ? 0.25 : null);
   if (frac != null && hpOf(g, c) <= c.maxHp * frac) {
     g.set(['encounter', 'combatants', c.uid, 'fled'], true);
@@ -1064,6 +1276,7 @@ function phantasmTurn(g, c) {
 // ranged or thrown attack when they can't get there, and otherwise Dash. Multiattack retargets to anyone still in reach.
 function npcTurnV2(g, T, c) {
   if (c.tactics?.flee && hpOf(g, c) <= c.maxHp / 4 && !c.boss) { g.set(['encounter', 'combatants', c.uid, 'fled'], true); say(g, `${c.name} flees!`); return; }
+  if (npcTrySpells(g, T, c)) return;
   const pcs = foesOf(g, c).filter(p => !isDead(g, p)); let pool = pcs.filter(p => hpOf(g, p) > 0); if (c.tactics?.finisher) pool = pcs; if (!pool.length) return;
   const atks = c.attacks || []; if (!atks.length) { say(g, `${c.name}: no automated attack (GM runs its actions).`); return; }
   const melee = atks.find(a => a.melee) || null; const ranged = atks.find(a => a.ranged && !a.melee) || null; const thrown = atks.find(a => a.ranged && a.melee) || null;

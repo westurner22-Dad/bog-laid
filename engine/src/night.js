@@ -316,7 +316,7 @@ function diff(a, b, name, cid) {
   if (!a.dead && b.dead) add('Status', 'dead');
   return out;
 }
-export function mapView(g) { const e = g.state.encounter; if (!e) return {}; return { map: e.map, round: e.round, combatants: Object.values(e.combatants).map(c => ({ uid: c.uid, name: c.name, side: c.side, pos: c.pos, kind: c.kind, cid: c.cid || null, boss: !!c.boss, hp: c.kind === 'pc' ? g.state.chars[c.cid].hp.cur : c.hp.cur, max: c.kind === 'pc' ? deriveSheet(g.state.chars[c.cid]).hpMax : c.maxHp })), order: e.order, turn: e.turn }; }
+export function mapView(g) { const e = g.state.encounter; if (!e) return {}; return { map: e.map, round: e.round, zones: e.zones || [], combatants: Object.values(e.combatants).map(c => ({ uid: c.uid, name: c.name, side: c.side, pos: c.pos, kind: c.kind, cid: c.cid || null, boss: !!c.boss, hp: c.kind === 'pc' ? g.state.chars[c.cid].hp.cur : c.hp.cur, max: c.kind === 'pc' ? deriveSheet(g.state.chars[c.cid]).hpMax : c.maxHp, steed: !!c.steed })), order: e.order, turn: e.turn }; }
 function battleSummary(g, i0, r) {
   const e = g.state.encounter; const lines = g.log.slice(i0).flatMap(ev => ev.notes || []);
   return { name: e.name, kind: e.kind || null, lines, status: e.status, stop: e.stop, notices: (e.notices || []).filter(x => true), outcome: r.outcome || null, round: e.round, xpEach: e.xpAwarded || 0, unfinished: !['victory', 'defeat'].includes(e.status), ...mapView(g) };

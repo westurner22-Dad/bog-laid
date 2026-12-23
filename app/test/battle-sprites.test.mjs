@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { spriteFor, foeLabel, isPc, mapHtml, tokenHtml, FALLBACK_SPRITE, PC_SPRITES, FOE_SPRITES, woundTier } from '../content/battle-sprites.js';
+import { spriteFor, foeLabel, isPc, mapHtml, tokenHtml, FALLBACK_SPRITE, PC_SPRITES, FOE_SPRITES, woundTier, zoneOverlayHtml } from '../content/battle-sprites.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const taps = JSON.parse(readFileSync(join(here, 'fixtures/battle-taps-n4.json'), 'utf8'));
@@ -106,6 +106,18 @@ test('the map is wrapped so it can be fitted to the screen and panned; columns p
   assert.ok(!html.includes('undefined'));
   assert.match(html, /data-t="mapzoom"/);
   assert.equal((html.match(/data-t="cell"/g) || []).length, 108);
+});
+
+test('lingering zones tint every square inside the radius without covering token positions', () => {
+  const view = { map: { w: 8, h: 6, terrain: {} }, squareFt: 10, zones: [{ spell: 'stinking_cloud', label: 'Stinking Cloud', origin: [3, 2], radiusFt: 20, color: '#c9b44a', squareFt: 10 }], combatants: [{ uid: 'f1', side: 'foe', kind: 'npc', name: 'Ogre', pos: [3, 2], hp: 10, max: 10 }] };
+  const html = mapHtml(view);
+  assert.match(html, /class="zone"/);
+  assert.match(html, /Stinking Cloud/);
+  assert.match(html, /left:132px;top:88px/); // origin 3,2 at 44px
+  const overlay = zoneOverlayHtml(view);
+  // 20 ft on 10-ft squares: Chebyshev 0..2 → 5x5 = 25 squares, clipped by the 8x6 map
+  assert.equal((overlay.match(/class="zone"/g) || []).length, 25);
+  assert.match(html, /left:135px;top:91px/); // token still at pos * 44 + 3
 });
 
 test('wound tiers use clean boundaries: full unhurt, >=75% light, >=50% wounded, >=25% bloodied, >0 last legs, 0 down', () => {

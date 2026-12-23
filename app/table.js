@@ -12,13 +12,13 @@ import * as F5 from './phase5.js';
 import * as PA from './portrait-art.js?v=20261219-1800';
 import { partySupplies, suppliesOf, SHOPS } from '../engine/src/shop.js';
 import { normalizeDraft, draftAction, FREE_TEXT_MAX, capFreeText } from './draft.js';
-import { spellModel } from '../engine/src/rules/spellEffects.js';
+import { spellModel, spellTargeting } from '../engine/src/rules/spellEffects.js';
 import { RULES_V2_NIGHT, castRounds, castTimeLabel } from '../engine/src/combat.js';
 import { actionSpells, bonusSpells, smiteSpells, bonusFeatures, actionFeatures, canSacredWeapon, twoWeaponStatus } from '../engine/src/orders.js';
 import { TWO_WEAPON_NIGHT } from '../engine/src/character.js';
 import { reelFor, reelHtml } from './content/battle-reels.js';
 import { currentMissions, suggestedIdeas, pickWriteIn, ruledCheckLine, MAIN_QUEST } from './content/missions.js';
-import { mapHtml as spriteMap, initStripHtml, foeLabel, installMapFit, toggleMapZoom, woundTier } from './content/battle-sprites.js?v=20261220-yaest';
+import { mapHtml as spriteMap, initStripHtml, foeLabel, installMapFit, toggleMapZoom, woundTier } from './content/battle-sprites.js?v=20261223-spells';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const md = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>');
@@ -175,7 +175,8 @@ function tableView() {
 
 // ---------- battle ----------
 function mapHtml(view, opts = {}) {
-  return spriteMap(view, { ...opts, isMe: pid => pidOfCid(pid) === OWNER || pid === OWNER, pcFallback: pid => AV(pidOfCid(pid) || pid) });
+  const zones = view?.zones || T.game?.state?.encounter?.zones || [];
+  return spriteMap({ ...view, zones, squareFt: view?.squareFt || ((T.game?.state?.encounter?.startedNight || 0) >= RULES_V2_NIGHT || T.game?.state?.meta?.allRulesOn ? 10 : 5) }, { ...opts, isMe: pid => pidOfCid(pid) === OWNER || pid === OWNER, pcFallback: pid => AV(pidOfCid(pid) || pid) });
 }
 function initStrip(view) {
   return initStripHtml(view, { isMe: pid => pidOfCid(pid) === OWNER || pid === OWNER, pcFallback: pid => AV(pidOfCid(pid) || pid), firstName: first });
@@ -184,7 +185,8 @@ function initStrip(view) {
 const woundTag = f => { const t = woundTier(f.hp, f.max); return t.color ? `(<span style="color:${t.color};font-weight:700">${t.label}</span>)` : `(${t.label})`; };
 function legend(view) { const foes = view.combatants.filter(c => c.side !== 'pc' && c.kind !== 'pc');
   const lg = { floor: 'floor', difficult: 'tables (difficult)', wall: 'bar (wall)', ...(view.map?.legend || {}) };
-  return `<div class="legend"><span style="--c:#8a6438">${esc(lg.floor)}</span><span style="--c:repeating-linear-gradient(45deg,#5b3d1f 0 3px,#3a2612 3px 6px)">${esc(lg.difficult)}</span><span style="--c:${view.map?.water ? '#2f6f9e' : '#2b1c12'}">${esc(lg.wall)}</span><span style="--c:#f2d13b">light wounds</span><span style="--c:#f08a24">wounded</span><span style="--c:#e35d4f">bloodied</span><span style="--c:#f0306a">last legs</span>${(T.game?.state?.encounter?.startedNight || 0) >= RULES_V2_NIGHT ? '<span class="sq">1 square = 10 ft</span>' : ''}</div>
+  const zones = (view.zones || T.game?.state?.encounter?.zones || []).map(z => `<span style="--c:${esc(z.color || '#c9b44a')}">${esc(z.label || z.spell)}</span>`).join('');
+  return `<div class="legend"><span style="--c:#8a6438">${esc(lg.floor)}</span><span style="--c:repeating-linear-gradient(45deg,#5b3d1f 0 3px,#3a2612 3px 6px)">${esc(lg.difficult)}</span><span style="--c:${view.map?.water ? '#2f6f9e' : '#2b1c12'}">${esc(lg.wall)}</span><span style="--c:#f2d13b">light wounds</span><span style="--c:#f08a24">wounded</span><span style="--c:#e35d4f">bloodied</span><span style="--c:#f0306a">last legs</span>${zones}${(T.game?.state?.encounter?.startedNight || 0) >= RULES_V2_NIGHT || T.game?.state?.meta?.allRulesOn ? '<span class="sq">1 square = 10 ft</span>' : ''}</div>
    <div class="meta" style="color:#b89b62;margin-top:6px">${foes.map(f => `<b style="color:#f0d58a">${esc(foeLabel(f))}</b> ${esc(f.name)} ${f.hp > 0 ? woundTag(f) : '(down)'}`).join(' \u00b7 ')}</div>`; }
 const SPELL_OK = id => { const sp = SRD.spells[id]; return sp && /^action/i.test(sp.castingTime || ''); };
 // post-fight rules (Night 20+): 10-ft squares, casting times shown between rounds, 1-minute spells take 10 rounds
@@ -221,8 +223,10 @@ function ordersCard(st) {
   const spellChip = (x, endConc) => v2 ? `<i>${esc(x.name)}</i> <small>${x.level ? `L${x.level} \u00b7 ` : ''}${esc(castTimeLabel(SRD.spells[x.id]))}${endConc && SRD.spells[x.id].concentration ? ` \u00b7 ends ${esc(SRD.spells[endConc.spell]?.name)}` : ''}</small>` : `<i>${esc(x.name)}</i>${x.level ? ` <small>L${x.level}</small>` : ''}`;
   const acts = [...(casting ? [['continue_cast', `Keep casting <i>${esc(SRD.spells[casting.spell]?.name)}</i> <small>${casting.left} round${casting.left === 1 ? '' : 's'} left</small>`]] : []), ['attack', 'Attack'], ...spells.map(x => ['cast:' + x.id, spellChip(x, conc || casting)]), ['dodge', 'Dodge'], ['help', 'Help an ally'], ['dash', 'Dash']];
   for (const f of actionFeatures(c, s)) acts.push([f.do, f.do === 'lay_on_hands' ? `Lay on Hands <small>(${f.left} HP)</small>` : f.name]);
-  const allyTarget = act.do === 'cast' && ['heal', 'buff', 'cure'].includes(spellKind(act.spell)) || ['help', 'healing_hands', 'lay_on_hands'].includes(act.do);
-  const tg = allyTarget ? [['ally_lowest', 'Most hurt ally'], ['self', 'Myself'], ...T.players.filter(p => p.pid !== OWNER).map(p => [p.cid, esc(first(p.name))])] : [['nearest', 'Nearest'], ['weakest', 'Weakest'], ['boss', 'The boss'], ...foes.map(f => [f.uid, esc(foeLabel(f))])];
+  const allyTarget = act.do === 'cast' && (spellTargeting(act.spell).side === 'ally' || ['heal', 'buff', 'cure'].includes(spellKind(act.spell))) || ['help', 'healing_hands', 'lay_on_hands'].includes(act.do);
+  const selfOnly = act.do === 'cast' && spellTargeting(act.spell).side === 'self';
+  const notSelf = act.do === 'cast' && spellTargeting(act.spell).notSelf;
+  const tg = selfOnly ? [['self', 'Myself']] : allyTarget ? [['ally_lowest', 'Most hurt ally'], ...(notSelf ? [] : [['self', 'Myself']]), ...T.players.filter(p => p.pid !== OWNER).map(p => [p.cid, esc(first(p.name))])] : [['nearest', 'Nearest'], ['weakest', 'Weakest'], ['boss', 'The boss'], ...foes.map(f => [f.uid, esc(foeLabel(f))])];
   const mv = r.move === 'hold' ? 'hold' : Array.isArray(r.move) ? 'cell' : 'auto'; const multi = act.do === 'cast' ? multiTargets(act.spell) : 0;
   const pre = presets(c, s);
   return `<div class="card" id="orders"><h2>Your ${fightWord()} orders</h2>
@@ -231,6 +235,7 @@ function ordersCard(st) {
    ${casting && act.do !== 'continue_cast' ? `<div class="note">Picking anything else stops ${esc(SRD.spells[casting.spell]?.name)}; the spell is lost (no slot spent).</div>` : ''}
    ${conc ? `<div class="sc meta" style="margin-top:8px;color:var(--wine);font-weight:700">Concentrating on ${esc(SRD.spells[conc.spell]?.name)}</div><div class="chips">${chip('keep', '1', `Keep it going${conc.spell === 'heat_metal' ? ' <small>burns again (bonus action)</small>' : ''}`, r.keep !== false)}${chip('keep', '0', 'Let it end', r.keep === false)}</div>` : ''}
    ${['dodge', 'dash', 'continue_cast'].includes(act.do) ? '' : `<div class="sc meta" style="margin-top:8px;color:var(--wine);font-weight:700">Target${multi ? ` \u00b7 up to ${multi}` : ''}</div><div class="chips">${tg.map(([v, l]) => chip('tgt', v, l, multi && Array.isArray(act.targets) && act.targets.length ? v !== 'ally_lowest' && act.targets.includes(v === 'self' ? me.cid : v) : act.target === v)).join('')}</div>`}
+   ${act.do === 'cast' && spellModel(act.spell)?.chooseType ? `<div class="sc meta" style="margin-top:8px;color:var(--wine);font-weight:700">Damage type</div><div class="chips">${spellModel(act.spell).chooseType.map(t => chip('dtype', t, t[0].toUpperCase() + t.slice(1), (act.dtype || spellModel(act.spell).type || 'fire') === t)).join('')}</div>` : ''}
    ${s.resources.action_surge?.left > 0 ? `<div class="chips" style="margin-top:8px">${chip('surge', o.actionSurge ? '0' : '1', `Action Surge ${o.actionSurge ? 'ON' : 'off'} <small>(${s.resources.action_surge.left} left)</small>`, !!o.actionSurge)}</div>` : ''}
    ${canSacredWeapon(c, s) || o.sacredWeapon ? `<div class="chips" style="margin-top:8px">${chip('sacred', o.sacredWeapon ? '0' : '1', `Sacred Weapon ${o.sacredWeapon ? 'ON' : 'off'} <small>(Channel Divinity${s.resources.channel_divinity ? `, ${s.resources.channel_divinity.left} left` : ''})</small>`, !!o.sacredWeapon)}</div>` : ''}
    ${offhandHtml(s, o, chip)}
@@ -244,7 +249,7 @@ function ordersCard(st) {
 // ally spells that take several creatures at their base level (Bless 3, Aid 3): the Target chips become a multi-pick
 const multiTargets = id => { const m = spellModel(id); return m && (m.kind === 'buff' || m.kind === 'heal') && !m.outOfCombat && m.targets > 1 && ['heal', 'buff'].includes(spellKind(id)) ? m.targets : 0; };
 const tgtList = a => Array.isArray(a?.targets) && a.targets.length > 1 ? a.targets : null;
-const spellKind = id => ({ healing_word: 'heal', cure_wounds: 'heal', bless: 'buff', heroism: 'buff', aid: 'heal', shield_of_faith: 'buff', guidance: 'buff', prayer_of_healing: 'heal', lesser_restoration: 'cure', dragons_breath: 'buff' }[id] || (['heal', 'buff', 'cure'].includes(spellModel(id)?.kind) ? spellModel(id).kind : 'attack'));
+const spellKind = id => ({ healing_word: 'heal', cure_wounds: 'heal', bless: 'buff', heroism: 'buff', aid: 'heal', shield_of_faith: 'buff', guidance: 'buff', prayer_of_healing: 'heal', lesser_restoration: 'cure', dragons_breath: 'buff', warding_bond: 'buff', longstrider: 'buff', enhance_ability: 'buff', invisibility: 'buff', enlarge_reduce: 'buff', protection_from_evil_and_good: 'buff', mage_armor: 'buff', divine_favor: 'buff' }[id] || (['heal', 'buff', 'cure'].includes(spellModel(id)?.kind) ? spellModel(id).kind : 'attack'));
 function smiteWhenLabel(when) { return ({ never: 'Off', always: 'On a hit', crit: 'On a crit', boss: 'On the boss' })[when] || when; }
 function smiteLine(sm) { if (!sm || sm.when === 'never') return null; return `${SRD.spells[sm.spell || 'divine_smite']?.name || 'Smite'} ${({ always: 'on a hit', crit: 'on a crit', boss: 'on the boss' })[sm.when] || sm.when}`; }
 // Two-weapon fighting: an off-hand attack after the Attack action (2024 rules). Shown from the gated night on, with a Light melee weapon in the main hand.
@@ -265,7 +270,7 @@ function bonusOrdersHtml(c, s, o, r, chip, conc, v2, spellChip, me) {
   if (!bSpells.length && !bFeats.length && !smites.length) return '';
   const b = r.bonus || null;
   const onBonus = v => !b ? v === '0' : (b.do === 'cast' ? 'cast:' + b.spell : b.do) === v;
-  const bonusAlly = b && (b.do === 'cast' && ['heal', 'buff', 'cure'].includes(spellKind(b.spell)) || b.do === 'bardic_inspiration');
+  const bonusAlly = b && (b.do === 'cast' && (spellTargeting(b.spell).side === 'ally' || ['heal', 'buff', 'cure'].includes(spellKind(b.spell))) || b.do === 'bardic_inspiration');
   const bTg = bonusAlly ? [['ally_lowest', 'Most hurt ally'], ...(b.do === 'bardic_inspiration' ? [] : [['self', 'Myself']]), ...T.players.filter(p => p.pid !== OWNER && (b.do !== 'bardic_inspiration' || p.cid !== me.cid)).map(p => [p.cid, esc(first(p.name))])] : [];
   const smWhen = o.smite?.when || (smites.length ? 'crit' : null);
   const smSpell = o.smite?.spell || smites.find(x => x.id === 'divine_smite')?.id || smites[0]?.id;
@@ -479,7 +484,8 @@ async function onClick(e) {
       case 'unlock': T.editing = true; if (T.scene.battle) { T.orders = structuredClone(T.mine.orders); } else T.draft = normalizeDraft({ ...T.draft, ...T.mine }); await (T.scene.battle ? saveOrders(false) : saveDraft(false)); break;
       case 'ord': { const r = T.orders.thisRound; T.pickCell = false;
         if (k === 'move') { if (v === 'cell') { T.pickCell = true; } else r.move = v === 'hold' ? 'hold' : null; }
-        if (k === 'act') { const [d, spell] = v.split(':'); const ally = d === 'cast' && ['heal', 'buff'].includes(spellKind(spell)) || ['help', 'healing_hands'].includes(d); r.action = { do: d, ...(spell ? { spell } : {}), target: ally ? 'ally_lowest' : 'nearest' }; }
+        if (k === 'act') { const [d, spell] = v.split(':'); const tg = d === 'cast' ? spellTargeting(spell) : null; const ally = d === 'cast' && (tg.side === 'ally' || ['heal', 'buff'].includes(spellKind(spell))) || ['help', 'healing_hands'].includes(d); r.action = { do: d, ...(spell ? { spell } : {}), target: tg?.side === 'self' ? 'self' : ally ? (tg?.notSelf ? 'ally_lowest' : 'ally_lowest') : 'nearest', ...(spellModel(spell)?.chooseType ? { dtype: spellModel(spell).type || 'fire' } : {}) }; }
+        if (k === 'dtype' && r.action?.do === 'cast') r.action = { ...r.action, dtype: v };
         if (k === 'tgt') { const max = r.action?.do === 'cast' ? multiTargets(r.action.spell) : 0;
           if (!max || v === 'ally_lowest') { const { targets, ...a } = r.action || {}; r.action = { ...a, target: v }; }
           else { const id = v === 'self' ? T.me.cid : v; let list = Array.isArray(r.action.targets) ? [...r.action.targets] : (r.action.target && r.action.target !== 'ally_lowest' ? [r.action.target === 'self' ? T.me.cid : r.action.target] : []);
@@ -487,7 +493,7 @@ async function onClick(e) {
             const { targets, ...a } = r.action; r.action = list.length ? { ...a, target: list[0] === T.me.cid ? 'self' : list[0], targets: list } : { ...a, target: 'ally_lowest' }; } } if (k === 'surge') T.orders.actionSurge = v === '1';
         if (k === 'sacred') T.orders.sacredWeapon = v === '1';
         if (k === 'offhand') T.orders.offhand = v === '1';
-        if (k === 'bonus') { if (v === '0') delete r.bonus; else { const [d, spell] = v.split(':'); const ally = d === 'cast' && ['heal', 'buff', 'cure'].includes(spellKind(spell)) || d === 'bardic_inspiration'; r.bonus = { do: d, ...(spell ? { spell } : {}), ...(d === 'celestial_revelation' ? { form: 'radiance' } : {}), ...(ally ? { target: d === 'bardic_inspiration' ? 'ally_lowest' : 'self' } : {}) }; } }
+        if (k === 'bonus') { if (v === '0') delete r.bonus; else { const [d, spell] = v.split(':'); const ally = d === 'cast' && (spellTargeting(spell).side === 'ally' || ['heal', 'buff', 'cure'].includes(spellKind(spell))) || d === 'bardic_inspiration'; r.bonus = { do: d, ...(spell ? { spell } : {}), ...(d === 'celestial_revelation' ? { form: 'radiance' } : {}), ...(ally ? { target: d === 'bardic_inspiration' ? 'ally_lowest' : spellTargeting(spell).side === 'self' ? 'self' : 'self' } : {}) }; } }
         if (k === 'btgt' && r.bonus) r.bonus = { ...r.bonus, target: v };
         if (k === 'smwhen') T.orders.smite = { when: v, spell: T.orders.smite?.spell || 'divine_smite', ...(T.orders.smite?.level ? { level: T.orders.smite.level } : {}) };
         if (k === 'smspell') T.orders.smite = { when: T.orders.smite?.when && T.orders.smite.when !== 'never' ? T.orders.smite.when : 'always', spell: v, ...(T.orders.smite?.level ? { level: T.orders.smite.level } : {}) };

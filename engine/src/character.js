@@ -144,6 +144,7 @@ export function deriveSheet(ch) {
   for (const x of eq) if (attunedOK(x) && x.d.bonus) { if (x.d.bonus.ac) { ac.v += x.d.bonus.ac; ac.parts.push({ src: x.d.name, v: x.d.bonus.ac }); } if (x.d.bonus.acUnarmored && !armor && !shield) { ac.v += x.d.bonus.acUnarmored; ac.parts.push({ src: x.d.name, v: x.d.bonus.acUnarmored }); } }
   if (has(ch, 'shield_of_faith')) { ac.v += 2; ac.parts.push({ src: 'Shield of Faith', v: 2 }); }
   if (has(ch, 'shield_spell')) { ac.v += 5; ac.parts.push({ src: 'Shield (spell)', v: 5 }); }
+  if (has(ch, 'warding_bond')) { ac.v += 1; ac.parts.push({ src: 'Warding Bond', v: 1 }); }
   // ---- HP
   let hpMax = c.hd + m.con; const hpParts = [{ src: `level 1 (d${c.hd} max)`, v: c.hd }, { src: 'CON × level', v: m.con * L }];
   for (let l = 2; l <= L; l++) hpMax += (ch.hpRolls[l - 2] ?? (c.hd / 2 + 1)) + m.con;
@@ -155,7 +156,8 @@ export function deriveSheet(ch) {
   // ---- saves
   const saveBonusItems = eq.filter(x => attunedOK(x) && x.d.bonus?.saves).reduce((a, x) => a + x.d.bonus.saves, 0);
   const aura = ch.cls === 'paladin' && L >= 6 ? Math.max(1, m.cha) : 0;
-  const saves = Object.fromEntries(ABILITIES.map(a => { const prof = c.saves.includes(a); const parts = [{ src: a.toUpperCase(), v: m[a] }]; if (prof) parts.push({ src: 'proficiency', v: pb }); if (saveBonusItems) parts.push({ src: 'items', v: saveBonusItems }); if (aura) parts.push({ src: 'Aura of Protection', v: aura }); return [a, { v: parts.reduce((x, p) => x + p.v, 0), prof, parts }]; }));
+  const bondSave = has(ch, 'warding_bond') ? 1 : 0;
+  const saves = Object.fromEntries(ABILITIES.map(a => { const prof = c.saves.includes(a); const parts = [{ src: a.toUpperCase(), v: m[a] }]; if (prof) parts.push({ src: 'proficiency', v: pb }); if (saveBonusItems) parts.push({ src: 'items', v: saveBonusItems }); if (aura) parts.push({ src: 'Aura of Protection', v: aura }); if (bondSave) parts.push({ src: 'Warding Bond', v: 1 }); return [a, { v: parts.reduce((x, p) => x + p.v, 0), prof, parts }]; }));
   // ---- skills
   const profSkills = new Set([...ch.choices.skills, ...bg.skills, ...(sp.skillFrom ? sp.skillFrom(ch.speciesChoices) : []), ...(ch.cls === 'bard' && L >= 3 ? ch.choices.bonusSkills : []), ...(ch.choices.feats.skilled || []), ...Object.entries(ch.choices.asi).filter(([l, a]) => +l <= L && a.feat === 'skilled').flatMap(([, a]) => a.skills || [])]);
   const expertise = new Set(ch.choices.expertise);
@@ -168,6 +170,7 @@ export function deriveSheet(ch) {
   if (ch.cls === 'monk' && L >= 2 && !armor && !shield) { const v = parseInt(row('monk', L).unarmored_movement) || 0; speed += v; spParts.push({ src: 'Unarmored Movement', v }); }
   if (ch.cls === 'barbarian' && L >= 5 && !heavy) { speed += 10; spParts.push({ src: 'Fast Movement', v: 10 }); }
   if (ch.cls === 'ranger' && L >= 6 && !heavy) { speed += 10; spParts.push({ src: 'Roving', v: 10 }); }
+  if (has(ch, 'longstrider')) { speed += 10; spParts.push({ src: 'Longstrider', v: 10 }); }
   if (armor && armor.d.strReq > scores.str) { speed -= 10; spParts.push({ src: `${armor.d.name}: needs STR ${armor.d.strReq}`, v: -10 }); }
   if (ch.exhaustion) { speed -= 5 * ch.exhaustion; spParts.push({ src: `Exhaustion ${ch.exhaustion}`, v: -5 * ch.exhaustion }); }
   const carryCap = scores.str * 15 * (sp.carryAsSize === 'large' ? 2 : 1); const carried = Math.round(ch.inventory.reduce((a, i) => a + (itemDef(i).weight || 0) * i.qty, 0) * 100) / 100;

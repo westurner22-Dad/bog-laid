@@ -321,6 +321,8 @@ ol.pbp li.ord{color:#b89b62;font-style:italic}
 .cell.bar{background:linear-gradient(#3a2612,#2b1c12);box-shadow:inset 0 -4px 0 #8a6438}
 .cell.water{background:linear-gradient(160deg,#3f86b8,#24577e);box-shadow:inset 0 2px 0 rgba(255,255,255,.18)}
 .cell[data-t]{cursor:pointer} .cell[data-t]:hover{outline:2px solid #f0d58a;outline-offset:-2px}
+.zone{position:absolute;pointer-events:none;z-index:1;background:color-mix(in srgb, var(--zc) 38%, transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--zc) 70%, #000);background-image:repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--zc) 22%, transparent) 6px 8px)}
+.zone span{position:absolute;left:2px;bottom:1px;font:700 7px/1 "Alegreya Sans",sans-serif;color:#fff;text-shadow:0 1px 2px #000;opacity:.85;pointer-events:none}
 .tok{position:absolute;border-radius:50%;display:grid;place-items:center;box-shadow:0 3px 5px rgba(0,0,0,.55);pointer-events:none}
 .tok .av{width:100%;height:100%;border-width:2.5px}
 .tok.me .av{border-color:#fff;box-shadow:0 0 0 3px #7d1d2e}
