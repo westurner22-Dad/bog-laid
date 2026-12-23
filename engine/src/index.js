@@ -8,7 +8,7 @@ export { monsterTemplate, MONSTERS } from './monsters.js';
 export { ITEMS, RESKINS, itemDef } from './rules/items.js';
 export { CLASSES, XP_TABLE, levelForXp, XP_BY_CR, FEATURE_SUPPORT } from './rules/classes.js';
 export { SPECIES, BACKGROUNDS, FEATS } from './rules/origins.js';
-export { spellModel, spellCoverage } from './rules/spellEffects.js';
+export { spellModel, spellCoverage, spellTargeting, isAllySpell } from './rules/spellEffects.js';
 export { CONDITIONS } from './rules/conditions.js';
 // Phase 2: the Forge (guided level-3 builder) and starting equipment
 export * as forge from './forge.js';

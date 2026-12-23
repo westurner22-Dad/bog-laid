@@ -3,7 +3,7 @@
 // engine can actually resolve this turn. Smites are listed separately as
 // on-hit riders, not as a pre-attack bonus cast.
 import SRD from '../srd/data/srd.js';
-import { spellModel } from './rules/spellEffects.js';
+import { spellModel, spellTargeting } from './rules/spellEffects.js';
 
 const bonusKinds = new Set(['heal', 'buff', 'summon_attack', 'cure']);
 
@@ -33,6 +33,7 @@ export function isBonusSpell(id) {
 }
 
 export function isSmiteSpell(id) { return spellModel(id)?.kind === 'smite'; }
+export { spellTargeting };
 
 function withSlots(ids, s, { freeable } = {}) {
   const slots = s.spellcasting?.slotsLeft || [];

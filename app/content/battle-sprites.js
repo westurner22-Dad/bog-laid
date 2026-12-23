@@ -131,9 +131,31 @@ export function mapHtml(view, { dest = null, clickable = false, paused = null, i
   }).join('');
   const destEl = dest ? `<div class="dest" style="left:${dest[0] * 44 + 3}px;top:${dest[1] * 44 + 3}px"></div>` : '';
   const pausedEl = paused ? `<div class="paused"><span>${esc(paused)}</span></div>` : '';
+  const zoneEls = zoneOverlayHtml(view, S);
   // The grid is always drawn at full size (44px squares) and then scaled to fit the screen width by fitMaps(): the whole field is visible
   // on a phone. A map that would shrink below MIN_FIT scrolls sideways instead (drag or swipe), and "Zoom in" shows it full size.
-  return `<div class="mapfit" data-mw="${w * 44}" data-mh="${h * 44}"><div class="mapsize"><div class="mapscale"><div class="map" style="grid-template-columns:repeat(${w},44px);grid-template-rows:repeat(${h},44px);width:${w * 44}px;height:${h * 44}px">${cells}${toks}${destEl}${pausedEl}</div></div></div></div><div class="mapbar"><button type="button" class="mapzoom" data-t="mapzoom" aria-pressed="false">Zoom in</button><span class="maphint"></span></div>`;
+  return `<div class="mapfit" data-mw="${w * 44}" data-mh="${h * 44}"><div class="mapsize"><div class="mapscale"><div class="map" style="grid-template-columns:repeat(${w},44px);grid-template-rows:repeat(${h},44px);width:${w * 44}px;height:${h * 44}px">${cells}${zoneEls}${toks}${destEl}${pausedEl}</div></div></div></div><div class="mapbar"><button type="button" class="mapzoom" data-t="mapzoom" aria-pressed="false">Zoom in</button><span class="maphint"></span></div>`;
+}
+// Lingering spell zones: translucent squares under the tokens. Membership uses the same 10-ft / 5-ft
+// distance the engine uses (touching squares count as 5 ft; each further square is the map's square size).
+function zoneDistFt(a, b, sq) {
+  const dx = Math.abs(a[0] - b[0]), dy = Math.abs(a[1] - b[1]); const k = Math.max(dx, dy);
+  return sq === 5 || k <= 1 ? 5 * k : sq * k;
+}
+export function zoneOverlayHtml(view, S = 44) {
+  const zones = view?.zones || []; if (!zones.length || !view?.map) return '';
+  const sq = zones[0].squareFt || view.squareFt || 10;
+  const { w, h } = view.map; let html = '';
+  for (const z of zones) {
+    const origin = z.follow ? ((view.combatants || []).find(c => c.uid === z.follow)?.pos || z.origin) : z.origin;
+    if (!origin) continue;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (zoneDistFt(origin, [x, y], z.squareFt || sq) > (z.radiusFt || 0)) continue;
+      const tag = (x === origin[0] && y === origin[1]) ? `<span>${esc(z.label || z.spell)}</span>` : '';
+      html += `<div class="zone" title="${esc(z.label || z.spell)}" style="left:${x * S}px;top:${y * S}px;width:${S}px;height:${S}px;--zc:${esc(z.color || '#c9b44a')}">${tag}</div>`;
+    }
+  }
+  return html;
 }
 
 export const MIN_FIT = 0.45;
