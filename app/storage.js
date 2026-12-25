@@ -109,6 +109,12 @@ export class Bog5Store {
   async myAction(n, pid = this.owner) { return unpack(await this.p.get(['nights', n, 'actions', pid])); }
   // Phase 5 note 3: teammates' current moves/orders and party lines while the night is open (rules allow only then)
   async partyActions(n, pids) { const out = {}; await Promise.all(pids.filter(p => p !== this.owner).map(async p => { try { out[p] = unpack(await this.p.get(['nights', n, 'actions', p])); } catch { out[p] = null; } })); return out; }
+  // Intent Preview: locked teammates' orders only. Never reads drafts/$pid (those stay private).
+  async lockedTeammateOrders(n, pids) {
+    const locks = await this.locks(n); const actions = await this.partyActions(n, pids); const out = {};
+    for (const pid of pids || []) { if (pid === this.owner) continue; if (locks?.[pid]?.state !== 'locked') continue; if (actions?.[pid]?.orders) out[pid] = actions[pid]; }
+    return out;
+  }
   async putAction(n, a, pid = this.owner) {
     const sc = await this.scene(n); if (!sc || sc.status !== 'open' || this.now() >= sc.cutoffMs) throw new LockedError('The table has locked for tonight.');
     await this.p.set(['nights', n, 'actions', pid], pack({ ...a, at: this.now() }, ['at'])); await this.p.set(['nights', n, 'locks', pid], { state: a.locked ? 'locked' : 'thinking', at: this.now() });

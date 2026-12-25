@@ -18,7 +18,8 @@ import { actionSpells, bonusSpells, smiteSpells, bonusFeatures, actionFeatures, 
 import { TWO_WEAPON_NIGHT } from '../engine/src/character.js';
 import { reelFor, reelHtml } from './content/battle-reels.js';
 import { currentMissions, suggestedIdeas, pickWriteIn, ruledCheckLine, MAIN_QUEST } from './content/missions.js';
-import { mapHtml as spriteMap, initStripHtml, foeLabel, installMapFit, toggleMapZoom, woundTier } from './content/battle-sprites.js?v=20261223-spells';
+import { mapHtml as spriteMap, initStripHtml, foeLabel, installMapFit, toggleMapZoom, woundTier } from './content/battle-sprites.js?v=20261225-phase1';
+import { validatePrelock, extractIntentPreview, intentOverlayHtml, equippedWeapons, weaponLabel } from './prelock.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const md = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>');
@@ -59,6 +60,49 @@ async function load() {
   T.asks = await store.listAsks().catch(() => []);
   T.issues = await store.listIssues().catch(() => []);
   if (T.orders == null) T.orders = T.mine?.orders ? structuredClone(T.mine.orders) : { thisRound: { move: null, action: (T.me && castingOf(T.game?.state?.chars?.[T.me.cid])) ? { do: 'continue_cast' } : { do: 'attack', target: 'nearest' } }, standing: [], preset: 'none' };
+  applyStickyFallbacks();
+  ensureAttackWeapon();
+}
+const STORE_TAG = () => q.get('store') || 'local';
+const FALLBACK_KEY = () => `bog_laid.fallbacks.${STORE_TAG()}.${OWNER || 'guest'}`;
+const INTENT_KEY = () => `bog_laid.intentPreview.${STORE_TAG()}.${OWNER || 'guest'}`;
+function readStickyFallbacks() {
+  try { const v = JSON.parse(localStorage.getItem(FALLBACK_KEY()) || 'null'); if (v && typeof v === 'object') return v; } catch {}
+  return { fallbackOnKill: null, fallbackOutOfReach: 'off' };
+}
+function writeStickyFallbacks(fb) { try { localStorage.setItem(FALLBACK_KEY(), JSON.stringify({ fallbackOnKill: fb.fallbackOnKill || null, fallbackOutOfReach: fb.fallbackOutOfReach || 'off' })); } catch {} }
+function applyStickyFallbacks() {
+  if (!T.orders) return;
+  const sticky = readStickyFallbacks();
+  if (T.orders.fallbackOnKill == null && sticky.fallbackOnKill) T.orders.fallbackOnKill = sticky.fallbackOnKill;
+  if (T.orders.fallbackOutOfReach == null) T.orders.fallbackOutOfReach = sticky.fallbackOutOfReach || 'off';
+}
+function intentPreviewOn() {
+  try { const v = localStorage.getItem(INTENT_KEY()); if (v === '0') return false; } catch {}
+  return T.intentPreview !== false;
+}
+function ensureAttackWeapon() {
+  const a = T.orders?.thisRound?.action; if (!a || a.do !== 'attack' || a.weapon || !T.me) return;
+  const s = sheetOf(T.me.cid); const c = ch(T.me.cid); const list = equippedWeapons(s, c?.inventory);
+  if (list[0]) a.weapon = list[0].uid || list[0].weapon;
+}
+function currentPrelock() {
+  try {
+    if (!T.scene?.battle || !T.me) return { hard: [], soft: [], ok: true };
+    return validatePrelock({
+      hero: ch(T.me.cid), sheet: sheetOf(T.me.cid), battleView: { ...(T.game?.view || {}), squareFt: isV2() ? 10 : 5 },
+      orders: T.orders, cid: T.me.cid, teammateLocks: T.locks, teammateOrders: T.party, squareFt: isV2() ? 10 : 5,
+      pidOfCid: cid => T.players.find(p => p.cid === cid)?.pid,
+    });
+  } catch { return { hard: [], soft: [], ok: true }; }
+}
+function intentHtmlForMap() {
+  try {
+    if (!T.scene?.battle || !intentPreviewOn()) return '';
+    const view = T.game?.view; if (!view?.map) return '';
+    const intents = extractIntentPreview({ battleView: { ...view, squareFt: isV2() ? 10 : 5 }, locks: T.locks, partyActions: T.party, players: T.players, mePid: OWNER, enabled: true });
+    return intentOverlayHtml(intents, { w: view.map.w, h: view.map.h });
+  } catch { return ''; }
 }
 async function resultOf(k) { if (!(k in T.results) || !T.results[k]) T.results[k] = await store.result(k); if (!T.scenes[k]) T.scenes[k] = await store.scene(k); return T.results[k]; }
 const ch = cid => T.game?.state?.chars?.[cid]; const sheetOf = cid => { const c = ch(cid); return c ? deriveSheet(c) : null; };
@@ -177,7 +221,7 @@ function tableView() {
 // ---------- battle ----------
 function mapHtml(view, opts = {}) {
   const zones = view?.zones || T.game?.state?.encounter?.zones || [];
-  return spriteMap({ ...view, zones, squareFt: view?.squareFt || ((T.game?.state?.encounter?.startedNight || 0) >= RULES_V2_NIGHT || T.game?.state?.meta?.allRulesOn ? 10 : 5) }, { ...opts, isMe: pid => pidOfCid(pid) === OWNER || pid === OWNER, pcFallback: pid => AV(pidOfCid(pid) || pid) });
+  return spriteMap({ ...view, zones, squareFt: view?.squareFt || ((T.game?.state?.encounter?.startedNight || 0) >= RULES_V2_NIGHT || T.game?.state?.meta?.allRulesOn ? 10 : 5) }, { ...opts, intentHtml: opts.intentHtml ?? intentHtmlForMap(), isMe: pid => pidOfCid(pid) === OWNER || pid === OWNER, pcFallback: pid => AV(pidOfCid(pid) || pid) });
 }
 function initStrip(view) {
   return initStripHtml(view, { isMe: pid => pidOfCid(pid) === OWNER || pid === OWNER, pcFallback: pid => AV(pidOfCid(pid) || pid), firstName: first });
@@ -211,7 +255,8 @@ function battleView(st) {
   const pausedCard = stopped ? `<div class="card dark"><div class="row" style="gap:10px"><div style="font:700 34px/1 Cinzel,serif;color:#f0d58a">\u275a\u275a</div><div style="flex:1"><h2 style="display:block">${enc.status === 'paused' ? 'Battle paused at the cutoff' : `Battle stopped: ${esc(enc.stop.text)}`}</h2><div class="meta" style="color:#cdb27a;margin-top:4px">${esc(enc.stop.triggers?.map(t => t.detail).join(' \u00b7 ') || '')}</div></div></div>
      <ul class="list" style="margin-top:9px;color:#efe0bb"><li>Stopped at<span class="r">Round ${enc.round}</span></li><li>Resumes<span class="r">Night ${T.n} \u00b7 ${N.noDeadline(sc) ? 'orders open until everyone locks' : `orders due ${N.fmtLA(sc.cutoffMs)}`}</span></li><li>Tonight\u2019s dice<span class="r" style="font-family:monospace;color:#f0d58a">sha256 ${esc(sc.commit.slice(0, 4))}\u2026${esc(sc.commit.slice(-4))} \u2713 posted</span></li></ul>
      <div class="note" style="color:#a88f62">Saved exactly as it stood: positions, HP, initiative, whose turn, concentration and conditions. Nobody rests overnight: real-world time is not an in-game rest.</div></div>` : '';
-  const mapCard = `<div class="card dark" style="padding:10px 7px 10px"><h2 style="padding:0 6px">${esc(enc?.name || sc.title)} \u00b7 Round ${enc?.round || 1}</h2><div style="padding:0 6px">${initStrip(view)}</div>${mapHtml(view, { dest: Array.isArray(T.orders?.thisRound?.move) ? T.orders.thisRound.move : null, clickable: T.pickCell })}<div style="padding:0 6px">${legend(view)}</div></div>`;
+  const intentToggle = `<div class="chips" style="padding:6px 6px 0"><button class="chip ${intentPreviewOn() ? 'on' : ''}" data-t="intent" data-v="${intentPreviewOn() ? '0' : '1'}">Party intent ${intentPreviewOn() ? 'ON' : 'off'}</button></div>`;
+  const mapCard = `<div class="card dark" id="battlemap" style="padding:10px 7px 10px"><h2 style="padding:0 6px">${esc(enc?.name || sc.title)} \u00b7 Round ${enc?.round || 1}</h2><div style="padding:0 6px">${initStrip(view)}</div>${intentToggle}${mapHtml(view, { dest: Array.isArray(T.orders?.thisRound?.move) ? T.orders.thisRound.move : null, clickable: T.pickCell })}<div style="padding:0 6px">${legend(view)}</div></div>`;
   // Order: table narrative > Current Missions > map > action box (orders).
   return sceneCard({ ...sc, prose: sc.prose.slice(0, 1) }) + missionsCard() + pausedCard + mapCard + (me ? ordersCard(st) : '') + partyCard(st) + lockCard(st);
 }
@@ -230,12 +275,24 @@ function ordersCard(st) {
   const tg = selfOnly ? [['self', 'Myself']] : allyTarget ? [['ally_lowest', 'Most hurt ally'], ...(notSelf ? [] : [['self', 'Myself']]), ...T.players.filter(p => p.pid !== OWNER).map(p => [p.cid, esc(first(p.name))])] : [['nearest', 'Nearest'], ['weakest', 'Weakest'], ['boss', 'The boss'], ...foes.map(f => [f.uid, esc(foeLabel(f))])];
   const mv = r.move === 'hold' ? 'hold' : Array.isArray(r.move) ? 'cell' : 'auto'; const multi = act.do === 'cast' ? multiTargets(act.spell) : 0;
   const pre = presets(c, s);
+  const weapons = equippedWeapons(s, c.inventory);
+  const weaponRow = act.do === 'attack' ? `<div class="sc meta" style="margin-top:8px;color:var(--wine);font-weight:700">Weapon</div><div class="chips">${weapons.map(w => chip('wpn', w.uid || w.weapon, `${esc(w.name || w.weapon)} <small>${esc(weaponLabel(w, c.inventory).split(' · ').slice(1).join(' · '))}</small>`, (act.weapon || '') === (w.uid || w.weapon) || act.weapon === w.weapon)).join('') || '<span class="note">No equipped weapon found.</span>'}</div>` : '';
+  const fbKill = o.fallbackOnKill === 'nearest'; const fbReach = o.fallbackOutOfReach || 'off';
+  const fallbackRow = `<div class="sc meta" style="margin-top:8px;color:var(--wine);font-weight:700">Smart fallbacks</div>
+   <div class="chips">${chip('fbkill', fbKill ? '0' : 'nearest', `If target dies \u2192 nearest foe ${fbKill ? 'ON' : 'off'}`, fbKill)}</div>
+   <div class="chips" style="margin-top:6px">${chip('fbreach', 'off', 'Out of reach: keep order', fbReach === 'off')}${chip('fbreach', 'ranged', 'Out of reach: throw / shoot', fbReach === 'ranged')}${chip('fbreach', 'dash', 'Out of reach: Dash', fbReach === 'dash')}</div>
+   <div class="note">These stay on for you between rounds. They never change a teammate\u2019s orders.</div>`;
+  const check = currentPrelock();
+  const banners = `${check.hard.map(x => `<div class="banner hard">${esc(x.text)}</div>`).join('')}${check.soft.map(x => `<div class="banner soft">${esc(x.text)}</div>`).join('')}`;
+  const lockDisabled = !canEdit || !check.ok;
   return `<div class="card" id="orders"><h2>Your ${fightWord()} orders</h2>
    <div class="sc meta" style="margin-top:8px;color:var(--wine);font-weight:700">This round \u00b7 move</div><div class="chips">${chip('move', 'auto', 'Close in as needed', mv === 'auto')}${chip('move', 'hold', 'Hold position', mv === 'hold')}${chip('move', 'cell', Array.isArray(r.move) ? `Move to ${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[r.move[0]]}${r.move[1] + 1}` : T.pickCell ? 'Tap a square on the map\u2026' : 'Pick a square', mv === 'cell' || T.pickCell)}</div>
    <div class="sc meta" style="margin-top:8px;color:var(--wine);font-weight:700">Action</div><div class="chips">${acts.map(([v, l]) => chip('act', v, l, (act.do === 'cast' ? 'cast:' + act.spell : act.do) === v)).join('')}</div>
    ${casting && act.do !== 'continue_cast' ? `<div class="note">Picking anything else stops ${esc(SRD.spells[casting.spell]?.name)}; the spell is lost (no slot spent).</div>` : ''}
    ${conc ? `<div class="sc meta" style="margin-top:8px;color:var(--wine);font-weight:700">Concentrating on ${esc(SRD.spells[conc.spell]?.name)}</div><div class="chips">${chip('keep', '1', `Keep it going${conc.spell === 'heat_metal' ? ' <small>burns again (bonus action)</small>' : ''}`, r.keep !== false)}${chip('keep', '0', 'Let it end', r.keep === false)}</div>` : ''}
+   ${weaponRow}
    ${['dodge', 'dash', 'continue_cast'].includes(act.do) ? '' : `<div class="sc meta" style="margin-top:8px;color:var(--wine);font-weight:700">Target${multi ? ` \u00b7 up to ${multi}` : ''}</div><div class="chips">${tg.map(([v, l]) => chip('tgt', v, l, multi && Array.isArray(act.targets) && act.targets.length ? v !== 'ally_lowest' && act.targets.includes(v === 'self' ? me.cid : v) : act.target === v)).join('')}</div>`}
+   ${fallbackRow}
    ${act.do === 'cast' && spellModel(act.spell)?.chooseType ? `<div class="sc meta" style="margin-top:8px;color:var(--wine);font-weight:700">Damage type</div><div class="chips">${spellModel(act.spell).chooseType.map(t => chip('dtype', t, t[0].toUpperCase() + t.slice(1), (act.dtype || spellModel(act.spell).type || 'fire') === t)).join('')}</div>` : ''}
    ${act.do === 'cast' && act.spell === 'true_strike' ? `<div class="sc meta" style="margin-top:8px;color:var(--wine);font-weight:700">True Strike weapon</div><div class="chips">${chip('tsmode', 'auto', 'Best in reach', !act.ranged && !act.melee)}${chip('tsmode', 'melee', 'Melee', !!act.melee)}${chip('tsmode', 'ranged', 'Ranged', !!act.ranged)}</div>` : ''}
    ${s.resources.action_surge?.left > 0 ? `<div class="chips" style="margin-top:8px">${chip('surge', o.actionSurge ? '0' : '1', `Action Surge ${o.actionSurge ? 'ON' : 'off'} <small>(${s.resources.action_surge.left} left)</small>`, !!o.actionSurge)}</div>` : ''}
@@ -246,7 +303,8 @@ function ordersCard(st) {
    ${writeInBox(T.draft, canEdit)}
    <textarea rows="2" style="margin-top:7px" data-f="say" placeholder="Optional war cry (I say\u2026)" ${canEdit ? '' : 'disabled'}>${esc(T.draft.say)}</textarea>
    <div class="note">The engine plays one round, then stops for new orders, or earlier if an ally drops to 0 or a new enemy appears. A boss phase change or broken concentration is only a notice. If you miss the cutoff, you fight on your stance (<b>${STANCE_TXT[stanceOf(OWNER)]}</b>; change it on the Hero tab).</div>
-   <div class="row" style="margin-top:10px"><button class="btn" data-t="lockorders" style="flex:1" ${canEdit ? '' : 'disabled'}>Lock orders</button></div></div>`;
+   ${banners}
+   <div class="row" style="margin-top:10px"><button class="btn" data-t="lockorders" style="flex:1" ${lockDisabled ? 'disabled' : ''}>Lock orders</button></div></div>`;
 }
 // ally spells that take several creatures at their base level (Bless 3, Aid 3): the Target chips become a multi-pick
 const multiTargets = id => { const m = spellModel(id); return m && (m.kind === 'buff' || m.kind === 'heal') && !m.outOfCombat && m.targets > 1 && ['heal', 'buff'].includes(spellKind(id)) ? m.targets : 0; };
@@ -311,7 +369,9 @@ function orderLines(o, s, c, extra = {}) { const r = o?.thisRound || {}; const a
   const wmap = extra.text?.trim() ? N.mapCombatWriteIn(extra.text) : null;
   const wtxt = writeInLine(extra.text);
   const wnote = wmap?.slot === 'bonus' ? ' <small>(replaces bonus action)</small>' : wmap?.slot === 'move' ? ' <small>(replaces move)</small>' : wmap ? ' <small>(replaces Action)</small>' : '';
-  return [['Move', r.move === 'hold' ? 'hold position' : Array.isArray(r.move) ? `to ${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[r.move[0]]}${r.move[1] + 1}` : 'close in as needed'], ['Action', `${a.do === 'cast' ? `<i>${esc(SRD.spells[a.spell]?.name)}</i>` : a.do === 'continue_cast' ? 'keep casting' : esc(a.do)}${tgtList(a) ? ' \u2192 ' + tgtList(a).map(t => esc(tname(t === T.me?.cid ? 'self' : t))).join(', ') : a.target && !['dodge', 'dash'].includes(a.do) ? ' \u2192 ' + esc(tname(a.target)) : ''}`], ...(btxt ? [['Bonus action', btxt]] : []), ...(stxt ? [['Smite', esc(stxt)]] : []), ...(o?.actionSurge ? [['Action Surge', 'on']] : []), ...(o?.sacredWeapon ? [['Sacred Weapon', 'on']] : []), ...(o?.offhand ? [['Off-hand attack', 'on']] : []), ...(r.keep === false ? [['Concentration', 'let it end']] : []), ...(wtxt ? [['Something else', wtxt + wnote]] : []), ['Standing order', esc(pre?.t || 'none')]]; }
+  const wpn = a.do === 'attack' && a.weapon ? (s.attacks || []).find(x => x.uid === a.weapon || x.weapon === a.weapon)?.name || a.weapon : null;
+  const fb = [o?.fallbackOnKill === 'nearest' ? 'if target dies \u2192 nearest' : null, o?.fallbackOutOfReach === 'ranged' ? 'if out of reach \u2192 throw/shoot' : o?.fallbackOutOfReach === 'dash' ? 'if out of reach \u2192 Dash' : null].filter(Boolean).join('; ');
+  return [['Move', r.move === 'hold' ? 'hold position' : Array.isArray(r.move) ? `to ${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[r.move[0]]}${r.move[1] + 1}` : 'close in as needed'], ['Action', `${a.do === 'cast' ? `<i>${esc(SRD.spells[a.spell]?.name)}</i>` : a.do === 'continue_cast' ? 'keep casting' : esc(a.do)}${tgtList(a) ? ' \u2192 ' + tgtList(a).map(t => esc(tname(t === T.me?.cid ? 'self' : t))).join(', ') : a.target && !['dodge', 'dash'].includes(a.do) ? ' \u2192 ' + esc(tname(a.target)) : ''}`], ...(wpn ? [['Weapon', esc(wpn)]] : []), ...(fb ? [['Fallbacks', esc(fb)]] : []), ...(btxt ? [['Bonus action', btxt]] : []), ...(stxt ? [['Smite', esc(stxt)]] : []), ...(o?.actionSurge ? [['Action Surge', 'on']] : []), ...(o?.sacredWeapon ? [['Sacred Weapon', 'on']] : []), ...(o?.offhand ? [['Off-hand attack', 'on']] : []), ...(r.keep === false ? [['Concentration', 'let it end']] : []), ...(wtxt ? [['Something else', wtxt + wnote]] : []), ['Standing order', esc(pre?.t || 'none')]]; }
 
 // ---------- resolution ----------
 function entryCard(e, r) {
@@ -464,7 +524,8 @@ async function saveExtras() { const base = T.mine ? { ...T.mine } : { kind: null
 async function saveDraft(locked) { const d = T.draft = normalizeDraft(T.draft); const a = { ...draftAction(d, locked), ...extras() };
   await store.putAction(T.n, a); T.mine = await store.myAction(T.n); T.locks = await store.locks(T.n); }
 async function saveOrders(locked) { const o = T.orders; const pre = presets(ch(T.me.cid), sheetOf(T.me.cid)).find(p => p.id === o.preset);
-  const orders = { thisRound: { ...o.thisRound, move: o.thisRound.move ?? undefined }, standing: pre?.rule || [], preset: o.preset, actionSurge: !!o.actionSurge, ...(o.smite ? { smite: o.smite } : {}), ...(o.sacredWeapon ? { sacredWeapon: true } : {}), ...(o.offhand ? { offhand: true } : {}) };
+  const orders = { thisRound: { ...o.thisRound, move: o.thisRound.move ?? undefined }, standing: pre?.rule || [], preset: o.preset, actionSurge: !!o.actionSurge, ...(o.smite ? { smite: o.smite } : {}), ...(o.sacredWeapon ? { sacredWeapon: true } : {}), ...(o.offhand ? { offhand: true } : {}), fallbackOnKill: o.fallbackOnKill === 'nearest' ? 'nearest' : null, fallbackOutOfReach: ['ranged', 'dash'].includes(o.fallbackOutOfReach) ? o.fallbackOutOfReach : 'off' };
+  writeStickyFallbacks(orders);
   const d = T.draft = normalizeDraft(T.draft); await store.putAction(T.n, { kind: 'orders', orders, say: (d.say || '').trim(), ...( (d.text || '').trim() ? { text: (d.text || '').trim() } : {} ), locked, ...extras() }); T.mine = await store.myAction(T.n); T.locks = await store.locks(T.n); }
 async function onClick(e) {
   const b = e.target.closest('[data-t]'); if (!b || b.disabled) return; const t = b.dataset.t, v = b.dataset.v, k = b.dataset.k;
@@ -486,7 +547,10 @@ async function onClick(e) {
       case 'unlock': T.editing = true; if (T.scene.battle) { T.orders = structuredClone(T.mine.orders); } else T.draft = normalizeDraft({ ...T.draft, ...T.mine }); await (T.scene.battle ? saveOrders(false) : saveDraft(false)); break;
       case 'ord': { const r = T.orders.thisRound; T.pickCell = false;
         if (k === 'move') { if (v === 'cell') { T.pickCell = true; } else r.move = v === 'hold' ? 'hold' : null; }
-        if (k === 'act') { const [d, spell] = v.split(':'); const tg = d === 'cast' ? spellTargeting(spell) : null; const ally = d === 'cast' && (tg.side === 'ally' || ['heal', 'buff'].includes(spellKind(spell))) || ['help', 'healing_hands'].includes(d); r.action = { do: d, ...(spell ? { spell } : {}), target: tg?.side === 'self' ? 'self' : ally ? (tg?.notSelf ? 'ally_lowest' : 'ally_lowest') : 'nearest', ...(spellModel(spell)?.chooseType ? { dtype: spellModel(spell).type || 'fire' } : {}) }; }
+        if (k === 'act') { const [d, spell] = v.split(':'); const tg = d === 'cast' ? spellTargeting(spell) : null; const ally = d === 'cast' && (tg.side === 'ally' || ['heal', 'buff'].includes(spellKind(spell))) || ['help', 'healing_hands'].includes(d); r.action = { do: d, ...(spell ? { spell } : {}), target: tg?.side === 'self' ? 'self' : ally ? (tg?.notSelf ? 'ally_lowest' : 'ally_lowest') : 'nearest', ...(spellModel(spell)?.chooseType ? { dtype: spellModel(spell).type || 'fire' } : {}) }; if (d === 'attack') ensureAttackWeapon(); }
+        if (k === 'wpn' && r.action?.do === 'attack') r.action = { ...r.action, weapon: v };
+        if (k === 'fbkill') { T.orders.fallbackOnKill = v === 'nearest' ? 'nearest' : null; writeStickyFallbacks(T.orders); }
+        if (k === 'fbreach') { T.orders.fallbackOutOfReach = ['ranged', 'dash'].includes(v) ? v : 'off'; writeStickyFallbacks(T.orders); }
         if (k === 'dtype' && r.action?.do === 'cast') r.action = { ...r.action, dtype: v };
         if (k === 'tsmode' && r.action?.do === 'cast') { const { ranged, melee, ...rest } = r.action; r.action = v === 'ranged' ? { ...rest, ranged: true } : v === 'melee' ? { ...rest, melee: true } : rest; }
         if (k === 'tgt') { const max = r.action?.do === 'cast' ? multiTargets(r.action.spell) : 0;
@@ -503,7 +567,8 @@ async function onClick(e) {
         if (k === 'keep') { if (v === '0') r.keep = false; else delete r.keep; } break; }
       case 'cell': T.orders.thisRound.move = [+b.dataset.x, +b.dataset.y]; T.pickCell = false; break;
       case 'preset': T.orders.preset = v; break;
-      case 'lockorders': await saveOrders(true); T.editing = false; break;
+      case 'lockorders': { const chk = currentPrelock(); if (!chk.ok) { render(); return; } await saveOrders(true); T.editing = false; break; }
+      case 'intent': T.intentPreview = v === '1'; try { localStorage.setItem(INTENT_KEY(), v === '1' ? '1' : '0'); } catch {} break;
       case 'stance': await store.putStance(v); T.stances[OWNER] = v; break;
       case 'toggle': T.open[v] = !T.open[v]; break;
       default: return;
@@ -534,7 +599,8 @@ export async function boot(o) {
   setInterval(async () => { if (document.hidden || T._moved) return; try { const c = await store.campaign(); const s = T.n ? await store.scene(T.n) : null;
     if (T.view === 'table' && s?.status === 'open' && T.scene?.status === 'open' && T.me && (c?.currentNight || 0) === T.n) { const locks = await store.locks(T.n); const party = await store.partyActions(T.n, T.players.map(p => p.pid)).catch(() => T.party);
       if (JSON.stringify([locks, party]) !== JSON.stringify([T.locks, T.party])) { T.locks = locks; T.party = party; const st = status();
-        for (const [id, html] of [['partycard', partyCard(st)], ['lockcard', lockCard(st)]]) { const el = document.getElementById(id); if (el && html) el.outerHTML = html; } } }
+        for (const [id, html] of [['partycard', partyCard(st)], ['lockcard', lockCard(st)]]) { const el = document.getElementById(id); if (el && html) el.outerHTML = html; }
+        if (T.scene?.battle) { const map = document.getElementById('battlemap'); if (map) { const wrap = document.createElement('div'); wrap.innerHTML = battleView(st); const next = wrap.querySelector('#battlemap'); if (next) map.outerHTML = next.outerHTML; } const ord = document.getElementById('orders'); if (ord && !(T.mine?.locked && !T.editing)) { const wrap = document.createElement('div'); wrap.innerHTML = ordersCard(st); const next = wrap.querySelector('#orders'); if (next) ord.outerHTML = next.outerHTML; } } } }
     if ((c?.currentNight || 0) !== T.n || (s && T.scene && s.status !== T.scene.status)) { T._moved = true; const b = document.createElement('button'); b.className = 'btn gold moved'; b.dataset.moved = '1';
       b.textContent = 'New results \u00b7 tap to refresh'; b.onclick = () => location.reload(); document.body.appendChild(b); } } catch {} }, 8000);
 }
