@@ -583,15 +583,24 @@ export function spellModelForCast(g, id) {
   if (rulesV2(g) && id === 'heat_metal') return { ...m, kind: 'heat_metal', save: 'con', dice: '2d8', type: 'fire', upcast: '1d8' };
   return m;
 }
-// True Strike weapon pick: proficient weapons usable at this distance, scored with the spellcasting modifier
-function trueStrikeWeapon(g, c, t, smod) {
+// True Strike weapon pick: proficient weapons usable at this distance, scored with the spellcasting modifier.
+// Orders may ask for melee or ranged; otherwise pick the best weapon that can reach, preferring melee when adjacent.
+function trueStrikeWeapon(g, c, t, smod, pref = {}) {
   const s = sheet(g, c); const d = D(g, c, t); const adjFoe = foesOf(g, c).some(f => conscious(g, f) && D(g, c, f) <= 5);
-  const list = s.attacks.filter(a => a.weapon !== 'unarmed' && (a.melee ? d <= a.reach : d <= (a.range?.[1] || 0) && (!a.ammo || ammoLeft(g, c, a) > 0)))
-    .map(a => { const m0 = s.mods[a.ability] ?? 0; return { ...a, toHit: a.toHit - m0 + smod, dmgBonus: a.dmgBonus - m0 + smod }; });
-  const score = a => a.toHit * 2 + avg(a.dice) + a.dmgBonus - (!a.melee && adjFoe ? 6 : 0) - (!a.melee && a.range && d > a.range[0] ? 6 : 0);
+  let pool = s.attacks.filter(a => a.weapon !== 'unarmed' && (a.melee ? d <= a.reach : d <= (a.range?.[1] || 0) && (!a.ammo || ammoLeft(g, c, a) > 0)));
+  if (pref.ranged) { const ranged = pool.filter(a => !a.melee); if (ranged.length) pool = ranged; }
+  else if (pref.melee) { const melee = pool.filter(a => a.melee); if (melee.length) pool = melee; }
+  const list = pool.map(a => { const m0 = s.mods[a.ability] ?? 0; return { ...a, toHit: a.toHit - m0 + smod, dmgBonus: a.dmgBonus - m0 + smod }; });
+  const score = a => a.toHit * 2 + avg(a.dice) + a.dmgBonus - (!pref.ranged && !a.melee && adjFoe ? 6 : 0) - (!a.melee && a.range && d > a.range[0] ? 6 : 0);
   return list.sort((a, b) => score(b) - score(a))[0] || null;
 }
-const trueStrikeReach = (g, c) => { const ws = sheet(g, c).attacks.filter(a => a.weapon !== 'unarmed'); const m = ws.find(a => a.melee); return m ? m.reach : ws[0]?.range?.[0] || 5; };
+const trueStrikeReach = (g, c, pref = {}) => {
+  const ws = sheet(g, c).attacks.filter(a => a.weapon !== 'unarmed');
+  if (pref.ranged) { const r = ws.filter(a => !a.melee).map(a => a.range?.[0] || 30); if (r.length) return Math.max(...r); }
+  if (pref.melee) { const m = ws.find(a => a.melee); return m ? m.reach : 5; }
+  const reaches = ws.map(a => a.melee ? a.reach : (a.range?.[0] || 30));
+  return reaches.length ? Math.max(...reaches) : 5;
+};
 function heatMetalBurn(g, T, c, t, dice, dc, name) {
   const dmg = g.roll(dice, {}, 'Heat Metal damage').total; t = C(g, t.uid); if (!up(g, t)) return;
   const r = saveRoll(g, t, 'con', dc, name); const metal = isMetalBody(t);
@@ -692,8 +701,8 @@ export function castSpell(g, T, c, id, L, targets, opt = {}) {
           { const dart = g.roll(m.dice, {}, 'dart').total; if (dartLinesOn(g)) say(g, `Magic Missile dart → ${t.name}: ${dart} ${m.type}.`); applyDamage(g, T, t, dart, m.type, { magical: true }); } }
         break; }
       for (let i = 0; i < n; i++) { const t = targets[i % targets.length]; if (t && up(g, C(g, t.uid))) { const dart = g.roll(m.dice, {}, 'dart').total; if (dartLinesOn(g)) say(g, `Magic Missile dart → ${C(g, t.uid).name}: ${dart} ${m.type}.`); applyDamage(g, T, t, dart, m.type, { magical: true }); } } break; }
-    case 'true_strike': { const t = targets[0] && C(g, targets[0].uid); if (!t || !up(g, t) || !c.side) { say(g, `${c.name} has no target for True Strike.`); break; }
-      const w = trueStrikeWeapon(g, c, t, smod); if (!w) { say(g, `${c.name} has no weapon that can reach ${t.name} for True Strike.`); failOrder(g, `${c.name}: True Strike needs a weapon in reach`); break; }
+    case 'true_strike': { let t = targets[0] && C(g, targets[0].uid); if (t && t.uid === c.uid) t = pickTarget(g, c, 'nearest'); if (!t || !up(g, t) || !c.side || t.uid === c.uid) { say(g, `${c.name} has no target for True Strike.`); break; }
+      const w = trueStrikeWeapon(g, c, t, smod, T?.trueStrike || opt); if (!w) { say(g, `${c.name} has no weapon that can reach ${t.name} for True Strike.`); failOrder(g, `${c.name}: True Strike needs a weapon in reach`); break; }
       const resists = t.kind === 'npc' && ([...(t.resist || []), ...(t.immune || [])].includes('radiant')); const lvl = c0.level; const bonus = lvl >= 17 ? '3d6' : lvl >= 11 ? '2d6' : lvl >= 5 ? '1d6' : null;
       attack(g, T, c, t, { ...w, name: `${w.name}, True Strike`, type: resists ? w.type : 'radiant', magical: true, trueStrike: bonus }, {}); break; }
     case 'heat_metal': { const t = targets[0] && C(g, targets[0].uid); if (!t || !up(g, t)) break; heatMetalBurn(g, T, c, t, dmgDice(m.dice, m.upcast), dc, sp.name); break; }
@@ -900,7 +909,11 @@ export function takeTurn(g, uid, orders) {
       c = C(g, uid);
       if (c.kind === 'pc') { const c0 = ch(g, c); const hero = effects(g, c).find(x => x.id === 'heroism'); if (hero && up(g, c)) g.set(['chars', c.cid, 'hp', 'temp'], Math.max(c0.hp.temp, hero.temp)); }
       if (c.kind === 'pc' && hpOf(g, c) === 0) deathSave(g, c);
-      else if (hasEff(g, c, 'stinking_cloud')) say(g, `${c.name} retches in the Stinking Cloud and can't take an action or a Bonus Action.`);
+      else if (hasEff(g, c, 'stinking_cloud')) {
+        say(g, `${c.name} retches in the Stinking Cloud and can't take an action or a Bonus Action.`);
+        // SRD 5.2.1: Poisoned, no Action or Bonus Action — movement is still allowed so they can leave the cloud.
+        if (conscious(g, c)) { T.noAction = true; if (c.kind === 'pc') pcTurn(g, T, c, orders[c.cid] || {}); else npcTurn(g, T, c); }
+      }
       else if (conscious(g, c)) { if (c.kind === 'pc') pcTurn(g, T, c, orders[c.cid] || {}); else npcTurn(g, T, c); }
       else say(g, `${c.name} can't act (${conds(g, c).map(x => x.id).join(', ')}).`);
       c = C(g, uid); remEff(g, c, e => e.id === 'stinking_cloud'); if (hasCond(g, c, 'poisoned') && conds(g, c).some(x => x.id === 'poisoned' && x.spell === 'stinking_cloud')) remCond(g, c, 'poisoned');
@@ -988,23 +1001,25 @@ function pcTurn(g, T, c, o) {
   const plan = planFor(g, T, c, o); const s = sheet(g, c); const c0 = ch(g, c);
   say(g, `${c.name} (${plan.src}): ${describe(plan, g)}`);
   let budget = speedOf(g, c); const act = plan.action || { do: 'attack', target: 'nearest' };
-  if (act.do === 'dash') budget *= 2; if (act.do === 'disengage') T.disengaged = true;
+  if (!T.noAction) { if (act.do === 'dash') budget *= 2; if (act.do === 'disengage') T.disengaged = true; }
   // bonus actions first when they set up the attack
-  if (rulesV2(g) && longCastTurn(g, T, c, plan)) return;
-  if (plan.bonus) bonusAction(g, T, c, plan.bonus);
-  if (rulesV2(g)) keepConcentration(g, T, c, plan, o);
+  if (!T.noAction && rulesV2(g) && longCastTurn(g, T, c, plan)) return;
+  if (!T.noAction && plan.bonus) bonusAction(g, T, c, plan.bonus);
+  if (!T.noAction && rulesV2(g)) keepConcentration(g, T, c, plan, o);
   if (o.actionSurge && s.resources.action_surge?.left > 0) { /* applied after main action */ }
   // decide target + position
   let target = null, want = 5;
   if (act.do === 'attack') { target = pickTarget(g, c, act.target); if (target) { const o = attackOptions(g, c); T.mode = act.melee ? 'melee' : (act.ranged || act.rangedOnly || (o.ranged && (!o.melee || o.ranged.ev >= o.melee.ev))) ? 'ranged' : 'melee'; if (T.mode === 'ranged' && !o.ranged) T.mode = 'melee';
       want = T.mode === 'ranged' ? Math.min(o.ranged.range, 60) : o.melee ? o.melee.reach : 5; if (act.rangedOnly && T.mode !== 'ranged') target = D(g, c, target) <= 5 ? target : null; } }
-  if (act.do === 'cast') { const sp = SRD.spells[act.spell]; const mdl = sp && spellModelForCast(g, act.spell); const tg = spellTargeting(act.spell); const ally = tg.side === 'ally' || ['heal', 'buff', 'cure'].includes(mdl?.kind); target = tg.side === 'self' || mdl?.kind === 'summon' ? c : ally ? pickAlly(g, c, tg.notSelf && (act.target === 'self' || !act.target) ? 'ally_lowest' : act.target) : pickTarget(g, c, act.target); if (tg.notSelf && target?.uid === c.uid) target = pickAlly(g, c, 'ally_lowest'); const rng = parseInt(sp?.range) || (/touch/i.test(sp?.range || '') ? 5 : /self/i.test(sp?.range || '') ? 15 : 60); want = Math.min(rng, ally || tg.side === 'self' ? rng : 60); if (rulesV2(g) && act.spell === 'true_strike') want = trueStrikeReach(g, c); }
+  if (act.do === 'cast') { const sp = SRD.spells[act.spell]; const mdl = sp && spellModelForCast(g, act.spell); const tg = spellTargeting(act.spell); const ally = tg.side === 'ally' || ['heal', 'buff', 'cure'].includes(mdl?.kind); target = tg.side === 'self' || mdl?.kind === 'summon' ? c : ally ? pickAlly(g, c, tg.notSelf && (act.target === 'self' || !act.target) ? 'ally_lowest' : act.target) : pickTarget(g, c, act.target === 'self' ? 'nearest' : act.target); if (tg.notSelf && target?.uid === c.uid) target = act.spell === 'true_strike' ? pickTarget(g, c, 'nearest') : pickAlly(g, c, 'ally_lowest'); const rng = parseInt(sp?.range) || (/touch/i.test(sp?.range || '') ? 5 : /self/i.test(sp?.range || '') ? 15 : 60); want = Math.min(rng, ally || tg.side === 'self' ? rng : 60); if (rulesV2(g) && act.spell === 'true_strike') { T.trueStrike = { ranged: !!act.ranged, melee: !!act.melee }; want = trueStrikeReach(g, c, T.trueStrike); } }
   if (['help', 'stabilize', 'lay_on_hands', 'healing_hands', 'potion'].includes(act.do)) { target = act.do === 'potion' ? pickAlly(g, c, act.target || 'self') : pickAlly(g, c, act.target); want = 5; }
   if (['grapple', 'shove'].includes(act.do)) { target = pickTarget(g, c, act.target); want = 5; }
   if (act.do === 'check' && act.target && !['dodge', 'dash'].includes(act.target)) { const ally = act.target === 'self' || act.target === 'ally_lowest' || (act.target && alliesOf(g, c).some(a => a.uid === act.target || a.cid === act.target)); target = ally ? pickAlly(g, c, act.target) : pickTarget(g, c, act.target); }
-  if (T.dash) budget *= 2; if (plan.move === 'hold' || (act.do === 'dodge' && !(foeFixOn(g) && Array.isArray(plan.move))) || T.steady) budget = 0;
+  if (T.noAction) { budget = plan.move === 'hold' ? 0 : speedOf(g, c); }
+  else { if (T.dash) budget *= 2; if (plan.move === 'hold' || (act.do === 'dodge' && !(foeFixOn(g) && Array.isArray(plan.move))) || T.steady) budget = 0; }
   if (Array.isArray(plan.move)) moveToward(g, T, c, { pos: plan.move, size: 1 }, 0, budget); else if (target && target.uid !== c.uid && budget > 0) moveToward(g, T, c, target, want, budget);
   c = C(g, c.uid); if (!conscious(g, c)) return;
+  if (T.noAction) return;
   doAction(g, T, c, act, target);
   if (o.actionSurge && sheet(g, c).resources.action_surge?.left > 0 && foesOf(g, c).some(f => up(g, f))) { g.set(['chars', c.cid, 'resSpent', 'action_surge'], (c0.resSpent.action_surge || 0) + 1); say(g, `${c.name} uses Action Surge!`); doAction(g, T, c, act, pickTarget(g, c, act.target)); }
   // two-weapon fighting (orders.offhand): the off-hand attack comes after the Attack action
@@ -1072,7 +1087,7 @@ function doAction(g, T, c, act, target) {
         if (picked.length) { targets = picked; if (!target || !picked.some(t => t.uid === target.uid)) target = picked[0]; } }
       const okRange = target && D(g, c, target) <= (parseInt(sp.range) || (/touch/i.test(sp.range) ? 5 : foeFixOn(g) && selfAreaFt(sp) ? selfAreaFt(sp) : 60));
       if (rulesV2(g) && castRounds(sp) > 1 && castRounds(sp) <= 10) { if ((sp.level === 0 || L) && canCastNow(g, c, act.spell, L || 0) && (okRange || (/self|touch/i.test(sp.range) && !(foeFixOn(g) && selfAreaFt(sp))))) { startLongCast(g, T, c, sp, act.spell, L, target); return; } }
-      const res = (sp.level === 0 || L) && (okRange || (/self/i.test(sp.range) && !(foeFixOn(g) && selfAreaFt(sp))) || spellModel(act.spell)?.kind === 'summon') ? castSpell(g, T, c, act.spell, L, targets.length ? targets : [c], { dtype: act.dtype, markTarget: target, ability: act.ability, mode: act.mode }) : { ok: false, why: okRange ? 'no slot left' : 'out of range' };
+      const res = (sp.level === 0 || L) && (okRange || (/self/i.test(sp.range) && !(foeFixOn(g) && selfAreaFt(sp))) || spellModel(act.spell)?.kind === 'summon') ? castSpell(g, T, c, act.spell, L, targets.length ? targets : [c], { dtype: act.dtype, markTarget: target, ability: act.ability, mode: act.mode, ranged: !!act.ranged, melee: !!act.melee }) : { ok: false, why: okRange ? 'no slot left' : 'out of range' };
       if (!res.ok) {
         if (orderContinueOn(g)) {
           say(g, res.why === 'out of range' ? `${c.name}'s ${sp.name} fizzles, out of reach.` : `${c.name}'s ${sp.name} fizzles (${res.why}).`);
@@ -1222,6 +1237,12 @@ function npcTrySpells(g, T, c) {
   return false;
 }
 function npcTurn(g, T, c) {
+  if (T.noAction) {
+    const pool = foesOf(g, c).filter(p => !isDead(g, p) && hpOf(g, p) > 0);
+    const t = pool.sort((a, b) => D(g, c, a) - D(g, c, b) || hpOf(g, a) - hpOf(g, b))[0];
+    if (t) moveToward(g, T, c, t, 5, speedOf(g, c));
+    return;
+  }
   if (phantasmTurn(g, c)) return;
   if (npcTrySpells(g, T, c)) return;
   const frac = c.tactics?.fleeAt ?? (c.tactics?.flee && !c.boss ? 0.25 : null);

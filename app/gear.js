@@ -26,19 +26,21 @@ const thumb = d => { const k = d.id === 'keepsake' ? 'heart' : d.kind === 'armor
   return `<div class="thumb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${TH[k]}</svg></div>`; };
 const gp = cp => SH.fmtGp(cp);
 const me = () => X.T.me; const st = () => X.T.game?.state; const open = () => X.T.scene && X.canAct(X.T.scene, X.now()) && !!me();
-const shopId = () => (X.T.scene?.shop && open() ? X.T.scene.shop : null);
+const sceneShopIds = () => SH.sceneShops(X.T.scene);
+const shopId = () => { if (!open()) return null; const ids = sceneShopIds(); if (!ids.length) return null; const pick = X.T.shopPick; return pick && ids.includes(pick) ? pick : ids[0]; };
 
 // ---------- the cart: saved with tonight's action; previewed with the engine on a copy of the public state
 export function sim() {
   const T = X.T; if (!me() || !st()) return null; const g = new Game({ state: st() });
-  let lines = []; try { lines = SH.applyCart(g, me().cid, T.cart || [], shopId()); } catch (e) { lines = [{ ok: false, why: e.message }]; }
+  let lines = []; try { lines = SH.applyCart(g, me().cid, T.cart || [], sceneShopIds()); } catch (e) { lines = [{ ok: false, why: e.message }]; }
   return { g, lines, c: g.state.chars[me().cid], s: deriveSheet(g.state.chars[me().cid]) };
 }
 function cartCard(P) {
   const T = X.T; if (!T.cart?.length) return ''; const c0 = st().chars[me().cid];
   const row = (l, i) => { const nm = l.op === 'buy' ? itemDef(SH.instOf(l.key).inst).name + (SH.instOf(l.key).qty > 1 ? ` \u00d7${SH.instOf(l.key).qty}` : '') : l.what || l.op;
-    const pr = l.op === 'buy' && shopId() ? SH.priceOf(st(), shopId(), l.key).total : null; const sv = l.op === 'sell' ? sellValue(st().chars[me().cid].inventory.find(i => i.uid === l.uid) || {}) : null;
-    return `<li><span style="flex:1;min-width:0">${esc({ buy: 'Buy', sell: 'Sell', equip: 'Equip', unequip: 'Unequip', use: 'Drink', identify: 'Cast Identify on', claim: 'Claim' }[l.op] || l.op)} ${esc(l.op === 'buy' ? nm : l.label || '')}${l.op === 'equip' && l.slot === 'off' ? ' <small>(off hand)</small>' : ''}${pr != null ? ` <b class="meta">\u00b7 ${gp(pr)}</b>` : sv ? ` <b class="meta" style="color:#2f6a2c">\u00b7 +${gp(sv)}</b>` : ''}${P.lines[i] && !P.lines[i].ok ? `<div class="meta warn">\u2717 ${esc(P.lines[i].why)}</div>` : ''}</span><button class="btn ghost sm" data-t="cartrm" data-v="${i}" style="width:auto;padding:5px 8px">\u2715</button></li>`; };
+    const lineShop = l.shop || shopId(); const pr = l.op === 'buy' && lineShop ? SH.priceOf(st(), lineShop, l.key).total : null; const sv = l.op === 'sell' ? sellValue(st().chars[me().cid].inventory.find(i => i.uid === l.uid) || {}) : null;
+    const shopTag = (l.op === 'buy' || l.op === 'sell') && lineShop && sceneShopIds().length > 1 ? ` <small class="meta">${esc(SH.SHOPS[lineShop]?.name || lineShop)}</small>` : '';
+    return `<li><span style="flex:1;min-width:0">${esc({ buy: 'Buy', sell: 'Sell', equip: 'Equip', unequip: 'Unequip', use: 'Drink', identify: 'Cast Identify on', claim: 'Claim' }[l.op] || l.op)} ${esc(l.op === 'buy' ? nm : l.label || '')}${shopTag}${l.op === 'equip' && l.slot === 'off' ? ' <small>(off hand)</small>' : ''}${pr != null ? ` <b class="meta">\u00b7 ${gp(pr)}</b>` : sv ? ` <b class="meta" style="color:#2f6a2c">\u00b7 +${gp(sv)}</b>` : ''}${P.lines[i] && !P.lines[i].ok ? `<div class="meta warn">\u2717 ${esc(P.lines[i].why)}</div>` : ''}</span><button class="btn ghost sm" data-t="cartrm" data-v="${i}" style="width:auto;padding:5px 8px">\u2715</button></li>`; };
   const bad = P.lines.filter(l => !l.ok).length; const d = P.c.coin - c0.coin;
   return `<div class="card" id="cart"><h2>Your cart \u00b7 ${T.cart.length}</h2><ul class="list">${T.cart.map(row).join('')}</ul>
    <div class="row" style="margin-top:8px"><span class="meta">Coin ${gp(c0.coin)} \u2192 <b>${gp(P.c.coin)}</b> (${d >= 0 ? '+' : '\u2212'}${gp(Math.abs(d))})${P.s.ac.v !== deriveSheet(c0).ac.v ? ` \u00b7 AC ${deriveSheet(c0).ac.v} \u2192 <b>${P.s.ac.v}</b>` : ''}</span></div>
@@ -117,16 +119,19 @@ function packCard(c, s) {
 // ---------- the shop
 function shopCard(P) {
   const T = X.T; const id = shopId(); const where = X.T.scene;
-  if (!id) return `<div class="card"><h2>No shop here tonight</h2><div class="note">${where?.status === 'open' && where.shop ? 'The table has locked for tonight.' : 'Shops open on nights in town: Bucky\u2019s stall at the Leaking Tankard II, the Guildhall Bazaar in the capital, the bridge stall on the frontier, and the Pump Stall in Thimbleby.'} Sell back at half price. Rare items are quest-only.</div></div>`;
+  if (!id) return `<div class="card"><h2>No shop here tonight</h2><div class="note">${where?.status === 'open' && sceneShopIds().length ? 'The table has locked for tonight.' : 'Shops open on nights in town: Bucky\u2019s stall at the Leaking Tankard II, the Guildhall Bazaar in the capital, the bridge stall on the frontier, and the Pump Stall in Thimbleby.'} Sell back at half price. Rare items are quest-only.</div></div>`;
   if (!SH.SHOPS[id]) return `<div class="card"><h2>Shop</h2><div class="note">A stall is open tonight, but the list is not in this catalog yet. Your pack is below. Try this tab again in a moment.</div></div>`;
   const tab = T.shopTab || 'foryou';
   let v; try { v = SH.shopView(P.g.state, me().cid, id, tab); } catch (e) { return `<div class="card"><h2>Shop</h2><div class="note">The stall is open, but the list could not be built. Your pack is below. ${e && e.message ? esc(e.message) : ''}</div></div>`; }
-  const row = r => { const inCart = (T.cart || []).filter(l => l.op === 'buy' && l.key === r.key).length;
+  const ids = sceneShopIds();
+  const switcher = ids.length > 1 ? `<div class="seg shopseg shopswitch" id="shopswitch" style="margin-top:9px">${ids.map(sid => `<span class="${sid === id ? 'on' : ''}" data-t="shoppick" data-v="${esc(sid)}">${esc(SH.SHOPS[sid]?.name || sid)}</span>`).join('')}</div>` : '';
+  const row = r => { const inCart = (T.cart || []).filter(l => l.op === 'buy' && l.key === r.key && (l.shop || id) === id).length;
     return `<div class="item">${thumb(itemDef(SH.instOf(r.key).inst))}<div style="flex:1"><div class="nm">${esc(r.name)}${r.left !== Infinity && r.left < 9 ? ` <span class="meta">\u00b7 ${r.left} left</span>` : ''}</div><div class="tags">${r.tags.slice(0, 4).map(t => `<span class="tag ${t.k || ''}">${esc(t.t)}</span>`).join('')}</div></div>
      <div style="text-align:right"><div class="price">${gp(r.price)}${r.discount ? ' <span class="tag g" style="font-size:9px">\u221210%</span>' : ''}</div>${r.left <= 0 ? '<div class="meta warn">sold out</div>' : r.afford ? `<button class="btn sm" data-t="buy" data-v="${esc(r.key)}" style="margin-top:4px;width:auto">${inCart ? `In cart \u00d7${inCart} \u00b7 +1` : 'Buy'}</button>` : `<div class="meta warn">short ${gp(r.short)}</div>`}</div></div>`; };
-  return `<div class="card" id="shop"><h2>${esc(v.shop.name)}</h2><div class="meta" style="margin-top:3px">${esc(v.shop.blurb || '')}</div>
+  const discNote = v.discount ? (id === 'fabrizio' ? ' Fabrizio\u2019s discount: 10% off his stock.' : id === 'capital' ? ' Guild discount: 10% off (the Steward\u2019s thanks).' : ' 10% off at this shop.') : '';
+  return `<div class="card" id="shop"><h2>${esc(v.shop.name)}</h2><div class="meta" style="margin-top:3px">${esc(v.shop.blurb || '')}</div>${switcher}
    <div class="seg shopseg" style="margin-top:9px">${SH.TABS.map(([k, l]) => `<span class="${k === tab ? 'on' : ''}" data-t="shoptab" data-v="${k}">${esc(l.replace(' & scrolls', ''))}</span>`).join('')}</div>
-   <div class="note" style="margin-bottom:2px">Every price shows what it does to <b>your</b> sheet before you buy.${v.discount ? ' Guild discount: 10% off (the Steward\u2019s thanks).' : ''}</div>
+   <div class="note" style="margin-bottom:2px">Every price shows what it does to <b>your</b> sheet before you buy.${discNote}</div>
    ${v.rows.slice(0, tab === 'foryou' ? 8 : 40).map(row).join('') || '<div class="note">Nothing here for you.</div>'}
    <div class="note">Sell back at half price (gems and art at full value). Rare items are quest-only. Coin after your cart: <b>${gp(P.c.coin)}</b>.</div></div>`;
 }
@@ -150,7 +155,7 @@ export function questCard() { return ''; }
 export function guildShopBoardCard() {
   const T = X.T; const sc = T.scene || {};
   const board = currentMissions(T.game?.state?.story || {}, sc);
-  if (!board.showBoard || sc.shop !== GUILD_SHOP_ID) return '';
+  if (!board.showBoard || !SH.sceneShops(sc).includes(GUILD_SHOP_ID)) return '';
   const canEdit = !!(sc.status === 'open' && X.canAct(sc, X.now()));
   const atCap = board.atCap;
   const jobs = (board.available || []).map(q => {
@@ -168,7 +173,8 @@ export function gearView() {
   if (!me()) return '<div class="card"><div class="note">You are watching. Gear is per hero.</div></div>';
   try {
     const c = st().chars[me().cid]; const s = deriveSheet(c); const P = sim();
-    return `<div class="stephead"><div class="eyebrow">${esc(X.T.scene?.shop ? (SH.SHOPS[X.T.scene.shop]?.place || SH.SHOPS[X.T.scene.shop]?.name || 'In town') : (X.T.scene?.place ? X.T.scene.place.split(' \u00b7 ')[0] + ' \u00b7 no shop open' : 'On the road'))}</div><div class="title">Gear</div></div>` + lootCard() + dollCard(c, s) + cartCard(P) + packCard(c, s) + shopCard(P) + guildShopBoardCard();
+    const ids = sceneShopIds(); const shopLabel = ids.length ? ids.map(sid => SH.SHOPS[sid]?.name || sid).join(' \u00b7 ') : (X.T.scene?.place ? X.T.scene.place.split(' \u00b7 ')[0] + ' \u00b7 no shop open' : 'On the road');
+    return `<div class="stephead"><div class="eyebrow">${esc(shopLabel)}</div><div class="title">Gear</div></div>` + lootCard() + dollCard(c, s) + cartCard(P) + packCard(c, s) + shopCard(P) + guildShopBoardCard();
   } catch (e) {
     return `<div class="stephead"><div class="title">Gear</div></div><div class="card"><h2>Gear</h2><div class="note">This tab failed to load. Your other tabs are still fine; try this tab again in a moment.</div></div>`;
   }
@@ -200,12 +206,13 @@ export function issuesView() {
 export async function onGearClick(t, v, k, b) {
   const T = X.T;
   if (t === 'shoptab') { T.shopTab = v; return 'render'; }
-  if (t === 'buy') { T.cart = [...(T.cart || []), { op: 'buy', key: v }]; return 'save'; }
+  if (t === 'shoppick') { T.shopPick = v; T.shopTab = 'foryou'; return 'render'; }
+  if (t === 'buy') { T.cart = [...(T.cart || []), { op: 'buy', key: v, shop: shopId() }]; return 'save'; }
   if (t === 'cartrm') { T.cart = T.cart.filter((_, i) => i !== +v); return 'save'; }
   if (t === 'claim') { T.cart = [...(T.cart || []), { op: 'claim', lid: v }]; return 'save'; }
   if (t === 'cart') { const c = st().chars[me().cid]; const it = c.inventory.find(i => i.uid === k); const label = it ? itemDef(it).name : '';
     const off = v === 'equipoff'; if (off) v = 'equip';
-    T.cart = [...(T.cart || []).filter(l => !(l.uid === k && ['equip', 'unequip'].includes(l.op) && ['equip', 'unequip'].includes(v))), { op: v, uid: k, label, ...(off ? { slot: 'off' } : {}), ...(v === 'identify' ? { owner: me().cid } : {}) }]; return 'save'; }
+    T.cart = [...(T.cart || []).filter(l => !(l.uid === k && ['equip', 'unequip'].includes(l.op) && ['equip', 'unequip'].includes(v))), { op: v, uid: k, label, ...(off ? { slot: 'off' } : {}), ...(v === 'identify' ? { owner: me().cid } : {}), ...(v === 'sell' ? { shop: shopId() } : {}) }]; return 'save'; }
   if (t === 'restpick') { const cur = { ...(T.restPick || {}) }; const was = cur[v] === k; delete cur.identify; delete cur.attune; T.restPick = was ? cur : { ...cur, [v]: k }; return 'save'; }
   if (t === 'lootpick') { T.lootPick = { ...(T.lootPick || {}), [k]: v }; return 'save'; }
   if (t === 'issuetab') { T.issueTab = v; return 'render'; }

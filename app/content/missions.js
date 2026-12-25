@@ -309,8 +309,9 @@ export const TOWN_LOOT = {
 };
 
 export function inSettlement(scene = {}) {
-  const p = `${scene.place || ''} ${scene.shop || ''} ${scene.bg || ''}`.toLowerCase();
-  return !!(scene.shop || /thimbleby|capital|tankard|guild|city|town|hamlet|fenwick|tollford|square|inn|bazaar/.test(p));
+  const shops = Array.isArray(scene.shops) && scene.shops.length ? scene.shops : (scene.shop ? [scene.shop] : []);
+  const p = `${scene.place || ''} ${shops.join(' ')} ${scene.bg || ''}`.toLowerCase();
+  return !!(shops.length || /thimbleby|capital|tankard|guild|city|town|hamlet|fenwick|tollford|square|inn|bazaar/.test(p));
 }
 
 // The Teslandia mission board is only at the capital guild hall, never in Thimbleby or "any town".
@@ -327,7 +328,8 @@ export function atGuildHall(scene = {}) {
 
 // The job list is only under the Teslandia guild shop catalog (shop id capital), never by place alone.
 export function atGuildShop(scene = {}) {
-  return scene.shop === GUILD_SHOP_ID;
+  const shops = Array.isArray(scene.shops) && scene.shops.length ? scene.shops : (scene.shop ? [scene.shop] : []);
+  return shops.includes(GUILD_SHOP_ID);
 }
 
 export function mainQuestStatus(story = {}) {

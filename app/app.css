@@ -409,6 +409,8 @@ nav.tnav button .dot.g{background:#d4a73c}
 .thumb svg{width:20px;height:20px}
 .shopseg{gap:2px}
 .shopseg span{flex:1 1 auto;min-width:0;padding:7px 2px;font-size:10.5px;letter-spacing:.01em;cursor:pointer;white-space:nowrap}
+.shopswitch{margin-bottom:2px}
+.shopswitch span{font-size:11px;padding:8px 6px}
 .seg span[data-t]{cursor:pointer}
 .seg span.off{opacity:.38;text-decoration:line-through}
 .lootseg{max-width:240px}

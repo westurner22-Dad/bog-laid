@@ -94,6 +94,23 @@ test('Gear tab: mission board is only under the Teslandia guild shop, never at t
   assert.doesNotMatch(html, /<h2>Side quests<\/h2>/);
 });
 
+test('gear tab: multi-shop payday scene shows switcher pills for the Bazaar and Fabrizio', () => {
+  const { g, players } = table();
+  const p = players[0];
+  const T = boot({ g, players }, { shop: 'capital', pid: p.pid });
+  T.scene = { n: 1013, id: 'laid_14_teslandia_payday', title: 'Payday', place: 'Teslandia · Mags’s Tavern', shop: 'capital', shops: ['capital', 'fabrizio'], status: 'open', cutoffMs: Date.now() + 8.64e7 };
+  const html = G.gearView();
+  assert.match(html, /id="shopswitch"/);
+  assert.match(html, /The Guildhall Bazaar/);
+  assert.match(html, /Fabrizio/);
+  assert.match(html, /data-t="shoppick" data-v="capital"/);
+  assert.match(html, /data-t="shoppick" data-v="fabrizio"/);
+  T.shopPick = 'fabrizio';
+  const fab = G.gearView();
+  assert.match(fab, /Fabrizio/);
+  assert.match(fab, /Arcane Haberdashery|sorcerer catalog|Wands, weaves/i);
+});
+
 test('old questCard helper no longer renders the relic/spy list', () => {
   const { g, players } = table();
   g.state.story = { flags: { spy_seen: true, spy_showdown: true }, quests: { spy: { status: 'done' } } };

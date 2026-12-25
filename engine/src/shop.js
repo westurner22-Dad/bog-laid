@@ -61,6 +61,16 @@ export const SHOPS = {
     discountFlag: 'fabrizio_discount' },
 };
 
+// A scene may open one shop (`shop: 'mags'`) or several (`shops: ['capital', 'fabrizio']`).
+// Legacy `shop` stays the primary id; carts without a line.shop buy from that primary / first listed shop.
+export function sceneShops(scene) {
+  if (!scene) return [];
+  if (typeof scene === 'string') return scene ? [scene] : [];
+  if (Array.isArray(scene)) return scene.filter(Boolean);
+  if (Array.isArray(scene.shops) && scene.shops.length) return scene.shops.filter(Boolean);
+  return scene.shop ? [scene.shop] : [];
+}
+
 export const DISCOUNT = 0.9; // the Agent at Court reward: 10% off at the capital's guild stalls (decision D4-2)
 const tabOf = d => d.kind === 'armor' || d.kind === 'shield' ? (d.plus ? 'magic' : 'armor') : d.kind === 'weapon' ? (d.plus ? 'magic' : 'weapons') : d.kind === 'scroll' || /^potion/.test(d.id) || d.kind === 'consumable' ? 'potions' : isMagic(d) ? 'magic' : 'supplies';
 export const TABS = [['foryou', 'For you'], ['armor', 'Armor'], ['weapons', 'Weapons'], ['potions', 'Potions & scrolls'], ['magic', 'Magic'], ['supplies', 'Supplies']];
@@ -160,11 +170,18 @@ export function sellAt(g, cid, shopId, uid, qty = 1) { const shop = SHOPS[shopId
 // a player's saved cart, applied by the GM pass at resolution (or by the client for a preview). Never throws:
 // each line reports ok/why so a bad line can't block the night.
 export function applyCart(g, cid, cart = [], shopId = null) {
+  const allowed = sceneShops(shopId);
+  const primary = allowed[0] || null;
   const out = [];
   for (const line of cart || []) {
     try {
-      if (line.op === 'buy') { if (!shopId) throw new A.GameError('no shop in this scene'); const it = buyFrom(g, cid, shopId, line.key, line.n || 1, { equip: !!line.equip }); out.push({ ...line, ok: true, what: `bought ${itemDef(it).name}${(line.n || 1) > 1 ? ' \u00d7' + line.n : ''}${line.equip ? ' (equipped)' : ''}` }); }
-      else if (line.op === 'sell') { if (!shopId) throw new A.GameError('no shop in this scene'); const it = g.state.chars[cid].inventory.find(i => i.uid === line.uid); const nm = it ? itemDef(it).name : line.uid; sellAt(g, cid, shopId, line.uid, line.n || 1); out.push({ ...line, ok: true, what: `sold ${nm}` }); }
+      if (line.op === 'buy' || line.op === 'sell') {
+        const sid = line.shop || primary;
+        if (!sid) throw new A.GameError('no shop in this scene');
+        if (allowed.length && !allowed.includes(sid)) throw new A.GameError(`${SHOPS[sid]?.name || sid} is not open tonight`);
+        if (line.op === 'buy') { const it = buyFrom(g, cid, sid, line.key, line.n || 1, { equip: !!line.equip }); out.push({ ...line, shop: sid, ok: true, what: `bought ${itemDef(it).name}${(line.n || 1) > 1 ? ' \u00d7' + line.n : ''}${line.equip ? ' (equipped)' : ''}` }); }
+        else { const it = g.state.chars[cid].inventory.find(i => i.uid === line.uid); const nm = it ? itemDef(it).name : line.uid; sellAt(g, cid, sid, line.uid, line.n || 1); out.push({ ...line, shop: sid, ok: true, what: `sold ${nm}` }); }
+      }
       else if (line.op === 'equip') { A.equip(g, cid, line.uid, line.slot); out.push({ ...line, ok: true, what: `equipped ${itemDef(g.state.chars[cid].inventory.find(i => i.uid === line.uid)).name}` }); }
       else if (line.op === 'unequip') { A.unequip(g, cid, line.uid); out.push({ ...line, ok: true, what: 'unequipped' }); }
       else if (line.op === 'use') { A.usePotion(g, cid, line.uid, line.target || cid); out.push({ ...line, ok: true, what: 'drank a potion' }); }
