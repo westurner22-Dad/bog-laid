@@ -337,6 +337,43 @@ function bestWeapon(g, c, target, meleeOnly) {
   if (!list.length) list = s.attacks.filter(a => a.melee && d <= a.reach);
   return list.sort((a, b) => (b.toHit * 2 + avg(b.dice) + b.dmgBonus) - (a.toHit * 2 + avg(a.dice) + a.dmgBonus))[0] || null;
 }
+const thrownWeapon = a => !!(a?.properties || []).includes('thrown');
+const weaponThrowRange = a => a?.range?.[1] || a?.range?.[0] || 20;
+function findOrderedWeapon(g, c, key) {
+  if (!key || c.kind !== 'pc') return null;
+  const s = sheet(g, c);
+  const hit = s.attacks.find(a => a.uid === key || a.weapon === key) || (s.offhandAttacks || []).find(a => a.uid === key || a.weapon === key);
+  if (hit) return hit;
+  const inst = (ch(g, c).inventory || []).find(i => i.uid === key || i.id === key);
+  if (!inst) return null;
+  const d = itemDef(inst); if (d.kind !== 'weapon') return null;
+  const proto = s.attacks.find(a => a.weapon === d.id) || s.attacks.find(a => a.melee === !!d.melee && a.weapon !== 'unarmed') || s.attacks[0];
+  return { uid: inst.uid, slot: inst.slot || null, name: d.name, weapon: d.id, ability: proto?.ability || (d.melee ? 'str' : 'dex'), proficient: proto?.proficient ?? true, toHit: proto?.toHit ?? 0, parts: proto?.parts || [], dice: d.versatile && !s.attacks.some(a => a.slot === 'off') ? d.versatile : d.dice, dmgBonus: proto?.dmgBonus ?? 0, dmgParts: proto?.dmgParts || [], type: d.type, mastery: d.mastery || null, properties: d.properties || [], melee: !!d.melee, range: d.range, ammo: d.ammo, light: (d.properties || []).includes('light'), reach: (d.properties || []).includes('reach') ? 10 : 5, magical: !!d.plus };
+}
+function weaponCanHit(g, c, w, t) {
+  if (!w || !t) return false;
+  const d = D(g, c, t);
+  if (w.melee && d <= (w.reach || 5)) return true;
+  if (!w.melee) return d <= (w.range?.[1] || w.range?.[0] || 0) && (!w.ammo || ammoLeft(g, c, w) > 0);
+  if (thrownWeapon(w)) return d <= weaponThrowRange(w);
+  return false;
+}
+function attackProfile(w, dist) {
+  if (!w) return w;
+  if (w.melee && thrownWeapon(w) && dist > (w.reach || 5)) return { ...w, melee: false };
+  return w;
+}
+function rangedOrThrownWeapon(g, c, t) {
+  const s = sheet(g, c); const seen = new Set(); const list = [];
+  const add = a => { if (!a || a.weapon === 'unarmed' || seen.has(a.uid || a.weapon)) return; seen.add(a.uid || a.weapon); if (!a.melee || thrownWeapon(a)) list.push(a); };
+  for (const a of s.attacks) add(a);
+  for (const inst of ch(g, c).inventory || []) { const d = itemDef(inst); if (d.kind === 'weapon' && (!d.melee || (d.properties || []).includes('thrown'))) add(findOrderedWeapon(g, c, inst.uid || inst.id)); }
+  return list.filter(a => weaponCanHit(g, c, a, t)).sort((a, b) => (b.toHit * 2 + avg(b.dice) + b.dmgBonus) - (a.toHit * 2 + avg(a.dice) + a.dmgBonus))[0] || null;
+}
+function namedFoe(g, c, sel) {
+  if (!sel || typeof sel !== 'string' || !enc(g).combatants[sel]) return null;
+  const t = C(g, sel); return t.side !== c.side ? t : null;
+}
 const avg = e => { const m = String(e).match(/(\d+)d(\d+)/); return m ? m[1] * (+m[2] + 1) / 2 : 0; };
 function ammoItem(g, c, a) { const c0 = ch(g, c); const w = itemDef({ id: a.weapon }); return c0.inventory.find(i => { const d = itemDef(i); return d.kind === 'ammo' && w.ammo && d.ammo === ammoKind(w) && i.qty > 0; }); }
 const ammoKind = w => (['musket', 'pistol'].includes(w.id) ? 'firearm' : /arrow/i.test(w.ammo) ? 'arrow' : /bolt/i.test(w.ammo) ? 'bolt' : /bullet/i.test(w.ammo) ? 'bullet' : /needle/i.test(w.ammo) ? 'needle' : w.ammo);
@@ -1009,8 +1046,20 @@ function pcTurn(g, T, c, o) {
   if (o.actionSurge && s.resources.action_surge?.left > 0) { /* applied after main action */ }
   // decide target + position
   let target = null, want = 5;
-  if (act.do === 'attack') { target = pickTarget(g, c, act.target); if (target) { const o = attackOptions(g, c); T.mode = act.melee ? 'melee' : (act.ranged || act.rangedOnly || (o.ranged && (!o.melee || o.ranged.ev >= o.melee.ev))) ? 'ranged' : 'melee'; if (T.mode === 'ranged' && !o.ranged) T.mode = 'melee';
-      want = T.mode === 'ranged' ? Math.min(o.ranged.range, 60) : o.melee ? o.melee.reach : 5; if (act.rangedOnly && T.mode !== 'ranged') target = D(g, c, target) <= 5 ? target : null; } }
+  if (act.do === 'attack') {
+    const named = namedFoe(g, c, act.target);
+    if (named && !up(g, named) && (o.fallbackOnKill === 'nearest' || o.fallbackOnKill == null)) {
+      target = pickTarget(g, c, 'nearest');
+      if (o.fallbackOnKill === 'nearest' && target) say(g, `${c.name}'s target is down; fallback: nearest hostile ${target.name}.`);
+    } else target = pickTarget(g, c, act.target);
+    if (target) {
+      const chosen = act.weapon ? findOrderedWeapon(g, c, act.weapon) : null;
+      const opts = attackOptions(g, c);
+      if (chosen) { T.mode = (!chosen.melee || (thrownWeapon(chosen) && D(g, c, target) > (chosen.reach || 5))) ? 'ranged' : 'melee'; want = T.mode === 'ranged' ? Math.min(chosen.melee ? weaponThrowRange(chosen) : (chosen.range?.[0] || 30), 60) : (chosen.reach || 5); }
+      else { T.mode = act.melee ? 'melee' : (act.ranged || act.rangedOnly || (opts.ranged && (!opts.melee || opts.ranged.ev >= opts.melee.ev))) ? 'ranged' : 'melee'; if (T.mode === 'ranged' && !opts.ranged) T.mode = 'melee';
+        want = T.mode === 'ranged' ? Math.min(opts.ranged.range, 60) : opts.melee ? opts.melee.reach : 5; if (act.rangedOnly && T.mode !== 'ranged') target = D(g, c, target) <= 5 ? target : null; }
+    }
+  }
   if (act.do === 'cast') { const sp = SRD.spells[act.spell]; const mdl = sp && spellModelForCast(g, act.spell); const tg = spellTargeting(act.spell); const ally = tg.side === 'ally' || ['heal', 'buff', 'cure'].includes(mdl?.kind); target = tg.side === 'self' || mdl?.kind === 'summon' ? c : ally ? pickAlly(g, c, tg.notSelf && (act.target === 'self' || !act.target) ? 'ally_lowest' : act.target) : pickTarget(g, c, act.target === 'self' ? 'nearest' : act.target); if (tg.notSelf && target?.uid === c.uid) target = act.spell === 'true_strike' ? pickTarget(g, c, 'nearest') : pickAlly(g, c, 'ally_lowest'); const rng = parseInt(sp?.range) || (/touch/i.test(sp?.range || '') ? 5 : /self/i.test(sp?.range || '') ? 15 : 60); want = Math.min(rng, ally || tg.side === 'self' ? rng : 60); if (rulesV2(g) && act.spell === 'true_strike') { T.trueStrike = { ranged: !!act.ranged, melee: !!act.melee }; want = trueStrikeReach(g, c, T.trueStrike); } }
   if (['help', 'stabilize', 'lay_on_hands', 'healing_hands', 'potion'].includes(act.do)) { target = act.do === 'potion' ? pickAlly(g, c, act.target || 'self') : pickAlly(g, c, act.target); want = 5; }
   if (['grapple', 'shove'].includes(act.do)) { target = pickTarget(g, c, act.target); want = 5; }
@@ -1020,6 +1069,8 @@ function pcTurn(g, T, c, o) {
   if (Array.isArray(plan.move)) moveToward(g, T, c, { pos: plan.move, size: 1 }, 0, budget); else if (target && target.uid !== c.uid && budget > 0) moveToward(g, T, c, target, want, budget);
   c = C(g, c.uid); if (!conscious(g, c)) return;
   if (T.noAction) return;
+  if (act.do === 'attack' && target && up(g, C(g, target.uid))) applyReachFallback(g, T, c, o, act, target);
+  c = C(g, c.uid); if (!conscious(g, c)) return;
   doAction(g, T, c, act, target);
   if (o.actionSurge && sheet(g, c).resources.action_surge?.left > 0 && foesOf(g, c).some(f => up(g, f))) { g.set(['chars', c.cid, 'resSpent', 'action_surge'], (c0.resSpent.action_surge || 0) + 1); say(g, `${c.name} uses Action Surge!`); doAction(g, T, c, act, pickTarget(g, c, act.target)); }
   // two-weapon fighting (orders.offhand): the off-hand attack comes after the Attack action
@@ -1127,8 +1178,25 @@ function offhandAttack(g, T, c, act) {
   say(g, `${c.name} attacks with the off-hand ${off.name}${nick ? ' (Nick: part of the Attack action)' : ' (bonus action)'}.`);
   attack(g, T, C(g, c.uid), t, { ...off, name: `${off.name}, off hand` });
 }
+function applyReachFallback(g, T, c, o, act, target) {
+  const t = C(g, target.uid); if (!t || !up(g, t)) return;
+  const chosen = T.fallbackWeapon || (act.weapon ? findOrderedWeapon(g, c, act.weapon) : null);
+  const meleeAttack = chosen ? chosen.melee && !(thrownWeapon(chosen) && D(g, c, t) > (chosen.reach || 5)) : T.mode !== 'ranged';
+  if (!meleeAttack) return;
+  const reach = chosen?.reach || 5;
+  if (D(g, c, t) <= reach) return;
+  const fb = o.fallbackOutOfReach;
+  if (fb === 'ranged') {
+    const rw = rangedOrThrownWeapon(g, c, t);
+    if (rw) { T.fallbackWeapon = rw; T.mode = 'ranged'; say(g, `${c.name} can't reach ${t.name} in melee; fallback: ${rw.name}.`); }
+    else say(g, `${c.name} can't reach ${t.name} in melee and has no ranged or thrown weapon ready.`);
+  } else if (fb === 'dash') {
+    say(g, `${c.name} can't reach ${t.name} in melee; fallback: Dash toward ${t.name}.`);
+    moveToward(g, T, c, t, reach, speedOf(g, c));
+  }
+}
 function attackAction(g, T, c, target, act) {
-  { const o = attackOptions(g, c); const d = D(g, c, target); const pick = T.mode === 'ranged' ? o.ranged : o.melee; const alt = T.mode === 'ranged' ? o.melee : o.ranged;
+  if (!act.weapon && !T.fallbackWeapon) { const o = attackOptions(g, c); const d = D(g, c, target); const pick = T.mode === 'ranged' ? o.ranged : o.melee; const alt = T.mode === 'ranged' ? o.melee : o.ranged;
     const use = pick && d <= (pick.range || pick.reach) ? pick : alt && d <= (alt.range || alt.reach) ? alt : null;
     if (use?.cantrip) { castSpell(g, T, c, use.cantrip, 0, [target]); return; } }
   const s = sheet(g, c); const n = s.extraAttacks; const c0 = ch(g, c);
@@ -1136,12 +1204,14 @@ function attackAction(g, T, c, target, act) {
   let reckless = false; if (c0.cls === 'barbarian' && c0.level >= 2 && (act.reckless || T.orders?.[c.cid]?.reckless)) { reckless = true; addEff(g, c, { id: 'reckless', src: c.uid, rounds: 1 }); }
   for (let i = 0; i < n; i++) {
     let t = up(g, C(g, target.uid)) ? C(g, target.uid) : pickTarget(g, c, act.target === 'weakest' ? 'weakest' : 'nearest'); if (!t) return;
-    let w = act.weapon ? s.attacks.find(a => a.uid === act.weapon || a.weapon === act.weapon) : null; if (w && !(w.melee ? D(g, c, t) <= w.reach : ammoLeft(g, c, w) > 0)) w = null;
-    w = w || bestWeapon(g, c, t, false);
+    let w = T.fallbackWeapon || (act.weapon ? findOrderedWeapon(g, c, act.weapon) : null);
+    if (w && !weaponCanHit(g, c, w, t)) w = act.weapon || T.fallbackWeapon ? null : w;
+    if (w) w = attackProfile(w, D(g, c, t));
+    if (!w && !act.weapon && !T.fallbackWeapon) w = bestWeapon(g, c, t, false);
     if (!w) { // move closer if possible? no movement left: try a cantrip
-      const cant = (c0.cantrips || []).map(id => [id, spellModel(id)]).find(([id, m]) => ['attack', 'save'].includes(m.kind) && D(g, c, t) <= (parseInt(SRD.spells[id].range) || 5));
-      if (cant) { castSpell(g, T, c, cant[0], 0, [t]); return; }
-      say(g, `${c.name} can't reach ${t.name}.`); return;
+      if (!act.weapon) { const cant = (c0.cantrips || []).map(id => [id, spellModel(id)]).find(([id, m]) => ['attack', 'save'].includes(m.kind) && D(g, c, t) <= (parseInt(SRD.spells[id].range) || 5));
+        if (cant) { castSpell(g, T, c, cant[0], 0, [t]); return; } }
+      say(g, `${c.name} can't reach ${t.name}${act.weapon ? ` with ${findOrderedWeapon(g, c, act.weapon)?.name || act.weapon}` : ''}.`); return;
     }
     attack(g, T, c, t, w, { reckless: reckless && w.melee && w.ability === 'str', adv: T.steady });
     if (!conscious(g, C(g, c.uid))) return;
