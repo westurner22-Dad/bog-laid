@@ -274,7 +274,7 @@ export function resolveNight(g, scene, plan, { seed, now = Date.now(), early = f
   // 3. scripted aftermath (start a battle, award milestone XP)
   const afterFx = []; for (const ef of scene.after?.effects || []) for (const cid of [g.state.party.order[0]]) applyEffect(g, cid, ef, afterFx);
   if (scene.after?.startBattle && !g.state.encounter) { const b = scene.after.startBattle; const party = partyStarts(g.state.party.order, b);
-    startEncounter(g, { name: b.name, map: b.map, party, foes: b.foes, script: b.script || [], location: scene.place }); if (b.loot) g.event('battle_loot_spec', {}, () => g.set(['encounter', 'loot'], b.loot)); if (b.kind) g.event('battle_kind', {}, () => g.set(['encounter', 'kind'], b.kind)); battle = { started: true, name: b.name, lines: g.log.at(-1).notes || [], status: 'active', round: 1, ...mapView(g) }; }
+    startEncounter(g, { name: b.name, map: b.map, party, foes: b.foes, script: b.script || [], location: scene.place, hazards: b.hazards || [], telegraphs: b.telegraphs || null, telegraph: b.telegraph || null, isBoss: !!(b.isBoss || b.boss || b.kind === 'boss' || scene.boss), kind: b.kind || null }); if (b.loot) g.event('battle_loot_spec', {}, () => g.set(['encounter', 'loot'], b.loot)); if (b.kind) g.event('battle_kind', {}, () => g.set(['encounter', 'kind'], b.kind)); battle = { started: true, name: b.name, lines: g.log.at(-1).notes || [], status: 'active', round: 1, ...mapView(g) }; }
   const loot = [];
   if (g.state.encounter && ['victory', 'defeat'].includes(g.state.encounter.status)) { const enc = g.state.encounter; const out = enc.status;
     if (out === 'victory') { loot.push(victoryLoot(g)); const i0 = g.log.length; tendFallen(g); if (battle && g.log.length > i0) { battle.tended = g.log.slice(i0).flatMap(ev => ev.notes || []); battle.lines = [...(battle.lines || []), ...battle.tended]; } }
@@ -321,10 +321,10 @@ function diff(a, b, name, cid) {
   if (!a.dead && b.dead) add('Status', 'dead');
   return out;
 }
-export function mapView(g) { const e = g.state.encounter; if (!e) return {}; return { map: e.map, round: e.round, zones: e.zones || [], combatants: Object.values(e.combatants).map(c => ({ uid: c.uid, name: c.name, side: c.side, pos: c.pos, kind: c.kind, cid: c.cid || null, boss: !!c.boss, hp: c.kind === 'pc' ? g.state.chars[c.cid].hp.cur : c.hp.cur, max: c.kind === 'pc' ? deriveSheet(g.state.chars[c.cid]).hpMax : c.maxHp, steed: !!c.steed })), order: e.order, turn: e.turn }; }
+export function mapView(g) { const e = g.state.encounter; if (!e) return {}; const liveTg = (e.telegraphs || []).filter(t => { if (t.cleared || t.fired) return false; const src = t.bossUid ? e.combatants[t.bossUid] : null; if (src && ((src.hp?.cur ?? 0) <= 0 || src.fled)) return false; return true; }); return { map: e.map, round: e.round, zones: e.zones || [], hazards: e.hazards || [], telegraphs: liveTg, telegraph: liveTg[0] || null, isBoss: !!e.isBoss, mopUp: e.mopUp || null, combatants: Object.values(e.combatants).map(c => ({ uid: c.uid, name: c.name, side: c.side, pos: c.pos, kind: c.kind, cid: c.cid || null, boss: !!c.boss, hp: c.kind === 'pc' ? g.state.chars[c.cid].hp.cur : c.hp.cur, max: c.kind === 'pc' ? deriveSheet(g.state.chars[c.cid]).hpMax : c.maxHp, steed: !!c.steed, surrendered: !!c.surrendered, type: c.type || null, monster: c.monster || null })), order: e.order, turn: e.turn }; }
 function battleSummary(g, i0, r) {
   const e = g.state.encounter; const lines = g.log.slice(i0).flatMap(ev => ev.notes || []);
-  return { name: e.name, kind: e.kind || null, lines, status: e.status, stop: e.stop, notices: (e.notices || []).filter(x => true), outcome: r.outcome || null, round: e.round, xpEach: e.xpAwarded || 0, unfinished: !['victory', 'defeat'].includes(e.status), ...mapView(g) };
+  return { name: e.name, kind: e.kind || null, lines, status: e.status, stop: e.stop, notices: (e.notices || []).filter(x => true), outcome: r.outcome || null, round: e.round, xpEach: e.xpAwarded || 0, unfinished: !['victory', 'defeat'].includes(e.status), mopUp: e.mopUp || null, ...mapView(g) };
 }
 
 // ---------- narration validator: narration may add color, never contradict the engine

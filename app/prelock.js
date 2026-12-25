@@ -152,6 +152,38 @@ function aoeCells(origin, spec, squareFt, map) {
 
 function sameCell(a, b) { return Array.isArray(a) && Array.isArray(b) && a[0] === b[0] && a[1] === b[1]; }
 
+export function chebyshevSquares(a, b) {
+  if (!a || !b) return Infinity;
+  return Math.max(Math.abs((a[0] ?? 0) - (b[0] ?? 0)), Math.abs((a[1] ?? 0) - (b[1] ?? 0)));
+}
+
+export function hazardRangeOf(h) { return Number.isFinite(h?.range) ? h.range : 1; }
+
+export function hazardInRange(pos, hazard) {
+  return !!(pos && hazard?.pos && chebyshevSquares(pos, hazard.pos) <= hazardRangeOf(hazard));
+}
+
+export function availableHazards(battleView, heroPos, move) {
+  const dest = Array.isArray(move) ? move : heroPos;
+  return (battleView?.hazards || []).filter(h => h && !h.used && hazardInRange(dest, h));
+}
+
+export function liveTelegraphs(battleView) {
+  const list = Array.isArray(battleView?.telegraphs) ? battleView.telegraphs : (battleView?.telegraph ? [battleView.telegraph] : []);
+  return list.filter(t => t && !t.cleared && !t.fired && Array.isArray(t.tiles));
+}
+
+function hazardAoeCells(hazard, squareFt, map) {
+  const radius = hazard?.radiusFt || hazard?.effect?.radiusFt || 0;
+  if (!hazard?.pos) return [];
+  if (!radius) return [hazard.pos];
+  const w = map?.w || 20, h = map?.h || 20; const cells = [];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (distFt(hazard.pos, [x, y], squareFt) <= radius) cells.push([x, y]);
+  }
+  return cells;
+}
+
 export function validatePrelock(input = {}) {
   const hard = [], soft = [];
   try {
@@ -243,6 +275,31 @@ export function validatePrelock(input = {}) {
       }
       const hit = mates.filter(m => cells.some(c => sameCell(c, m.pos)));
       if (hit.length) soft.push({ id: 'aoe_ally', text: `${SRD.spells[act.spell]?.name || act.spell} overlaps ${[...new Set(hit.map(h => h.name + (h.dest ? '’s locked destination' : '')))].join(', ')}.` });
+    }
+
+    // 5. hazards: used / out of range from the planned square; AoE teammate overlap
+    if (act.do === 'hazard') {
+      const hz = (view.hazards || []).find(h => h.id === act.hazardId);
+      if (!hz) hard.push({ id: 'hazard_missing', text: 'That terrain feature is not on this map.' });
+      else if (hz.used) hard.push({ id: 'hazard_used', text: `${hz.label || 'That hazard'} is already spent.` });
+      else if (!hazardInRange(dest, hz)) hard.push({ id: 'hazard_range', text: `${hz.label || 'That hazard'} is out of range from your planned square.` });
+      else if ((hz.target === 'aoe' || hz.effect?.kind === 'aoe' || (hz.radiusFt || hz.effect?.radiusFt))) {
+        const cells = hazardAoeCells(hz, sq, map);
+        const mates = livingPcs(view).filter(p => !(me && (p.uid === me.uid || p.cid === me.cid)));
+        const hit = mates.filter(p => cells.some(c => sameCell(c, p.pos)));
+        if (hit.length) soft.push({ id: 'hazard_aoe_ally', text: `${hz.label || 'Hazard'} overlaps ${hit.map(h => h.name).join(', ')}.` });
+      }
+    }
+
+    // 6. telegraphed boss tiles: soft warning unless Dodge
+    const tiles = liveTelegraphs(view).flatMap(t => t.tiles || []);
+    if (tiles.length && act.do !== 'dodge') {
+      const onHere = here && tiles.some(t => sameCell(t, here));
+      const onDest = dest && tiles.some(t => sameCell(t, dest));
+      if (onHere || onDest) {
+        const tg = liveTelegraphs(view)[0];
+        soft.push({ id: 'telegraph_tile', text: `${tg?.sourceName || 'The boss'} is winding up ${tg?.name || 'a big attack'}. Your ${onDest && Array.isArray(round.move) ? 'planned square' : 'square'} is threatened. Dodge, shove, interrupt, or reposition.` });
+      }
     }
   } catch (err) {
     return { hard: [], soft: [], ok: true, error: String(err?.message || err) };

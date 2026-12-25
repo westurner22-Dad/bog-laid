@@ -7,6 +7,8 @@ import { CONDITIONS, flag } from './rules/conditions.js';
 import { monsterTemplate, NPC_ON_HIT } from './monsters.js';
 import { SPECIES } from './rules/origins.js';
 import SRD from '../srd/data/srd.js';
+import { evaluateMopUp } from './mopUp.js';
+import { normalizeHazards, normalizeTelegraphs, hazardInRange, activeTelegraphs, telegraphStillActive, hazardAoeCells, chebyshev } from './phase2.js';
 
 export const STOP = { ally_down: 'An ally dropped to 0 HP', new_enemy: 'New enemies arrived', boss_phase: 'The boss changed phase', concentration_broken: 'Concentration broke', order_impossible: 'An order could not be carried out', round_limit: 'One round resolved', victory: 'Victory', defeat: 'The party fell', fled: 'The party fled' };
 export const STANCES = { cautious: 'Dodge when threatened, hold ground, spend nothing', support: 'Help / heal-cantrip / stabilize allies, free attacks otherwise', aggressive: 'Attack the nearest enemy with the best free attack' };
@@ -297,6 +299,13 @@ export function applyDamage(g, T, tgt, amount, type, opt = {}) {
   const o2 = obj(g, tgt);
   if (o2.conc && up(g, tgt)) { const dc = Math.min(30, Math.max(10, Math.floor(dmg / 2))); const r = saveRoll(g, tgt, 'con', dc, 'concentration'); if (!r.ok) { say(g, `${tgt.name} loses concentration on ${o2.conc.spell} (CON ${r.total} vs DC ${dc}).`); endConcentration(g, tgt, 'failed save'); } else say(g, `${tgt.name} keeps concentration (CON ${r.total} vs DC ${dc}).`); }
   if (tgt.kind !== 'pc' && hpOf(g, tgt) <= 0) dismissSteed(g, tgt);
+  if (opt.by?.uid && enc(g)) {
+    const dealt = dmg;
+    const map = { ...(enc(g).roundDamage || {}) };
+    map[opt.by.uid] = (map[opt.by.uid] || 0) + dealt;
+    g.set(['encounter', 'roundDamage'], map);
+  }
+  if (tgt.boss && hpOf(g, tgt) <= 0) clearBossTelegraphs(g, tgt.uid, 'the boss is down');
   return finishDmg(dmg);
 }
 function kill(g, c, why) {
@@ -801,13 +810,19 @@ export function castSpell(g, T, c, id, L, targets, opt = {}) {
 }
 
 // ---------- encounter lifecycle
-export function startEncounter(g, { name, map = { w: 16, h: 12, terrain: {} }, party, foes, script = [], location = null }) {
+export function startEncounter(g, { name, map = { w: 16, h: 12, terrain: {} }, party, foes, script = [], location = null, hazards = [], telegraphs = null, telegraph = null, isBoss = false, kind = null } = {}) {
   return g.event('battle_start', { name }, () => {
     const cmb = {};
     for (const p of party) { const c0 = g.state.chars[p.cid]; cmb[p.cid] = { uid: p.cid, cid: p.cid, kind: 'pc', side: 'party', name: c0.name, pos: p.pos, size: 1, reaction: true }; }
     const v2 = allRulesOn(g) || (g.state.meta?.night || 0) >= RULES_V2_NIGHT; const v3 = marginDamageOn(g); const fx = foeFixOn(g); const tpl0 = f => (v2 ? flattenFoe(monsterTemplate(f.monster, { name: f.name || null }, { fixed: fx }), f, v3, fx) : monsterTemplate(f.monster, { name: f.name || null })); const tpl = f => { const t = tpl0(f); return fx ? { ...t, size: gridSize(g, t.size) } : t; };
-    foes.forEach((f, i) => { const uid = f.uid || `f${i + 1}`; cmb[uid] = { uid, side: 'foe', ...tpl(f), name: f.name || `${monsterTemplate(f.monster).name} ${i + 1}`, pos: f.pos, boss: !!f.boss, tactics: f.tactics || {}, reaction: true, ...(f.defeatText ? { defeatText: f.defeatText } : {}), ...(f.spells ? { spells: f.spells, spellDc: f.spellDc ?? 12, spellAttack: f.spellAttack ?? 4, spellMod: f.spellMod ?? 2, slots: f.slots || [2], slotsSpent: [], level: f.level || 1 } : {}) }; });
-    g.set(['encounter'], { name, location, map, round: 1, turn: 0, order: [], combatants: cmb, status: 'active', stop: null, batch: null, script, ammoSpent: {}, startedNight: g.state.meta.night, pause: null, xpAwarded: false, zones: [] });
+    foes.forEach((f, i) => { const uid = f.uid || `f${i + 1}`; cmb[uid] = { uid, side: 'foe', ...tpl(f), name: f.name || `${monsterTemplate(f.monster).name} ${i + 1}`, pos: f.pos, boss: !!f.boss, tactics: f.tactics || {}, reaction: true, ...(f.sentient != null ? { sentient: !!f.sentient } : {}), ...(f.canSurrender != null ? { canSurrender: !!f.canSurrender } : {}), ...(f.defeatText ? { defeatText: f.defeatText } : {}), ...(f.spells ? { spells: f.spells, spellDc: f.spellDc ?? 12, spellAttack: f.spellAttack ?? 4, spellMod: f.spellMod ?? 2, slots: f.slots || [2], slotsSpent: [], level: f.level || 1 } : {}) }; });
+    const hz = normalizeHazards(hazards);
+    const tg = normalizeTelegraphs(telegraphs, telegraph).map(t => {
+      const src = t.bossUid ? cmb[t.bossUid] : Object.values(cmb).find(c => c.boss);
+      return { ...t, bossUid: t.bossUid || src?.uid || null, sourceName: t.sourceName || src?.name || null, sourcePos: t.sourcePos || (src?.pos ? [...src.pos] : null) };
+    });
+    const bossFight = !!(isBoss || kind === 'boss' || foes.some(f => f.boss));
+    g.set(['encounter'], { name, location, map, round: 1, turn: 0, order: [], combatants: cmb, status: 'active', stop: null, batch: null, script, ammoSpent: {}, startedNight: g.state.meta.night, pause: null, xpAwarded: false, zones: [], hazards: hz, telegraphs: tg, isBoss: bossFight, kind: kind || null, roundDamage: {}, mopUp: null });
     // initiative
     const rolls = [];
     for (const c of Object.values(cmb)) {
@@ -853,6 +868,8 @@ export function resolveBattle(g, orders = {}, { maxRounds = 1, cutoffAfterTurns 
     if (turns >= cutoffAfterTurns) { pauseAtCutoff(g); return { stop: { reason: 'cutoff' }, paused: true }; }
     const uid = e.order[e.turn]; g.triggers = []; takeTurn(g, uid, orders); turns++;
     e = enc(g); const end = checkEnd(g); if (end) return end;
+    if (enc(g).telegraphs?.length) g.event('telegraph_refresh', {}, () => refreshTelegraphs(g));
+    if (enc(g).turn === 0) { const mop = tryMopUp(g); if (mop) return mop; }
     const note = g.triggers.filter(t => notices.includes(t.id)), stops = g.triggers.filter(t => !notices.includes(t.id) && t.id !== 'order_failed');
     if (note.length) g.event('battle_notice', { notices: note }, () => { const e2 = enc(g); g.set(['encounter', 'notices'], [...(e2.notices || []), ...note.map(t => ({ ...t, text: STOP[t.id], round: e2.round }))]); for (const t of note) say(g, `Notice: ${STOP[t.id]}${t.detail ? ' — ' + t.detail : ''}. Orders keep running.`); });
     // Mid-round resume + reinforcements: do not skip unused thisRound orders. new_enemy
@@ -886,6 +903,7 @@ function finish(g, outcome) {
     if (outcome === 'victory') {
       const base = side(g, 'foe').reduce((a, f) => a + (f.xp || 0), 0); const boost = battleXpBoostOn(g); const xp = boost ? Math.floor(base * BATTLE_XP_BOOST) : base; const party = g.state.party.order.length ? g.state.party.order : side(g, 'party').map(p => p.cid); const each = Math.floor(xp / party.length);
       for (const cid of party) g.set(['chars', cid, 'xp'], g.state.chars[cid].xp + each); g.set(['encounter', 'xpAwarded'], each); say(g, `Victory: ${xp} XP, ${each} each${boost ? ` (${base} XP plus the guild\u2019s 50% battle bonus)` : ''}.`);
+      if (enc(g).mopUp?.summary) say(g, enc(g).mopUp.summary);
     }
     for (const p of side(g, 'party')) { remEff(g, p, x => ['dodge', 'reckless', 'sap', 'slow', 'vex', 'help', 'shield_spell', 'guiding_bolt_adv'].includes(x.id)); }
   });
@@ -915,6 +933,150 @@ export function tendFallen(g) {
 // a conscious hero stands up: clear that leftover prone so it doesn't stay on the sheet. Only new battle_clear events are affected; old logs replay their recorded ops.
 export function endEncounter(g) { return g.event('battle_clear', {}, () => { for (const [cid, c0] of Object.entries(g.state.chars || {})) { const l = c0.conditions || []; if (c0.hp?.cur > 0 && l.some(x => x.id === 'prone' && x.src === 'dying')) g.set(['chars', cid, 'conditions'], l.filter(x => !(x.id === 'prone' && x.src === 'dying'))); } g.set(['encounter'], null); }); }
 
+function snapshotForMopUp(g) {
+  const e = enc(g); if (!e) return null;
+  const combatants = {};
+  for (const c of Object.values(e.combatants)) {
+    combatants[c.uid] = {
+      ...c,
+      hp: hpOf(g, c),
+      maxHp: maxHp(g, c),
+      max: maxHp(g, c),
+    };
+  }
+  return { ...e, combatants, isBoss: !!e.isBoss, kind: e.kind };
+}
+function tryMopUp(g) {
+  const e = enc(g); if (!e || e.status !== 'active' || e.mopUp) return null;
+  const plan = evaluateMopUp(snapshotForMopUp(g), { damageBy: e.roundDamage || {} });
+  if (!plan) return null;
+  g.event('mop_up', { type: 'mopUp', mopUp: plan }, () => {
+    const foe = C(g, plan.foeUid);
+    if (foe) {
+      g.set(['encounter', 'combatants', foe.uid, 'hp', 'cur'], 0);
+      if (plan.mode === 'comedic_surrender') g.set(['encounter', 'combatants', foe.uid, 'surrendered'], true);
+    }
+    g.set(['encounter', 'mopUp'], plan);
+    say(g, plan.summary);
+  });
+  return finish(g, 'victory');
+}
+function clearBossTelegraphs(g, bossUid, why) {
+  const list = enc(g)?.telegraphs; if (!list?.length) return;
+  let changed = false;
+  const next = list.map(t => {
+    if (t.cleared || t.fired) return t;
+    if (bossUid && t.bossUid && t.bossUid !== bossUid) return t;
+    changed = true;
+    return { ...t, cleared: true, clearWhy: why };
+  });
+  if (changed) g.set(['encounter', 'telegraphs'], next);
+}
+function refreshTelegraphs(g) {
+  const e = enc(g); if (!e?.telegraphs?.length) return;
+  const next = e.telegraphs.map(t => telegraphStillActive(t, e.combatants) ? t : { ...t, cleared: true, clearWhy: t.clearWhy || 'source interrupted' });
+  if (JSON.stringify(next) !== JSON.stringify(e.telegraphs)) g.set(['encounter', 'telegraphs'], next);
+}
+function fireTelegraphsFor(g, T, boss) {
+  const e = enc(g); if (!e?.telegraphs?.length || !boss) return;
+  const live = e.telegraphs.filter(t => !t.cleared && !t.fired && (!t.bossUid || t.bossUid === boss.uid) && (t.round == null || t.round === e.round));
+  if (!live.length) return;
+  for (const t of live) {
+    say(g, `${t.sourceName || boss.name} unleashes ${t.name}!`);
+    const hint = t.damageHint;
+    for (const p of side(g, 'party')) {
+      if (!up(g, p)) continue;
+      const onTile = (t.tiles || []).some(([x, y]) => p.pos[0] === x && p.pos[1] === y);
+      if (!onTile) continue;
+      const orderedDodge = (T.orders || enc(g).batch?.orders || {})[p.cid]?.thisRound?.action?.do === 'dodge';
+      if (hasEff(g, p, 'dodge') || orderedDodge) { say(g, `${p.name} Dodges clear of ${t.name}.`); continue; }
+      if (hint) {
+        const dmg = typeof hint === 'number' ? hint : g.roll(String(hint), {}, t.name).total;
+        if (t.save) { const r = saveRoll(g, p, t.save.ability || t.save.save || 'dex', t.save.dc || 12, t.name); applyDamage(g, T, p, r.ok ? Math.floor(dmg / 2) : dmg, t.save.type || 'bludgeoning', { by: boss }); say(g, `${p.name} ${r.ok ? 'half-saves' : 'is caught'} (${r.total} vs DC ${t.save.dc || 12}) for ${t.name}.`); }
+        else { applyDamage(g, T, p, dmg, 'bludgeoning', { by: boss }); say(g, `${p.name} is caught in ${t.name} for ${dmg} damage.`); }
+      } else say(g, `${p.name} is standing in ${t.name}.`);
+    }
+  }
+  g.set(['encounter', 'telegraphs'], e.telegraphs.map(t => live.some(x => x.id === t.id) ? { ...t, fired: true, cleared: true } : t));
+}
+function hazardTargets(g, c, hz, act) {
+  const mode = act?.target || hz.target || 'nearest';
+  const foes = foesOf(g, c).filter(f => up(g, f));
+  if (mode === 'aoe' || hz.effect?.kind === 'aoe' || (hz.radiusFt || hz.effect?.radiusFt)) {
+    const cells = hazardAoeCells(hz, squareFt(g), enc(g).map);
+    return Object.values(enc(g).combatants).filter(x => up(g, x) && cells.some(([x0, y0]) => x.pos[0] === x0 && x.pos[1] === y0));
+  }
+  if (mode === 'adjacent') return foes.filter(f => chebyshev(f.pos, hz.pos) <= 1);
+  if (typeof mode === 'string' && enc(g).combatants[mode] && up(g, C(g, mode))) return [C(g, mode)];
+  return foes.sort((a, b) => chebyshev(a.pos, hz.pos) - chebyshev(b.pos, hz.pos) || hpOf(g, a) - hpOf(g, b)).slice(0, 1);
+}
+function applyHazardEffect(g, T, c, hz, targets) {
+  const fx = hz.effect || {};
+  const kind = fx.kind || (fx.dice || fx.damage ? 'damage' : fx.condition ? 'status' : fx.terrain ? 'terrain' : fx.zone ? 'zone' : fx.push ? 'push' : 'damage');
+  if (fx.flag) g.set(['story', 'flags', fx.flag], true);
+  if (kind === 'terrain' || fx.terrain) {
+    const terrain = { ...(enc(g).map.terrain || {}) };
+    const tiles = fx.tiles || [hz.pos];
+    for (const [x, y] of tiles) terrain[`${x},${y}`] = fx.terrain || 'difficult';
+    g.set(['encounter', 'map'], { ...enc(g).map, terrain });
+    say(g, `${hz.label}: the ground changes (${fx.terrain || 'difficult'}).`);
+  }
+  if (kind === 'zone' || fx.zone) {
+    const z = fx.zone || {};
+    addZone(g, { id: `hazard_${hz.id}`, spell: z.spell || hz.id, caster: c.uid, origin: [...hz.pos], radiusFt: z.radiusFt || hz.radiusFt || 10, shape: z.shape || 'sphere', color: z.color || '#c45c26', label: z.label || hz.label, dc: z.dc || null, save: z.save || null, startOfTurn: !!z.startOfTurn, squareFt: squareFt(g) });
+    say(g, `${hz.label} leaves a lingering zone.`);
+  }
+  if (kind === 'push' || fx.push) {
+    for (const t of targets) {
+      const dx = Math.sign(t.pos[0] - hz.pos[0]) || Math.sign(t.pos[0] - c.pos[0]) || 1;
+      const dy = Math.sign(t.pos[1] - hz.pos[1]) || 0;
+      const n = [t.pos[0] + dx, t.pos[1] + dy];
+      if (inMap(g, n[0], n[1], t.size || 1) && terrain(g, n[0], n[1]) !== 'wall' && !occupied(g, t, n[0], n[1])) {
+        g.set(['encounter', 'combatants', t.uid, 'pos'], n);
+        say(g, `${t.name} is shoved to ${n}.`);
+        if (t.boss) refreshTelegraphs(g);
+      } else say(g, `${t.name} holds ground against ${hz.label}.`);
+    }
+  }
+  if (fx.condition || kind === 'status') {
+    for (const t of targets) { addCond(g, t, { id: fx.condition || 'prone', src: c.uid }); say(g, `${t.name} is ${fx.condition || 'prone'} from ${hz.label}.`); }
+  }
+  if (fx.dice || fx.damage || kind === 'damage') {
+    const dtype = fx.type || 'fire';
+    for (const t of targets) {
+      let dmg = typeof fx.damage === 'number' ? fx.damage : (fx.dice ? g.roll(fx.dice, {}, hz.label).total : 0);
+      if (!dmg) continue;
+      if (fx.save) { const r = saveRoll(g, t, fx.save.ability || fx.save.save || 'dex', fx.save.dc || 12, hz.label); if (r.ok) dmg = fx.save.half === false ? 0 : Math.floor(dmg / 2); }
+      applyDamage(g, T, t, dmg, dtype, { by: c });
+      say(g, `${t.name} takes ${dmg} ${dtype} from ${hz.label}.`);
+    }
+  }
+}
+function useHazard(g, T, c, act) {
+  const list = enc(g).hazards || [];
+  const idx = list.findIndex(h => h.id === act.hazardId);
+  const hz = idx >= 0 ? list[idx] : null;
+  if (!hz) { failOrder(g, `${c.name}: unknown hazard ${act.hazardId}`, { line: `${c.name} can't find that terrain feature.` }); return; }
+  if (hz.used) { failOrder(g, `${c.name}: ${hz.label} already used`, { line: `${c.name} finds ${hz.label} already spent.` }); return; }
+  c = C(g, c.uid);
+  if (!hazardInRange(c.pos, hz)) { failOrder(g, `${c.name}: ${hz.label} out of range`, { line: `${c.name} can't reach ${hz.label} from here.` }); return; }
+  const next = list.map((h, i) => i === idx ? { ...h, used: true } : h);
+  g.set(['encounter', 'hazards'], next);
+  let ok = true, check = null;
+  if (hz.check) {
+    const s = sheet(g, c); const skill = hz.check.skill || 'athletics';
+    const sk = s.skills[skill] || { v: s.mods[skill] || 0 };
+    const r = d20Test(g, c, 'check', { why: `${skill} vs DC ${hz.check.dc} (${hz.label})` });
+    const total = r.nat + sk.v + r.bonus; ok = total >= hz.check.dc;
+    check = { skill, dc: hz.check.dc, nat: r.nat, total, ok };
+    say(g, `${c.name} tries ${hz.label} (${skill} ${total} vs DC ${hz.check.dc}): ${ok ? 'success' : 'failure'}.`);
+  } else say(g, `${c.name} uses ${hz.label}.`);
+  const targets = ok ? hazardTargets(g, c, hz, act) : [];
+  if (ok) applyHazardEffect(g, T, c, hz, targets);
+  g.note(`hazard:${hz.id}`);
+  T.hazardLog = { type: 'hazard', hazardId: hz.id, label: hz.label, ok, check, targets: targets.map(t => t.uid) };
+}
+
 // ---------- a single turn
 export function takeTurn(g, uid, orders) {
   const e = enc(g); let c = C(g, uid);
@@ -929,6 +1091,8 @@ export function takeTurn(g, uid, orders) {
       if (s.add) { say(g, `Round ${e.round}: ${s.text || 'new enemies arrive'}!`); trig(g, 'new_enemy', s.text || 'reinforcements'); }
     }
     c = C(g, uid);
+    if (e.turn === 0) g.set(['encounter', 'roundDamage'], {});
+    refreshTelegraphs(g);
     if (!isDead(g, c)) {
       g.set(['encounter', 'combatants', uid, 'reaction'], true);
       tickEffects(g, c);
@@ -951,7 +1115,7 @@ export function takeTurn(g, uid, orders) {
         // SRD 5.2.1: Poisoned, no Action or Bonus Action — movement is still allowed so they can leave the cloud.
         if (conscious(g, c)) { T.noAction = true; if (c.kind === 'pc') pcTurn(g, T, c, orders[c.cid] || {}); else npcTurn(g, T, c); }
       }
-      else if (conscious(g, c)) { if (c.kind === 'pc') pcTurn(g, T, c, orders[c.cid] || {}); else npcTurn(g, T, c); }
+      else if (conscious(g, c)) { if (c.kind === 'pc') pcTurn(g, T, c, orders[c.cid] || {}); else { if (c.boss) fireTelegraphsFor(g, T, C(g, c.uid)); npcTurn(g, T, C(g, c.uid)); } }
       else say(g, `${c.name} can't act (${conds(g, c).map(x => x.id).join(', ')}).`);
       c = C(g, uid); remEff(g, c, e => e.id === 'stinking_cloud'); if (hasCond(g, c, 'poisoned') && conds(g, c).some(x => x.id === 'poisoned' && x.spell === 'stinking_cloud')) remCond(g, c, 'poisoned');
       // end-of-turn repeat saves
@@ -960,7 +1124,7 @@ export function takeTurn(g, uid, orders) {
     // advance pointer
     const e2 = enc(g); let t = e2.turn + 1, r = e2.round; if (t >= e2.order.length) { t = 0; r++; }
     g.set(['encounter', 'turn'], t); g.set(['encounter', 'round'], r);
-    const extra = { triggers: g.triggers, ...(T.writeInCheck ? { writeInCheck: T.writeInCheck } : {}) };
+    const extra = { triggers: g.triggers, ...(T.writeInCheck ? { writeInCheck: T.writeInCheck } : {}), ...(T.hazardLog ? { hazard: T.hazardLog, type: 'hazard' } : {}) };
     g._T = null; return g.end(extra);
   } catch (err) { g._T = null; g.abort(); throw err; }
 }
@@ -1063,6 +1227,7 @@ function pcTurn(g, T, c, o) {
   if (act.do === 'cast') { const sp = SRD.spells[act.spell]; const mdl = sp && spellModelForCast(g, act.spell); const tg = spellTargeting(act.spell); const ally = tg.side === 'ally' || ['heal', 'buff', 'cure'].includes(mdl?.kind); target = tg.side === 'self' || mdl?.kind === 'summon' ? c : ally ? pickAlly(g, c, tg.notSelf && (act.target === 'self' || !act.target) ? 'ally_lowest' : act.target) : pickTarget(g, c, act.target === 'self' ? 'nearest' : act.target); if (tg.notSelf && target?.uid === c.uid) target = act.spell === 'true_strike' ? pickTarget(g, c, 'nearest') : pickAlly(g, c, 'ally_lowest'); const rng = parseInt(sp?.range) || (/touch/i.test(sp?.range || '') ? 5 : /self/i.test(sp?.range || '') ? 15 : 60); want = Math.min(rng, ally || tg.side === 'self' ? rng : 60); if (rulesV2(g) && act.spell === 'true_strike') { T.trueStrike = { ranged: !!act.ranged, melee: !!act.melee }; want = trueStrikeReach(g, c, T.trueStrike); } }
   if (['help', 'stabilize', 'lay_on_hands', 'healing_hands', 'potion'].includes(act.do)) { target = act.do === 'potion' ? pickAlly(g, c, act.target || 'self') : pickAlly(g, c, act.target); want = 5; }
   if (['grapple', 'shove'].includes(act.do)) { target = pickTarget(g, c, act.target); want = 5; }
+  if (act.do === 'hazard') { const hz = (enc(g).hazards || []).find(h => h.id === act.hazardId); if (hz) { target = { pos: hz.pos, size: 1, uid: hz.id, name: hz.label }; want = (hz.range ?? 1) <= 1 ? 5 : squareFt(g) * (hz.range ?? 1); } }
   if (act.do === 'check' && act.target && !['dodge', 'dash'].includes(act.target)) { const ally = act.target === 'self' || act.target === 'ally_lowest' || (act.target && alliesOf(g, c).some(a => a.uid === act.target || a.cid === act.target)); target = ally ? pickAlly(g, c, act.target) : pickTarget(g, c, act.target); }
   if (T.noAction) { budget = plan.move === 'hold' ? 0 : speedOf(g, c); }
   else { if (T.dash) budget *= 2; if (plan.move === 'hold' || (act.do === 'dodge' && !(foeFixOn(g) && Array.isArray(plan.move))) || T.steady) budget = 0; }
@@ -1082,7 +1247,7 @@ function pcTurn(g, T, c, o) {
   if (!T.bonusUsed && conscious(g, c) && hasEff(g, c, 'spiritual_weapon') && !T.castSW) { const w = effects(g, c).find(x => x.id === 'spiritual_weapon'); const t = pickTarget(g, c, act.target || 'nearest'); if (t) { T.bonusUsed = true; const sm = spellMod(g, c, 'spiritual_weapon'); attack(g, T, c, t, { name: 'Spiritual Weapon', melee: true, reach: 999, toHit: sm.atk, dice: w.dice, dmgBonus: sm.mod, type: w.type, magical: true, properties: [], spell: true }); } }
 }
 const spName = id => SRD.spells[id]?.name || id; const tgName = (g, t) => ({ nearest: 'nearest foe', weakest: 'weakest foe', boss: 'the boss' }[t] || g?.state.encounter?.combatants?.[t]?.name || t);
-const describe = (p, g) => [p.move === 'hold' ? 'hold position' : Array.isArray(p.move) ? `move to ${p.move}` : null, p.bonus ? `bonus: ${p.bonus.do}${p.bonus.spell ? ' ' + spName(p.bonus.spell) : ''}` : null, p.action ? `${p.action.do === 'cast' ? 'cast ' + spName(p.action.spell) : p.action.do}${Array.isArray(p.action.targets) && p.action.targets.length > 1 ? ' \u2192 ' + p.action.targets.map(t => tgName(g, t)).join(', ') : p.action.target ? ' \u2192 ' + tgName(g, p.action.target) : ''}` : null].filter(Boolean).join('; ');
+const describe = (p, g) => [p.move === 'hold' ? 'hold position' : Array.isArray(p.move) ? `move to ${p.move}` : null, p.bonus ? `bonus: ${p.bonus.do}${p.bonus.spell ? ' ' + spName(p.bonus.spell) : ''}` : null, p.action ? `${p.action.do === 'cast' ? 'cast ' + spName(p.action.spell) : p.action.do === 'hazard' ? ((g?.state.encounter?.hazards || []).find(h => h.id === p.action.hazardId)?.label || 'hazard') : p.action.do}${Array.isArray(p.action.targets) && p.action.targets.length > 1 ? ' \u2192 ' + p.action.targets.map(t => tgName(g, t)).join(', ') : p.action.target && p.action.do !== 'hazard' ? ' \u2192 ' + tgName(g, p.action.target) : ''}` : null].filter(Boolean).join('; ');
 function checkWardingBonds(g) {
   if (!enc(g)) return;
   for (const x of Object.values(enc(g).combatants)) {
@@ -1112,6 +1277,7 @@ function doAction(g, T, c, act, target) {
   const s = sheet(g, c); const c0 = ch(g, c);
   switch (act.do) {
     case 'dodge': addEff(g, c, { id: 'dodge', src: c.uid, rounds: 1 }); say(g, `${c.name} takes the Dodge action.`); return;
+    case 'hazard': return useHazard(g, T, c, act);
     case 'dash': case 'disengage': return;
     case 'help': if (target) { const f = pickTarget(g, c, 'nearest'); if (f) addEff(g, target, { id: 'help', src: c.uid, rounds: 1 }); } return;
     case 'stabilize': { if (!target || hpOf(g, target) > 0 || D(g, c, target) > 5) { say(g, `${c.name} can't reach anyone to stabilize.`); return; } const kitIdx = c0.inventory.findIndex(i => i.id === 'healers_kit' && (i.charges ?? 10) > 0);
@@ -1392,3 +1558,5 @@ function npcTurnV2(g, T, c) {
   }
 }
 export { sheet as pcSheet, C as combatant, up as isUp, isDead };
+export { evaluateMopUp } from './mopUp.js';
+export { normalizeHazards, normalizeTelegraphs, activeTelegraphs, hazardInRange } from './phase2.js';
