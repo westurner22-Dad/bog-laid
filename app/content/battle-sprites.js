@@ -132,9 +132,30 @@ export function mapHtml(view, { dest = null, clickable = false, paused = null, i
   const destEl = dest ? `<div class="dest" style="left:${dest[0] * 44 + 3}px;top:${dest[1] * 44 + 3}px"></div>` : '';
   const pausedEl = paused ? `<div class="paused"><span>${esc(paused)}</span></div>` : '';
   const zoneEls = zoneOverlayHtml(view, S);
+  const telegraphEls = telegraphOverlayHtml(view, S);
+  const hazardEls = hazardMarkerHtml(view, S);
   // The grid is always drawn at full size (44px squares) and then scaled to fit the screen width by fitMaps(): the whole field is visible
   // on a phone. A map that would shrink below MIN_FIT scrolls sideways instead (drag or swipe), and "Zoom in" shows it full size.
-  return `<div class="mapfit" data-mw="${w * 44}" data-mh="${h * 44}"><div class="mapsize"><div class="mapscale"><div class="map" style="grid-template-columns:repeat(${w},44px);grid-template-rows:repeat(${h},44px);width:${w * 44}px;height:${h * 44}px">${cells}${zoneEls}${intentHtml || ''}${toks}${destEl}${pausedEl}</div></div></div></div><div class="mapbar"><button type="button" class="mapzoom" data-t="mapzoom" aria-pressed="false">Zoom in</button><span class="maphint"></span></div>`;
+  return `<div class="mapfit" data-mw="${w * 44}" data-mh="${h * 44}"><div class="mapsize"><div class="mapscale"><div class="map" style="grid-template-columns:repeat(${w},44px);grid-template-rows:repeat(${h},44px);width:${w * 44}px;height:${h * 44}px">${cells}${zoneEls}${telegraphEls}${intentHtml || ''}${hazardEls}${toks}${destEl}${pausedEl}</div></div></div></div><div class="mapbar"><button type="button" class="mapzoom" data-t="mapzoom" aria-pressed="false">Zoom in</button><span class="maphint"></span></div>`;
+}
+export function telegraphOverlayHtml(view, S = 44) {
+  const list = Array.isArray(view?.telegraphs) ? view.telegraphs : (view?.telegraph ? [view.telegraph] : []);
+  const live = list.filter(t => t && !t.cleared && !t.fired);
+  if (!live.length) return '';
+  const seen = new Set(); let html = '';
+  for (const t of live) for (const p of t.tiles || []) {
+    if (!Array.isArray(p)) continue;
+    const key = `${p[0]},${p[1]}`; if (seen.has(key)) continue; seen.add(key);
+    html += `<div class="telegraph" title="${esc(t.name || 'Threatened')}" style="left:${p[0] * S}px;top:${p[1] * S}px;width:${S}px;height:${S}px"></div>`;
+  }
+  return html;
+}
+export function hazardMarkerHtml(view, S = 44) {
+  const list = view?.hazards || []; if (!list.length) return '';
+  return list.filter(h => Array.isArray(h.pos)).map(h => {
+    const spent = !!h.used;
+    return `<div class="hazard ${spent ? 'spent' : ''}" title="${esc(h.label || h.id)}" style="left:${h.pos[0] * S + 10}px;top:${h.pos[1] * S + 10}px">${spent ? '·' : '✦'}</div>`;
+  }).join('');
 }
 // Lingering spell zones: translucent squares under the tokens. Membership uses the same 10-ft / 5-ft
 // distance the engine uses (touching squares count as 5 ft; each further square is the map's square size).

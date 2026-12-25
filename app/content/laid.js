@@ -486,7 +486,8 @@ export const NIGHTS = [
         foes: [
           { monster: 'ogre', name: 'Gregor the Velvet Rope', pos: [6, 4], uid: 'gregor', boss: true, tier: 'Hard', acAdj: 0, defeatText: 'Gregor sets down his greatclub with great care, sits in the nearest chair, and says in his pleasant cellar of a voice that the line, in the circumstances, may now be considered closed.' },
           { monster: 'bandit', name: 'Doorman', pos: [5, 2], uid: 'doorman1', tier: 'Easy', acAdj: 0, tactics: { flee: true }, defeatText: 'The Doorman puts down his crossbow, straightens his waistcoat, and decides he is on his break.' }
-        ]
+        ],
+        telegraphs: [{ id: 'gregor_slam', bossUid: 'gregor', sourceName: 'Gregor the Velvet Rope', name: 'Sweeping Club Slam', note: 'Gregor lifts the greatclub over the rope line. The marked squares will be hit unless you dodge, shove, interrupt, or step aside.', tiles: [[4, 3], [4, 4], [5, 3], [5, 4], [5, 5]], damageHint: '2d8' }]
       }
     },
     next: 'The door is open, and Gregor, who has not moved from the rope, has changed his mind about the evening. The fight is on, and orders stay open until everyone locks.' },
@@ -2624,8 +2625,15 @@ export const NIGHTS = [
         } },
         partyPos: [[2, 4], [1, 3], [1, 5]],
         foes: [
-          { monster: 'troll', name: 'Grulga the Redistributor', pos: [9, 4], uid: 'grulga', tier: 'Hard', acAdj: 0, defeatText: 'Grulga the Redistributor topples face-first into a pile of cucumber cream, muttering about elitist cheekbones as Aurelius\u2019s jeweled hand mirror rolls free.' }
+          { monster: 'troll', name: 'Grulga the Redistributor', pos: [9, 4], uid: 'grulga', boss: true, tier: 'Hard', acAdj: 0, defeatText: 'Grulga the Redistributor topples face-first into a pile of cucumber cream, muttering about elitist cheekbones as Aurelius\u2019s jeweled hand mirror rolls free.' }
         ],
+        hazards: [
+          { id: 'brazier_nw', label: 'Tip Brazier', pos: [4, 2], range: 1, check: { skill: 'athletics', dc: 12 }, oneUse: true, target: 'nearest', effect: { kind: 'damage', dice: '1d6', type: 'fire' }, description: 'Tip a flaming perfume brazier onto the nearest foe.' },
+          { id: 'brazier_sw', label: 'Tip Brazier', pos: [4, 7], range: 1, check: { skill: 'athletics', dc: 12 }, oneUse: true, target: 'nearest', effect: { kind: 'damage', dice: '1d6', type: 'fire' }, description: 'Tip a flaming perfume brazier onto the nearest foe.' },
+          { id: 'brazier_ne', label: 'Tip Brazier', pos: [8, 2], range: 1, check: { skill: 'athletics', dc: 12 }, oneUse: true, target: 'nearest', effect: { kind: 'damage', dice: '1d6', type: 'fire' }, description: 'Tip a flaming perfume brazier onto the nearest foe.' },
+          { id: 'brazier_se', label: 'Tip Brazier', pos: [8, 7], range: 1, check: { skill: 'athletics', dc: 12 }, oneUse: true, target: 'nearest', effect: { kind: 'damage', dice: '1d6', type: 'fire' }, description: 'Tip a flaming perfume brazier onto the nearest foe.' }
+        ],
+        telegraphs: [{ id: 'grulga_slam', bossUid: 'grulga', sourceName: 'Grulga the Redistributor', name: 'Sweeping Cucumber Slam', note: 'Grulga winds up a two-handed smash across the vanity floor. Marked squares are threatened.', tiles: [[7, 3], [7, 4], [7, 5], [8, 3], [8, 4], [8, 5]], damageHint: '2d6+4' }],
         loot: { coin: 12000 }
       }
     },
@@ -3098,8 +3106,8 @@ export const NIGHTS = [
         partyPos: [[2, 4], [1, 3], [1, 5], [2, 5]],
         foes: [
           { monster: 'brass_dragon_wyrmling', name: 'Trained Guard Drake', pos: [7, 5], uid: 'drake1', tier: 'Medium', acAdj: 0, defeatText: 'The Trained Guard Drake lets out a smoky sneeze, skids across the wet planks, and curls up behind a coil of rope.' },
-          { monster: 'bandit_captain', name: 'Low Wharf Enforcer', pos: [10, 4], uid: 'enforcer', tier: 'Medium', acAdj: 0, defeatText: 'The Low Wharf Enforcer drops his pistol, mutters something about union dues, and slides flat onto the loading dock.' },
-          { monster: 'tough', name: 'Dockside Debt Collector', pos: [11, 2], uid: 'collector', tier: 'Medium', acAdj: 0, defeatText: 'The Dockside Debt Collector loses his brass knuckles and decides the river barge business is not for him.' },
+          { monster: 'bandit_captain', name: 'Low Wharf Enforcer', pos: [10, 4], uid: 'enforcer', tier: 'Medium', acAdj: 0, sentient: true, defeatText: 'The Low Wharf Enforcer drops his pistol, mutters something about union dues, and slides flat onto the loading dock.' },
+          { monster: 'tough', name: 'Dockside Debt Collector', pos: [11, 2], uid: 'collector', tier: 'Medium', acAdj: 0, sentient: true, defeatText: 'The Dockside Debt Collector loses his brass knuckles and decides the river barge business is not for him.' },
           { monster: 'brass_dragon_wyrmling', name: 'Trained Guard Drake', pos: [11, 7], uid: 'drake2', tier: 'Medium', acAdj: 0, defeatText: 'The second Trained Guard Drake drops its collar and splashes harmlessly into the shallow canal.' }
         ],
         loot: { coin: 6000 }
@@ -3964,10 +3972,15 @@ export const NIGHTS = [
         } },
         partyPos: [[2, 4], [1, 3], [1, 6], [2, 5]],
         foes: [
-          { monster: 'tough', name: 'Paper-Baler', pos: [7, 5], uid: 'baler', tier: 'Medium', acAdj: 0, defeatText: 'The Paper-Baler trips over a stack of pamphlets and lands face-first in a puddle of black ink.' },
+          { monster: 'tough', name: 'Paper-Baler', pos: [7, 5], uid: 'baler', tier: 'Medium', acAdj: 0, sentient: true, defeatText: 'The Paper-Baler trips over a stack of pamphlets and lands face-first in a puddle of black ink.' },
           { monster: 'animated_armor', name: 'Ink-Stained Press Hauler', pos: [8, 3], uid: 'hauler1', tier: 'Medium', acAdj: 0, defeatText: 'The first Ink-Stained Press Hauler locks up with a loud metallic screech and topples into a pile of lead type.' },
           { monster: 'animated_armor', name: 'Ink-Stained Press Hauler', pos: [8, 7], uid: 'hauler2', tier: 'Medium', acAdj: 0, defeatText: 'The second Ink-Stained Press Hauler loses its helm and clatters flat across the press floor.' },
-          { monster: 'cultist_fanatic', name: 'Chief Typesetter', pos: [10, 5], uid: 'typesetter', tier: 'Medium', acAdj: 0, defeatText: 'The Chief Typesetter drops his ink-stained iron staff and yells for a union steward as he hits the deck.' }
+          { monster: 'cultist_fanatic', name: 'Chief Typesetter', pos: [10, 5], uid: 'typesetter', tier: 'Medium', acAdj: 0, sentient: true, defeatText: 'The Chief Typesetter drops his ink-stained iron staff and yells for a union steward as he hits the deck.' }
+        ],
+        hazards: [
+          { id: 'press_n', label: 'Jam Printing Press', pos: [6, 2], range: 1, check: { skill: 'athletics', dc: 12 }, oneUse: true, target: 'adjacent', effect: { kind: 'damage', dice: '1d8', type: 'bludgeoning', flag: 'doge_press_smashed' }, description: 'Jam the north press so the rollers bite anyone standing beside it.' },
+          { id: 'press_s', label: 'Jam Printing Press', pos: [6, 7], range: 1, check: { skill: 'athletics', dc: 12 }, oneUse: true, target: 'adjacent', effect: { kind: 'damage', dice: '1d8', type: 'bludgeoning' }, description: 'Jam the south press so the rollers bite anyone standing beside it.' },
+          { id: 'press_c', label: 'Jam Printing Press', pos: [7, 4], range: 1, check: { skill: 'athletics', dc: 12 }, oneUse: true, target: 'adjacent', effect: { kind: 'damage', dice: '1d8', type: 'bludgeoning' }, description: 'Jam the center press so the rollers bite anyone standing beside it.' }
         ],
         loot: { coin: 9000 }
       }
