@@ -20,6 +20,7 @@ import { reelFor, reelHtml } from './content/battle-reels.js';
 import { currentMissions, suggestedIdeas, pickWriteIn, ruledCheckLine, MAIN_QUEST } from './content/missions.js';
 import { mapHtml as spriteMap, initStripHtml, foeLabel, installMapFit, toggleMapZoom, woundTier } from './content/battle-sprites.js?v=20261225-phase1';
 import { validatePrelock, extractIntentPreview, intentOverlayHtml, equippedWeapons, weaponLabel, availableHazards, liveTelegraphs } from './prelock.js';
+import { playbackControlsHtml, playBattle, loadCutinManifest } from './playback.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const md = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>');
@@ -403,6 +404,7 @@ function battleCard(r) {
   const stop = b.stop ? `<div class="res ${b.status === 'victory' ? 'ok' : 'na'}" style="border-color:#5b4229;color:#f0d58a">\u275a\u275a ${esc(b.stop.text)}${b.stop.triggers?.length ? ' \u00b7 ' + esc(b.stop.triggers.map(t => t.detail).join(' \u00b7 ')) : ''}</div>` : '';
   return `<div class="card dark" style="padding:10px 7px"><h2 style="padding:0 6px">${esc(b.name)} \u00b7 through round ${b.round}</h2>${mapHtml(b, { paused: b.unfinished ? `\u275a\u275a Saved \u00b7 resumes Night ${k + 1}` : null })}
    <div style="padding:0 6px">${(b.notices || []).map(nt => `<div class="notice">Notice: ${esc(nt.text)} \u2014 ${esc(nt.detail)}. Orders kept running.</div>`).join('')}${stop}
+   ${playbackControlsHtml(r)}
    <ol class="pbp">${shown.map(l => `<li class="${/falls|drops to 0|CRITICAL/.test(l) ? 'hi' : /\((this round|standing order|Cautious stance|Support stance|Aggressive stance|repeating orders)\)/.test(l) ? 'ord' : ''}">${esc(l)}</li>`).join('')}</ol>
    ${lines.length > 10 ? `<button class="btn sm ghost" data-t="toggle" data-v="b${k}" style="width:auto;color:#f0d58a;border-color:#8e6a1e">${open ? 'Show less' : `Every roll (${lines.length} lines)`}</button>` : ''}</div></div>`;
 }
@@ -450,7 +452,7 @@ function recapView(k) {
   return `${reel}<div class="card"><div class="eyebrow">Chronicle \u00b7 Night ${k}</div><div class="title">${esc(r.title)}</div>${(r.narration || '').split(/\n\s*\n/).slice(0, 2).map(p => `<p class="prose">${md(p)}</p>`).join('')}</div>
    ${checkList}
    ${best.length ? `<div class="card dark"><h2>Dice of the night</h2>${best.map(e => `<div class="row" style="margin-top:9px;gap:12px">${D20(e.check.nat, e.check.nat === 20 ? '#b8862a' : e.check.nat === 1 ? '#7a1a1f' : '#2c6a8a')}<div><b style="font:700 14px Cinzel,serif;color:#f0d58a">${esc(first(e.name))} \u00b7 ${esc(e.label || 'something else')}</b><div class="meta" style="color:#cdb27a">${ruledCheckLine(e) ? esc(ruledCheckLine(e)) + ' \u00b7 ' : ''}${e.check.nat} ${e.check.parts.map(p => `${sgn(p.v).replace('+', '+ ').replace('\u2212', '\u2212 ')} ${esc(p.src)}`).join(' ')} = ${e.check.total} vs DC ${e.check.dc}. ${e.check.ok ? 'Success.' : 'Failure.'}</div></div></div>`).join('')}</div>` : ''}
-   ${r.battle && !r.battle.started ? `<div class="card dark"><h2>The fight</h2><div class="meta" style="color:#cdb27a;margin-top:6px">${esc(r.battle.name)} \u00b7 through round ${r.battle.round} \u00b7 ${r.battle.unfinished ? `saved, resumes Night ${k + 1}` : esc(r.battle.status)}${r.battle.stop ? ` \u00b7 stopped: ${esc(r.battle.stop.text)}` : ''}</div></div>` : ''}
+   ${r.battle && !r.battle.started ? `<div class="card dark"><h2>The fight</h2><div class="meta" style="color:#cdb27a;margin-top:6px">${esc(r.battle.name)} \u00b7 through round ${r.battle.round} \u00b7 ${r.battle.unfinished ? `saved, resumes Night ${k + 1}` : esc(r.battle.status)}${r.battle.stop ? ` \u00b7 stopped: ${esc(r.battle.stop.text)}` : ''}</div>${playbackControlsHtml(r)}</div>` : ''}
    <div class="card"><h2>The heroes</h2><ul class="list">${T.players.map(p => { const c = ch(p.cid); const s = sheetOf(p.cid); const e = r.entries.find(x => x.pid === p.pid);
      return `<li>${AV(p.pid)}<div style="flex:1;min-width:0"><b>${esc(p.name)}</b><div class="meta">HP ${c.hp.cur}/${s.hpMax}${c.inspiration ? ' \u00b7 Heroic Inspiration \u2726' : ''}${e?.kind === 'absent' ? ` \u00b7 absent (${STANCE_TXT[e.stance || stanceOf(p.pid)]})` : ''}${r.sheetChanges.filter(x => x.cid === p.cid && x.what !== 'XP').map(x => ` \u00b7 ${esc(x.what)} ${esc(x.delta)}`).join('')}</div></div><span class="r" style="color:#2f6a2c">${esc(xpBy(p.cid))}</span></li>`; }).join('')}</ul>
    <div class="meta" style="margin-top:8px"><b>Party XP</b> \u00b7 ${xpAvg.toLocaleString()} / ${nx.toLocaleString()} to level ${lvAvg + 1} (average)</div><div class="xpbar"><i style="width:${Math.min(100, Math.round(100 * xpAvg / nx))}%"></i></div></div>
@@ -577,6 +579,15 @@ async function onClick(e) {
       case 'intent': T.intentPreview = v === '1'; try { localStorage.setItem(INTENT_KEY(), v === '1' ? '1' : '0'); } catch {} break;
       case 'stance': await store.putStance(v); T.stances[OWNER] = v; break;
       case 'toggle': T.open[v] = !T.open[v]; break;
+      case 'replayround': case 'playfinisher': {
+        const night = T.view === 'night' || T.view === 'recap' ? T.k : T.n;
+        const result = T.results[night] || T.results[T.n];
+        if (result?.battle && !result.battle.started) {
+          const manifest = await loadCutinManifest();
+          await playBattle(result, { finisherOnly: t === 'playfinisher', manifest });
+        }
+        return;
+      }
       default: return;
     }
   } catch (err) { alert(err.message); await load(); }
