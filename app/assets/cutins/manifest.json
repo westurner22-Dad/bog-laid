@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "basePath": "app/assets/cutins",
+  "spec": {
+    "stills": {
+      "format": "webp",
+      "width": 1280,
+      "height": 720
+    },
+    "clips": {
+      "format": "mp4",
+      "codec": "avc1",
+      "width": 1280,
+      "height": 720,
+      "muted": true
+    }
+  },
+  "heroes": {
+    "biggus": {
+      "stills": {
+        "melee_primary": "melee_primary.webp",
+        "spell_ranged": "spell_ranged.webp",
+        "taking_hit": "taking_hit.webp",
+        "knocked_out": "knocked_out.webp",
+        "signature_crit_finisher": "signature_crit_finisher.webp"
+      },
+      "clips": {}
+    },
+    "boobington": {
+      "stills": {
+        "melee_primary": "melee_primary.webp",
+        "spell_ranged": "spell_ranged.webp",
+        "taking_hit": "taking_hit.webp",
+        "knocked_out": "knocked_out.webp"
+      },
+      "clips": {}
+    },
+    "gorlock": {
+      "stills": {
+        "melee_primary": "melee_primary.webp",
+        "spell_ranged": "spell_ranged.webp",
+        "taking_hit": "taking_hit.webp",
+        "knocked_out": "knocked_out.webp"
+      },
+      "clips": {}
+    },
+    "yaest": {
+      "stills": {
+        "melee_primary": "melee_primary.webp",
+        "spell_ranged": "spell_ranged.webp",
+        "taking_hit": "taking_hit.webp",
+        "knocked_out": "knocked_out.webp"
+      },
+      "clips": {}
+    }
+  }
+}
