@@ -47,23 +47,26 @@ export const canAct = (scene, now) => scene.status === 'open' && now < scene.cut
 export const heroesLocked = campaign => !!campaign?.adventureStarted;
 
 // ---------- free text → a suggested check (the GM confirms or overrides in the plan)
-const MAP = [[/sneak|hide|creep|quiet|shadow|slip (out|away|past)/, 'stealth'], [/lie|bluff|pretend|fake|con him|con her|disguise/, 'deception'], [/threat|intimidat|flex|scare|loom|glare|menac/, 'intimidation'],
-  [/persuad|convince|charm|haggle|bargain|negotiat|beg|plead|flatter|sweet.?talk/, 'persuasion'], [/climb|jump|lift|shove|break|force|push|kick (the|a) door|arm.?wrestl|wrestl/, 'athletics'],
-  [/tumble|flip|balance|cartwheel|acrobat|vault/, 'acrobatics'], [/pick (the )?lock|pickpocket|palm|steal|lift (his|her|a) purse|sleight/, 'sleight_of_hand'], [/read (him|her|them|the room)|motive|trust|lying\?|sincere|insight|sense/, 'insight'],
-  [/search|examin|investigat|study|clue|inspect|ledger|records|read the|audit|math|accounts|paperwork|the bill/, 'investigation'], [/look|spot|watch|listen|scan|keep (an )?eye|perceiv|notice/, 'perception'], [/pray|relig|god|goddess|holy|waukeen|temple lore|sigil|altar/, 'religion'],
-  [/arcan|magic|spell|rune|enchant|glow/, 'arcana'], [/histor|remember|recall|legend|old days/, 'history'], [/heal|bandage|medic|wound|first aid/, 'medicine'], [/sing|dance|perform|joke|toast|story|play (a|my|the) (song|lute)/, 'performance'],
-  [/animal|horse|dog|goose|cat|rat|pony/, 'animal_handling'], [/track|forage|surviv|hunt|navigate/, 'survival'], [/drink|chug|hold (my|his|her) liquor|endure|stomach/, 'con']];
+const MAP = [[/\b(sneak\w*|hide|hides|hiding|hidden|creep\w*|quiet(?:ly)?|shadows?|slip (?:out|away|past))\b/, 'stealth'], [/\b(lie|lies|lying|bluff\w*|pretend\w*|fake|faking|con him|con her|disguise\w*)\b/, 'deception'], [/\b(threat\w*|intimidat\w*|flex(?:es|ing)?|scare[sd]?|loom(?:s|ing)?|glare[sd]?|menac\w*)\b/, 'intimidation'],
+  [/\b(persuad\w*|convince[sd]?|charm\w*|haggle[sd]?|bargain\w*|negotiat\w*|beg(?:s|ged|ging)?|plead\w*|flatter\w*|sweet.?talk\w*)\b/, 'persuasion'], [/\b(climb\w*|jump\w*|lift(?:s|ing|ed)?|shove[sd]?|break(?:s|ing)?|push(?:es|ing|ed)?|kick (?:the|a) door|arm.?wrestl\w*|wrestl\w*|force (?:open|apart|the door|a door|the gate|a gate|the lock|a lock|the chest|a chest|the window|a window|entry|our way))\b/, 'athletics'],
+  [/\b(tumble[sd]?|flip(?:s|ped|ping)?|balance[sd]?|cartwheel\w*|acrobat\w*|vault(?:s|ed|ing)?)\b/, 'acrobatics'], [/\b(pick (?:the )?lock|pickpocket\w*|palm(?:s|ed|ing)?|steal(?:s|ing)?|lift (?:his|her|a) purse|sleight)\b/, 'sleight_of_hand'], [/\b(read (?:him|her|them|the room)|motive|trust|lying\?|sincere|insight|sense)\b/, 'insight'],
+  [/\b(search(?:es|ing)?|examin\w*|investigat\w*|study|studies|studying|clues?|inspect\w*|ledger|records|read the|audit\w*|math|accounts|paperwork|the bill)\b/, 'investigation'], [/\b(look(?:s|ing)?|spot(?:s|ted|ting)?|watch(?:es|ing)?|listen\w*|scan(?:s|ning)?|keep (?:an )?eye|perceiv\w*|notice[sd]?)\b/, 'perception'], [/\b(pray\w*|relig\w*|gods?|goddess(?:es)?|holy|waukeen|temple lore|sigils?|altars?)\b/, 'religion'],
+  [/\b(arcan\w*|magic|spell(?:s|casting)?|runes?|enchant\w*|glow(?:s|ing)?)\b/, 'arcana'], [/\b(histor\w*|remember\w*|recall\w*|legends?|old days)\b/, 'history'], [/\b(heal(?:s|ing|ed)?|bandage[sd]?|medic\w*|wounds?|first aid)\b/, 'medicine'], [/\b(sing(?:s|ing)?|dance[sd]?|perform\w*|joke[sd]?|toast(?:s|ed|ing)?|story|stories|play (?:a|my|the) (?:song|lute))\b/, 'performance'],
+  [/\b(animals?|horses?|dogs?|goose|geese|cats?|rats?|pon(?:y|ies))\b/, 'animal_handling'], [/\b(track(?:s|ing)?|forage[sd]?|surviv\w*|hunt(?:s|ing)?|navigat\w*)\b/, 'survival'], [/\b(drink(?:s|ing)?|chug(?:s|ging)?|hold (?:my|his|her) liquor|endure[sd]?|stomach)\b/, 'con']];
 export function mapFreeText(text) {
   const t = String(text || '').toLowerCase(); for (const [re, skill] of MAP) if (re.test(t)) return { skill, why: `matched "${t.match(re)[0]}"` };
   return { skill: null, why: 'no keyword: the GM picks the check (or rules it needs no roll)' };
 }
-const NO_CHECK = new Set(['dodge', 'help', 'dash', 'disengage', 'attack', 'potion']);
+const NO_CHECK = new Set(['dodge', 'help', 'dash', 'disengage', 'attack', 'potion', 'cast']);
 // Battle-orders "something else": closest legal 5e action + which slot it uses. Default slot is the Action.
 export function mapCombatWriteIn(text) {
   const raw = String(text || ''); const t = raw.toLowerCase();
   let slot = 'action';
   if (/\bas (a |my )?bonus( action)?\b/.test(t) || /\bbonus action\b/.test(t) || /\bdrink (a |my )?(potion|vial)\b/.test(t)) slot = 'bonus';
   else if (/\bas (a |my )?move\b/.test(t) || /^(i )?(move|reposition|close in|hold (position|here)|stay (put|here))\b/.test(t)) slot = 'move';
+  if (/\btrue strike\b/.test(t)) {
+    return { slot, do: 'cast', spell: 'true_strike', skill: null, why: 'mapped to True Strike', needsCheck: false, ranged: /\branged\b/.test(t), melee: /\bmelee\b/.test(t) };
+  }
   const acts = [
     [/grappl|wrestl|grab (him|her|them|it|the)|hold (him|her|them) (down|still)/, 'grapple', 'athletics'],
     [/shove|push (him|her|them|it|the)|knock (him|her|them) (down|prone|over)|\btrip\b/, 'shove', 'athletics'],
@@ -92,7 +95,8 @@ export function applyCombatWriteIn(orders, entry) {
   const r = { ...(orders.thisRound || {}) };
   const prev = r.action || {};
   const ally = d === 'help' || prev.target === 'ally_lowest' || prev.target === 'self';
-  const act = { do: d, target: ally && d === 'help' ? (prev.target === 'self' ? 'self' : (prev.target || 'ally_lowest')) : (prev.target || 'nearest'),
+  const act = { do: d, target: d === 'cast' && mapped.spell === 'true_strike' ? (prev.target && prev.target !== 'self' ? prev.target : 'nearest') : ally && d === 'help' ? (prev.target === 'self' ? 'self' : (prev.target || 'ally_lowest')) : (prev.target || 'nearest'),
+    ...(mapped.spell ? { spell: mapped.spell } : {}), ...(mapped.ranged ? { ranged: true } : {}), ...(mapped.melee ? { melee: true } : {}),
     ...(writeInNeedsCheck(mapped) ? { skill: entry.check.skill, dc: entry.check.dc, word: entry.dcCall?.word, text } : {}) };
   if (slot === 'bonus') r.bonus = act;
   else if (slot === 'move') {
@@ -235,14 +239,15 @@ export function resolveNight(g, scene, plan, { seed, now = Date.now(), early = f
   let lootDivide = [], carts = {}, cashed = 0;
   if (plan.lootMode && plan.lootMode !== (g.state.party.lootMode || 'needgreed')) L.setLootMode(g, plan.lootMode);
   if (g.state.loot?.pending?.length) { const ch = {}; for (const e of plan.entries) if (e.loot) ch[e.cid] = e.loot; lootDivide = L.divideLoot(g, ch); }
-  for (const e of plan.entries) if (e.cart?.length) carts[e.cid] = SH.applyCart(g, e.cid, e.cart, scene.shop || null);
+  const shops = SH.sceneShops(scene);
+  for (const e of plan.entries) if (e.cart?.length) carts[e.cid] = SH.applyCart(g, e.cid, e.cart, shops.length ? shops : null);
   // 0b. Phase 5 between-scene business, each an engine event (or a refusal with the engine's reason): level-ups chosen
   // on the level-up screen, spells cast outside battle (healing after last night's fight), Wizard spellbook copying.
   const between = {}; const tryDo = (cid, what, fn) => { const i0 = g.log.length; try { fn(); (between[cid] = between[cid] || []).push({ what, ok: true, lines: g.log.slice(i0).flatMap(ev => ev.notes || []) }); } catch (err) { if (!(err instanceof A.GameError)) throw err; (between[cid] = between[cid] || []).push({ what, ok: false, why: err.message }); } };
   for (const e of plan.entries) if (e.levelUp) tryDo(e.cid, `Level ${g.state.chars[e.cid].level + 1}`, () => A.levelUp(g, e.cid, e.levelUp));
   for (const e of plan.entries) for (const c of e.casts || []) tryDo(e.cid, `Cast ${SRD.spells[c.spell]?.name || c.spell}`, () => A.castOutOfCombat(g, e.cid, c.spell, c.level || SRD.spells[c.spell]?.level || 1, (c.targets || [e.cid]).map(t => t === 'self' ? e.cid : t), {}));
   for (const e of plan.entries) for (const c of e.copy || []) tryDo(e.cid, `Copy ${SRD.spells[c.spell]?.name || c.spell}`, () => A.copyToSpellbook(g, e.cid, c.spell, { fromScrollUid: c.scroll || null }));
-  if (scene.shop && (g.state.party.stash || []).some(x => x.cash || g.state.party.lootMode === 'party')) cashed = L.sellStash(g, { valuablesOnly: g.state.party.lootMode !== 'party' }) || 0;
+  if (shops.length && (g.state.party.stash || []).some(x => x.cash || g.state.party.lootMode === 'party')) cashed = L.sellStash(g, { valuablesOnly: g.state.party.lootMode !== 'party' }) || 0;
   // 1. assists first (Help gives advantage to the named ally's check)
   const advFor = new Set(plan.entries.filter(e => e.kind !== 'absent' && e.assist).map(e => e.assist));
   for (const e of plan.entries) {
@@ -364,7 +369,7 @@ export function openNight(g, scene, { seed, dateISO }) {
   g.openNight(scene.n, seed); const cut = cutoffMs(dateISO);
   return { n: scene.n, id: scene.id, adventure: scene.adventure, title: scene.title, place: scene.place, bg: scene.bg, time: scene.time, prose: scene.prose, quote: scene.quote || null, gmNote: scene.playerNote || null, dcScale: scene.dcScale || DC_SCALE_CURRENT,
     moves: (scene.moves || []).map(m => ({ id: m.id, label: m.label, tags: m.tags || [], word: m.check ? A.difficultyWord(m.check.dc) : null, skill: m.check ? checkLabel(m.check.skill) : null, skillKey: m.check?.skill || null, hint: m.hint || null })),
-    battle: !!scene.battle, shop: scene.shop || null, quest: scene.quest || null, rest: restInfo(scene), commit: commit(seed), cutoffMs: cut, date: dateISO, status: 'open' };
+    battle: !!scene.battle, shop: SH.sceneShops(scene)[0] || scene.shop || null, shops: SH.sceneShops(scene).length ? SH.sceneShops(scene) : null, quest: scene.quest || null, rest: restInfo(scene), commit: commit(seed), cutoffMs: cut, date: dateISO, status: 'open' };
 }
 // what the players see about tonight's rest before it happens (kind, water, the risk of an interruption)
 export function restInfo(scene) { const v = scene.after?.rest || scene.after?.victory?.rest; if (!v) return null; const r = typeof v === 'string' ? { kind: v } : v;

@@ -93,6 +93,8 @@ export function spellTargeting(id) {
   const sp = SRD.spells[id]; const m = spellModel(id); if (!sp || !m) return { side: 'enemy', self: false, notSelf: false, multi: 0, range: 60, kind: 'gm' };
   const range = parseInt(sp.range) || (/touch/i.test(sp.range || '') ? 5 : /self/i.test(sp.range || '') ? 0 : 60);
   const selfRange = /^self/i.test(sp.range || '') || !!m.self;
+  // True Strike is Self-range in the SRD because you enchant the weapon, but the attack targets a foe.
+  if (id === 'true_strike' || m.kind === 'true_strike') return { side: 'enemy', self: false, notSelf: true, multi: 0, range: 60, kind: 'true_strike' };
   if (m.kind === 'summon' || (selfRange && m.kind !== 'debuff' && m.kind !== 'save' && m.kind !== 'attack' && m.kind !== 'burst' && m.kind !== 'auto_hit')) {
     return { side: 'self', self: true, notSelf: false, multi: 0, range, kind: m.kind };
   }

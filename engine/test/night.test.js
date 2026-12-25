@@ -37,6 +37,18 @@ test('free text maps to a suggested check; unknown text leaves it to the GM', ()
   assert.equal(N.mapFreeText('I sneak behind the bar').skill, 'stealth'); assert.equal(N.mapFreeText('pick the lock on the cash box').skill, 'sleight_of_hand');
   assert.equal(N.mapFreeText('I examine the ledger').skill, 'investigation'); assert.equal(N.mapFreeText('I order a sandwich').skill, null);
 });
+test('planner keywords use word boundaries and do not fire on freight, concentration, catchy, or narrative force', () => {
+  assert.equal(N.mapFreeText('slip along the stacked freight crates').skill, null);
+  assert.equal(N.mapFreeText('keep concentration').skill, null);
+  assert.notEqual(N.mapFreeText('keep concentration on the spell').skill, 'animal_handling');
+  assert.equal(N.mapFreeText('a catchy street ballad').skill, null);
+  assert.equal(N.mapFreeText('force the smugglers to come to you').skill, null);
+  assert.equal(N.mapFreeText('force open the warehouse door').skill, 'athletics');
+  assert.equal(N.mapFreeText('calm the rat in the crate').skill, 'animal_handling');
+  assert.equal(N.mapCombatWriteIn('True strike ranged on nearest').do, 'cast');
+  assert.equal(N.mapCombatWriteIn('True strike ranged on nearest').spell, 'true_strike');
+  assert.equal(N.mapCombatWriteIn('True strike ranged on nearest').ranged, true);
+});
 test('scene night: absentee follows safely with no roll; every check shows word before and DC after; seed hash verifies', () => {
   const { g, players } = table(); const r = play(g, players, 1, N1);
   const pip = r.entries.find(e => e.pid === 'p4'); assert.equal(pip.kind, 'absent'); assert.equal(pip.check, undefined);
