@@ -627,7 +627,16 @@ async function onClick(e) {
         const result = T.results[night] || T.results[T.n];
         if (result?.battle && !result.battle.started) {
           const manifest = await loadCutinManifest();
-          await playBattle(result, { finisherOnly: t === 'playfinisher', manifest });
+          const narr = recapNarrationOf(result);
+          const recapReplay = t === 'replayround' && !!narr;
+          await playBattle(result, {
+            finisherOnly: t === 'playfinisher',
+            manifest,
+            recapMode: recapReplay,
+            captions: recapReplay ? splitRecapCaptions(narr) : null,
+            summaryHtml: recapReplay ? recapEndCardHtml(night, result) : '',
+            onReadFull: recapReplay ? () => { openFullRecap(night).catch(e => console.warn('full recap', e)); } : null,
+          });
         }
         return;
       }
