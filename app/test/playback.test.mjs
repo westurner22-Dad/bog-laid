@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url';
 import {
   heroSlug, resolveCutin, compilePlayback, finisherBeats, hasFinisher, playbackControlsHtml,
   manifestAssetFiles, collectBeatAssetUrls, listedAssetPath, CUTIN_ASSET_ROOT,
+  recapNarrationOf, splitRecapCaptions, distributeCaptions, captionHoldMs, canAutoPlayBattleRecap,
+  recapOutcomeLabel, TIMING,
 } from '../playback.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -222,4 +224,63 @@ test('compiled beats never point at a cut-in file missing from the manifest', ()
     assert.ok(listedAssetPath(manifest, slug, file), url);
     assert.ok(existsSync(join(root, 'assets/cutins', slug, file)), url);
   }
+});
+
+test('splitRecapCaptions breaks GM narration into readable sentence captions', () => {
+  const text = 'Biggus held the Wet Whistle door. Yäest mocked Sergeant Brask, and the mace missed. The grey sashes left one notice on the wood.';
+  const caps = splitRecapCaptions(text);
+  assert.equal(caps.length, 3);
+  assert.match(caps[0], /Wet Whistle door/);
+  assert.match(caps[1], /mocked Sergeant Brask/);
+  assert.match(caps[2], /one notice/);
+  assert.deepEqual(splitRecapCaptions(''), []);
+  assert.equal(recapNarrationOf({ recap: 'Fallback recap line.' }), 'Fallback recap line.');
+  assert.equal(recapNarrationOf({ narration: 'Published GM prose.', recap: 'ignored' }), 'Published GM prose.');
+});
+
+test('splitRecapCaptions keeps a Previously lead-in on the opening caption', () => {
+  const caps = splitRecapCaptions('Previously: Biggus set Shield of Faith on Yäest. The south sash was already down.');
+  assert.equal(caps.length, 2);
+  assert.match(caps[0], /^Previously: Biggus set Shield of Faith/);
+  assert.doesNotMatch(caps[1], /^Previously:/);
+});
+
+test('distributeCaptions rotates narration across playback beats and lengthens hold time', () => {
+  const compiled = compilePlayback({
+    entries: [{ name: 'Biggus Dickus', say: 'Hold the door!' }],
+    battle: partyBattle({
+      lines: [
+        'Biggus Dickus → Sergeant Brask (Longsword): d20 18 +6 = 24 vs AC 15 — hit. 8 slashing.',
+        'Sergeant Brask → Biggus Dickus (Mace): d20 12 +5 = 17 vs AC 19 — miss.',
+        'Yäest of Nutrient → Sergeant Brask (Vicious Mockery): d20 16 +5 = 21 vs AC 15 — hit. 6 psychic.',
+      ],
+    }),
+  }, manifest);
+  assert.ok(compiled.beats.length >= 3);
+  const captions = splitRecapCaptions('Biggus cut Brask at the door. The sergeant swung and missed. Yäest mocked the last grey sash.');
+  const mapped = distributeCaptions(compiled.beats, captions);
+  assert.equal(mapped.length, compiled.beats.length);
+  assert.ok(mapped.every(b => b.caption));
+  assert.equal(mapped[0].caption, captions[0]);
+  assert.ok(mapped.some(b => b.caption === captions[captions.length - 1]));
+  assert.ok(mapped[0].durationMs >= TIMING.captionMin);
+  assert.ok(captionHoldMs(captions[0], TIMING.standard) >= compiled.beats[0].durationMs);
+  const joined = mapped.map(b => b.caption).join(' ');
+  for (const cap of captions) assert.ok(joined.includes(cap), cap);
+});
+
+test('battle-night auto-recap eligibility requires a resolved fight with beats and skips reduced motion', () => {
+  const battle = partyBattle({
+    lines: ['Biggus Dickus → Sergeant Brask (Longsword): d20 18 +6 = 24 vs AC 15 — hit. 8 slashing.'],
+  });
+  const result = { narration: 'Biggus held the door.', battle };
+  const compiled = compilePlayback(result, manifest);
+  assert.equal(canAutoPlayBattleRecap(result, compiled), true);
+  assert.equal(canAutoPlayBattleRecap(result, compiled, { reducedMotion: true }), false);
+  assert.equal(canAutoPlayBattleRecap(result, compiled, { norecap: true }), false);
+  assert.equal(canAutoPlayBattleRecap({ narration: 'A quiet night at the bar.' }, { beats: [] }), false);
+  assert.equal(canAutoPlayBattleRecap({ battle: { started: true, lines: [] } }, { beats: [{ kind: 'hero_attack' }] }), false);
+  assert.equal(canAutoPlayBattleRecap({ battle }, { beats: [] }), false);
+  assert.equal(recapOutcomeLabel({ battle: { status: 'victory', round: 3 } }), 'Victory');
+  assert.equal(recapOutcomeLabel({ battle: { unfinished: true, round: 2, status: 'awaiting_orders' } }), 'Round 2 complete');
 });

@@ -20,7 +20,7 @@ import { reelFor, reelHtml } from './content/battle-reels.js';
 import { currentMissions, suggestedIdeas, pickWriteIn, ruledCheckLine, MAIN_QUEST } from './content/missions.js';
 import { mapHtml as spriteMap, initStripHtml, foeLabel, installMapFit, toggleMapZoom, woundTier } from './content/battle-sprites.js?v=20261225-phase1';
 import { validatePrelock, extractIntentPreview, intentOverlayHtml, equippedWeapons, weaponLabel, availableHazards, liveTelegraphs } from './prelock.js';
-import { playbackControlsHtml, playBattle, loadCutinManifest } from './playback.js';
+import { playbackControlsHtml, playBattle, loadCutinManifest, compilePlayback, canAutoPlayBattleRecap, recapNarrationOf, splitRecapCaptions, recapOutcomeLabel } from './playback.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const md = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>');
@@ -449,10 +449,12 @@ function recapView(k) {
   const reel = reelHtml(reelFor(k, T.scenes[k]?.id || r.sceneId || r.scene));
   const checks = r.entries.filter(e => e.check);
   const checkList = checks.length ? `<div class="card"><h2>Ruled checks</h2><ul class="list">${checks.map(e => { const line = ruledCheckLine(e); const how = e.kind === 'free' || e.kind === 'orders' && e.text ? 'write-in' : (e.kind === 'move' ? 'suggested move' : e.kind); return `<li>${AV(e.pid)}<div style="flex:1;min-width:0"><b>${esc(first(e.name))}</b> \u00b7 ${esc(how)}<div class="meta">${line ? esc(line) : esc((e.check.label || e.check.skill || '') + ' DC ' + e.check.dc)}</div></div><span class="r">${e.check.ok ? 'Success' : 'Failure'}</span></li>`; }).join('')}</ul><div class="note">Write-ins are called on the night\u2019s scale: Easy 6, Medium 11, or Hard 16 from Night 38 on.</div></div>` : '';
-  return `${reel}<div class="card"><div class="eyebrow">Chronicle \u00b7 Night ${k}</div><div class="title">${esc(r.title)}</div>${(r.narration || '').split(/\n\s*\n/).slice(0, 2).map(p => `<p class="prose">${md(p)}</p>`).join('')}</div>
+  const fight = r.battle && !r.battle.started ? `<div class="card dark"><h2>The fight</h2><div class="meta" style="color:#cdb27a;margin-top:6px">${esc(r.battle.name)} \u00b7 through round ${r.battle.round} \u00b7 ${r.battle.unfinished ? `saved, resumes Night ${k + 1}` : esc(r.battle.status)}${r.battle.stop ? ` \u00b7 stopped: ${esc(r.battle.stop.text)}` : ''}</div>${playbackControlsHtml(r)}</div>` : '';
+  return `${reel}<div class="card"><div class="eyebrow">Chronicle \u00b7 Night ${k}</div><div class="title">${esc(r.title)}</div></div>
+   ${fight}
+   <div class="card">${(r.narration || '').split(/\n\s*\n/).slice(0, 2).map(p => `<p class="prose">${md(p)}</p>`).join('')}</div>
    ${checkList}
    ${best.length ? `<div class="card dark"><h2>Dice of the night</h2>${best.map(e => `<div class="row" style="margin-top:9px;gap:12px">${D20(e.check.nat, e.check.nat === 20 ? '#b8862a' : e.check.nat === 1 ? '#7a1a1f' : '#2c6a8a')}<div><b style="font:700 14px Cinzel,serif;color:#f0d58a">${esc(first(e.name))} \u00b7 ${esc(e.label || 'something else')}</b><div class="meta" style="color:#cdb27a">${ruledCheckLine(e) ? esc(ruledCheckLine(e)) + ' \u00b7 ' : ''}${e.check.nat} ${e.check.parts.map(p => `${sgn(p.v).replace('+', '+ ').replace('\u2212', '\u2212 ')} ${esc(p.src)}`).join(' ')} = ${e.check.total} vs DC ${e.check.dc}. ${e.check.ok ? 'Success.' : 'Failure.'}</div></div></div>`).join('')}</div>` : ''}
-   ${r.battle && !r.battle.started ? `<div class="card dark"><h2>The fight</h2><div class="meta" style="color:#cdb27a;margin-top:6px">${esc(r.battle.name)} \u00b7 through round ${r.battle.round} \u00b7 ${r.battle.unfinished ? `saved, resumes Night ${k + 1}` : esc(r.battle.status)}${r.battle.stop ? ` \u00b7 stopped: ${esc(r.battle.stop.text)}` : ''}</div>${playbackControlsHtml(r)}</div>` : ''}
    <div class="card"><h2>The heroes</h2><ul class="list">${T.players.map(p => { const c = ch(p.cid); const s = sheetOf(p.cid); const e = r.entries.find(x => x.pid === p.pid);
      return `<li>${AV(p.pid)}<div style="flex:1;min-width:0"><b>${esc(p.name)}</b><div class="meta">HP ${c.hp.cur}/${s.hpMax}${c.inspiration ? ' \u00b7 Heroic Inspiration \u2726' : ''}${e?.kind === 'absent' ? ` \u00b7 absent (${STANCE_TXT[e.stance || stanceOf(p.pid)]})` : ''}${r.sheetChanges.filter(x => x.cid === p.cid && x.what !== 'XP').map(x => ` \u00b7 ${esc(x.what)} ${esc(x.delta)}`).join('')}</div></div><span class="r" style="color:#2f6a2c">${esc(xpBy(p.cid))}</span></li>`; }).join('')}</ul>
    <div class="meta" style="margin-top:8px"><b>Party XP</b> \u00b7 ${xpAvg.toLocaleString()} / ${nx.toLocaleString()} to level ${lvAvg + 1} (average)</div><div class="xpbar"><i style="width:${Math.min(100, Math.round(100 * xpAvg / nx))}%"></i></div></div>
@@ -486,11 +488,52 @@ function recapPopupHtml(k, r) {
   const narr = `<div class="card"><h2>The GM narrates</h2>${(r.narration || '').split(/\n\s*\n/).map(p => `<p class="prose" style="font-size:15.5px">${md(p)}</p>`).join('')}</div>`;
   const checks = (r.entries || []).filter(e => e.check && (e.kind === 'free' || (e.kind === 'orders' && e.text) || e.dcCall));
   const ruled = checks.length ? `<div class="card"><h2>Write-in checks</h2><ul class="list">${checks.map(e => `<li>${AV(e.pid)}<div style="flex:1;min-width:0"><b>${esc(first(e.name))}</b><div class="meta">${esc(ruledCheckLine(e) || ((e.check.skill || '') + ' DC ' + e.check.dc))}</div></div></li>`).join('')}</ul></div>` : '';
-  return `<div class="recappop-in"><div class="card dark"><div class="eyebrow" style="color:#cdb27a">Night ${k} \u00b7 the recap</div><div class="title" style="color:#f0d58a">${esc(r.title || '')}</div></div>${reel}${front}${narr}${recapSheetHtml(r)}${ruled}<button class="btn gold back" data-recapclose="1">Back to the table</button></div>`;
+  const fight = r.battle && !r.battle.started ? `<div class="card dark"><h2>The fight</h2><div class="meta" style="color:#cdb27a;margin-top:6px">${esc(r.battle.name || '')}${r.battle.round != null ? ` \u00b7 through round ${r.battle.round}` : ''}${r.battle.status ? ` \u00b7 ${esc(r.battle.status)}` : ''}</div>${playbackControlsHtml(r)}</div>` : '';
+  return `<div class="recappop-in"><div class="card dark"><div class="eyebrow" style="color:#cdb27a">Night ${k} \u00b7 the recap</div><div class="title" style="color:#f0d58a">${esc(r.title || '')}</div></div>${fight}${reel}${front}${narr}${recapSheetHtml(r)}${ruled}<button class="btn gold back" data-recapclose="1">Back to the table</button></div>`;
+}
+function reducedMotionPref() {
+  try { return !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches; } catch { return false; }
+}
+function recapEndCardHtml(k, r) {
+  const outcome = recapOutcomeLabel(r);
+  return `<div class="pb-end" data-pbend="1">
+    <div class="eyebrow">Night ${k} \u00b7 the recap</div>
+    <div class="title">${esc(r.title || '')}</div>
+    <div class="meta">${esc(outcome)}${r.battle?.name ? ` \u00b7 ${esc(r.battle.name)}` : ''}</div>
+    ${recapSheetHtml(r)}
+    <div class="pb-end-actions">
+      <button type="button" class="btn gold" data-pbback="1">Back to the table</button>
+      <button type="button" class="btn" data-pbreplay="1">Replay</button>
+      <button type="button" class="btn ghost" data-pbread="1">Read full recap</button>
+    </div>
+  </div>`;
+}
+async function openFullRecap(k) {
+  T.view = 'recap'; T.k = k; T._top = true;
+  await resultOf(k);
+  if (k + 1 <= T.n) T.scenes[k + 1] = T.scenes[k + 1] || await store.scene(k + 1);
+  render();
 }
 async function maybeRecapPopup() {
   if (T.view !== 'table' || !T.n || q.get('norecap')) return; const k = T.scene?.status === 'resolved' ? T.n : T.n - 1; if (k < 1 || seenNights().includes(k)) return;
-  const r = await resultOf(k).catch(() => null); if (!r?.narration) return;
+  const r = await resultOf(k).catch(() => null); if (!recapNarrationOf(r)) return;
+  const reduced = reducedMotionPref();
+  if (canAutoPlayBattleRecap(r, null, { reducedMotion: reduced })) {
+    const manifest = await loadCutinManifest();
+    const compiled = compilePlayback(r, manifest);
+    if (canAutoPlayBattleRecap(r, compiled, { reducedMotion: reduced })) {
+      await playBattle(r, {
+        manifest,
+        recapMode: true,
+        captions: splitRecapCaptions(recapNarrationOf(r)),
+        summaryHtml: recapEndCardHtml(k, r),
+        onClose: () => markSeen(k),
+        onFinish: () => markSeen(k),
+        onReadFull: () => { markSeen(k); openFullRecap(k).catch(e => console.warn('full recap', e)); },
+      });
+      return;
+    }
+  }
   const el = document.createElement('div'); el.className = 'recappop'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', `Night ${k} recap`); el.innerHTML = recapPopupHtml(k, r);
   const close = () => { markSeen(k); el.remove(); document.body.classList.remove('popopen'); document.removeEventListener('keydown', onKey); };
   const onKey = e => { if (e.key === 'Escape') close(); };

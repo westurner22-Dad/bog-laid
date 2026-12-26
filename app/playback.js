@@ -18,6 +18,9 @@ export const TIMING = {
   minHighlight: 2200,
   maxHighlight: 2800,
   budgetMs: 12000,
+  captionMin: 2200,
+  captionMax: 4200,
+  captionWordMs: 170,
 };
 
 const SIGNATURE_RE = /\b(Divine Smite|Searing Smite|Thunderous Smite|Wrathful Smite|Branding Smite|Banishing Smite|Sorcerous Burst|Lute Shockwave|Club Smash|Stunning Strike|Sneak Attack)\b/i;
@@ -565,6 +568,75 @@ export function playbackControlsHtml(input) {
   </div>`;
 }
 
+export function recapNarrationOf(result) {
+  return String(result?.narration || result?.recap || '').trim();
+}
+
+export function splitRecapCaptions(text) {
+  let raw = String(text || '').replace(/\r/g, '').trim();
+  if (!raw) return [];
+  raw = raw.replace(/\*\*(.+?)\*\*/g, '$1').replace(/\*(.+?)\*/g, '$1');
+  let previously = false;
+  if (/^Previously:\s*/i.test(raw)) {
+    previously = true;
+    raw = raw.replace(/^Previously:\s*/i, '').trim();
+  }
+  const chunks = raw.split(/\n\s*\n/).map(p => p.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const sentences = [];
+  for (const chunk of chunks.length ? chunks : [raw.replace(/\s+/g, ' ').trim()]) {
+    const bits = chunk.split(/(?<=[.!?])\s+/).map(s => s.trim()).filter(Boolean);
+    for (const bit of bits) {
+      if (bit.length > 150 && /[;,]/.test(bit)) {
+        const clauses = bit.split(/(?<=[;,:])\s+/).map(s => s.trim()).filter(Boolean);
+        if (clauses.length > 1) sentences.push(...clauses);
+        else sentences.push(bit);
+      } else sentences.push(bit);
+    }
+  }
+  if (!sentences.length && raw) sentences.push(raw.replace(/\s+/g, ' ').trim());
+  if (previously && sentences.length) {
+    sentences[0] = `Previously: ${sentences[0].replace(/^Previously:\s*/i, '')}`;
+  }
+  return sentences;
+}
+
+export function captionHoldMs(caption, baseMs = TIMING.standard) {
+  const words = String(caption || '').trim().split(/\s+/).filter(Boolean).length;
+  if (!words) return baseMs;
+  const read = 1000 + words * TIMING.captionWordMs;
+  return Math.max(baseMs || TIMING.standard, Math.min(TIMING.captionMax, Math.max(TIMING.captionMin, read)));
+}
+
+export function distributeCaptions(beats, captions) {
+  const list = Array.isArray(beats) ? beats : [];
+  const caps = (captions || []).map(c => String(c || '').trim()).filter(Boolean);
+  if (!list.length) return [];
+  if (!caps.length) return list.map(b => ({ ...b }));
+  return list.map((b, i) => {
+    const start = Math.floor(i * caps.length / list.length);
+    const end = Math.max(start + 1, Math.floor((i + 1) * caps.length / list.length));
+    const caption = caps.slice(start, end).join(' ');
+    return { ...b, caption, durationMs: captionHoldMs(caption, b.durationMs) };
+  });
+}
+
+export function canAutoPlayBattleRecap(result, compiled = null, opts = {}) {
+  if (opts.norecap || opts.reducedMotion) return false;
+  if (!result?.battle || result.battle.started) return false;
+  const c = compiled || compilePlayback(result, opts.manifest || { heroes: {} });
+  return Array.isArray(c?.beats) && c.beats.length > 0;
+}
+
+export function recapOutcomeLabel(result) {
+  const b = result?.battle;
+  if (!b) return '';
+  if (b.cleared === 'victory' || b.status === 'victory') return 'Victory';
+  if (b.cleared === 'defeat' || b.status === 'defeat') return 'Defeat';
+  if (b.unfinished) return `Round ${b.round} complete`;
+  if (b.status && b.status !== 'awaiting_orders') return String(b.status).replace(/_/g, ' ');
+  return b.round != null ? `Round ${b.round} complete` : '';
+}
+
 export function beatStageHtml(beat, { reducedMotion = false } = {}) {
   if (!beat) return '';
   const motion = reducedMotion ? ' reduced' : '';
@@ -644,52 +716,128 @@ export function expandPlayBeats(beats) {
   return out;
 }
 
-export async function playCompiled(compiled, { finisherOnly = false, reducedMotion = reducedMotionPref() } = {}) {
+function compactEndHtml() {
+  return `<div class="pb-end compact" data-pbend="1">
+    <div class="title">Round complete</div>
+    <div class="pb-end-actions">
+      <button type="button" class="btn gold" data-pbreplay="1">Replay</button>
+      <button type="button" class="btn" data-pbback="1">Close</button>
+    </div>
+  </div>`;
+}
+
+export async function playCompiled(compiled, {
+  finisherOnly = false,
+  reducedMotion = reducedMotionPref(),
+  recapMode = false,
+  captions = null,
+  summaryHtml = '',
+  onClose = null,
+  onFinish = null,
+  onReadFull = null,
+} = {}) {
   if (typeof document === 'undefined') return null;
-  const beats = expandPlayBeats(finisherOnly ? finisherBeats(compiled) : (compiled?.beats || []));
+  let beats = expandPlayBeats(finisherOnly ? finisherBeats(compiled) : (compiled?.beats || []));
+  if (captions?.length) beats = distributeCaptions(beats, captions);
   if (!beats.length) return null;
   document.querySelector('.pb-overlay')?.remove();
   const overlay = document.createElement('div');
   overlay.className = 'pb-overlay';
   overlay.setAttribute('role', 'dialog');
   overlay.setAttribute('aria-modal', 'true');
-  overlay.setAttribute('aria-label', 'Battle playback');
-  overlay.innerHTML = `<div class="pb-chrome"><button type="button" class="btn sm gold pb-skip" data-pbskip="1">Skip</button><button type="button" class="btn sm ghost pb-close" data-pbclose="1">Close</button></div><div class="pb-board"></div><div class="pb-hint">Tap to advance · Esc to close</div>`;
+  overlay.setAttribute('aria-label', recapMode ? 'Battle recap playback' : 'Battle playback');
+  overlay.innerHTML = `<div class="pb-chrome"><button type="button" class="btn sm gold pb-skip" data-pbskip="1">Skip</button><button type="button" class="btn sm ghost pb-close" data-pbclose="1" aria-label="Close">×</button></div><div class="pb-board"></div><div class="pb-caption" hidden></div><div class="pb-hint">Tap to advance · Esc to close</div>`;
   document.body.appendChild(overlay);
   document.body.classList.add('pb-open');
   const board = overlay.querySelector('.pb-board');
-  let i = 0; let timer = null; let closed = false;
+  const captionEl = overlay.querySelector('.pb-caption');
+  const skipBtn = overlay.querySelector('[data-pbskip]');
+  let i = 0; let timer = null; let closed = false; let ending = false; let finished = false;
+  const hideCaption = () => {
+    captionEl.hidden = true;
+    captionEl.textContent = '';
+    overlay.classList.remove('has-caption');
+  };
   const close = () => {
     if (closed) return; closed = true;
     clearTimeout(timer);
     overlay.remove();
     document.body.classList.remove('pb-open');
     document.removeEventListener('keydown', onKey);
+    try { onClose?.(); } catch {}
+  };
+  const showEnd = () => {
+    if (closed) return;
+    ending = true;
+    clearTimeout(timer);
+    hideCaption();
+    if (skipBtn) skipBtn.hidden = true;
+    overlay.classList.add('pb-ended');
+    board.innerHTML = recapMode && summaryHtml ? summaryHtml : compactEndHtml();
+    if (!finished) {
+      finished = true;
+      try { onFinish?.(); } catch {}
+    }
   };
   const show = () => {
-    if (closed) return;
-    if (i >= beats.length) { close(); return; }
+    if (closed || ending) return;
+    if (i >= beats.length) { showEnd(); return; }
     const beat = beats[i++];
     board.innerHTML = beatStageHtml(beat, { reducedMotion });
+    if (beat.caption) {
+      captionEl.hidden = false;
+      captionEl.textContent = beat.caption;
+      overlay.classList.add('has-caption');
+    } else hideCaption();
     const bar = board.querySelector('.pb-hp i');
     if (bar) requestAnimationFrame(() => { bar.style.width = (bar.dataset.to || '0') + '%'; });
     board.querySelector('video')?.play?.().catch(() => {});
     const wait = reducedMotion ? TIMING.reduced : (beat.durationMs || TIMING.standard);
     timer = setTimeout(show, wait);
   };
-  const advance = () => { clearTimeout(timer); show(); };
+  const replay = () => {
+    if (closed) return;
+    ending = false;
+    i = 0;
+    if (skipBtn) skipBtn.hidden = false;
+    overlay.classList.remove('pb-ended');
+    show();
+  };
+  const advance = () => { if (ending) return; clearTimeout(timer); show(); };
   const onKey = e => { if (e.key === 'Escape') close(); };
   overlay.addEventListener('click', e => {
-    if (e.target.closest('[data-pbclose], [data-pbskip]')) { close(); return; }
+    if (e.target.closest('[data-pbclose], [data-pbback]')) { close(); return; }
+    if (e.target.closest('[data-pbskip]')) {
+      if (recapMode) showEnd();
+      else close();
+      return;
+    }
+    if (e.target.closest('[data-pbreplay]')) { replay(); return; }
+    if (e.target.closest('[data-pbread]')) {
+      close();
+      try { onReadFull?.(); } catch {}
+      return;
+    }
+    if (ending) return;
     advance();
   });
   document.addEventListener('keydown', onKey);
   show();
-  return { close, overlay };
+  return { close, overlay, replay };
 }
 
-export async function playBattle(input, { finisherOnly = false, manifest = null } = {}) {
+export async function playBattle(input, {
+  finisherOnly = false,
+  manifest = null,
+  recapMode = false,
+  captions = null,
+  summaryHtml = '',
+  onClose = null,
+  onFinish = null,
+  onReadFull = null,
+} = {}) {
   const man = manifest || await loadCutinManifest();
   const compiled = compilePlayback(input, man);
-  return playCompiled(compiled, { finisherOnly });
+  const caps = captions || (recapMode ? splitRecapCaptions(recapNarrationOf(input)) : null);
+  return playCompiled(compiled, { finisherOnly, recapMode, captions: caps, summaryHtml, onClose, onFinish, onReadFull });
 }
