@@ -526,6 +526,8 @@ body.pb-open{overflow:hidden}
 .pb-end .card{background:#24180f;border-color:#5b4229;color:#efe0bb}
 .pb-end .card h2{color:#f0d58a}
 .pb-end .list li{border-color:#5b4229}
+.pb-end .card .list .r{color:#f3e0b0}
+.pb-end .card .list .r.warn{color:#ffb089}
 .pb-end .btn.ghost{color:#f0d58a;border-color:#8e6a1e}
 .pb-end-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .pb-end-actions .btn{width:auto;flex:1 1 140px}
