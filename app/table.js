@@ -18,7 +18,8 @@ import { actionSpells, bonusSpells, smiteSpells, bonusFeatures, actionFeatures, 
 import { TWO_WEAPON_NIGHT } from '../engine/src/character.js';
 import { reelFor, reelHtml } from './content/battle-reels.js';
 import { currentMissions, suggestedIdeas, pickWriteIn, ruledCheckLine, MAIN_QUEST } from './content/missions.js';
-import { mapHtml as spriteMap, initStripHtml, foeLabel, installMapFit, toggleMapZoom, woundTier } from './content/battle-sprites.js?v=20261225-phase1';
+import { mapHtml as spriteMap, initStripHtml, foeLabel, installMapFit, toggleMapZoom, woundTier } from './content/battle-sprites.js?v=20261228-gorlock';
+import { shouldShowGorlockMk4, gorlockMk4DecorHtml } from './content/gorlock-mk4.js?v=20261228-gorlock';
 import { validatePrelock, extractIntentPreview, intentOverlayHtml, equippedWeapons, weaponLabel, availableHazards, liveTelegraphs } from './prelock.js';
 import { playbackControlsHtml, playBattle, loadCutinManifest, compilePlayback, canAutoPlayBattleRecap, recapNarrationOf, splitRecapCaptions, recapOutcomeLabel } from './playback.js';
 
@@ -220,9 +221,17 @@ function tableView() {
 }
 
 // ---------- battle ----------
+function gorlockMk4Visible() {
+  return shouldShowGorlockMk4({ battle: true, game: T.game, campaign: T.camp });
+}
+function gorlockMk4Decor(view) {
+  const round = view?.round || T.game?.state?.encounter?.round || 1;
+  return gorlockMk4DecorHtml(view, { show: gorlockMk4Visible(), round, tipOpen: !!T.gorlockTip });
+}
 function mapHtml(view, opts = {}) {
   const zones = view?.zones || T.game?.state?.encounter?.zones || [];
-  return spriteMap({ ...view, zones, squareFt: view?.squareFt || ((T.game?.state?.encounter?.startedNight || 0) >= RULES_V2_NIGHT || T.game?.state?.meta?.allRulesOn ? 10 : 5) }, { ...opts, intentHtml: opts.intentHtml ?? intentHtmlForMap(), isMe: pid => pidOfCid(pid) === OWNER || pid === OWNER, pcFallback: pid => AV(pidOfCid(pid) || pid) });
+  const decor = gorlockMk4Decor(view);
+  return spriteMap({ ...view, zones, squareFt: view?.squareFt || ((T.game?.state?.encounter?.startedNight || 0) >= RULES_V2_NIGHT || T.game?.state?.meta?.allRulesOn ? 10 : 5) }, { ...opts, intentHtml: opts.intentHtml ?? intentHtmlForMap(), isMe: pid => pidOfCid(pid) === OWNER || pid === OWNER, pcFallback: pid => AV(pidOfCid(pid) || pid), decorHtml: decor.token }) + (decor.card || '');
 }
 function initStrip(view) {
   return initStripHtml(view, { isMe: pid => pidOfCid(pid) === OWNER || pid === OWNER, pcFallback: pid => AV(pidOfCid(pid) || pid), firstName: first });
@@ -581,6 +590,7 @@ async function saveOrders(locked) { const o = T.orders; const pre = presets(ch(T
 async function onClick(e) {
   const b = e.target.closest('[data-t]'); if (!b || b.disabled) return; const t = b.dataset.t, v = b.dataset.v, k = b.dataset.k;
   if (t === 'mapzoom') { toggleMapZoom(); return; }
+  if (t === 'gorlockmk4') { T.gorlockTip = !T.gorlockTip; render(); return; }
   try {
     const f5 = await F5.onClick(t, v, k, b); if (f5) { if (f5 === 'save') { if (!T.scene || !N.canAct(T.scene, now())) { alert('The table has locked for tonight: this saves with the next scene.'); await load(); render(); return; } await saveExtras(); } render(); return; }
     const gr = await G.onGearClick(t, v, k, b); if (gr) { if (gr === 'save') await saveExtras(); render(); return; }
