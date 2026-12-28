@@ -7,7 +7,7 @@ import {
   heroSlug, resolveCutin, compilePlayback, finisherBeats, hasFinisher, playbackControlsHtml,
   manifestAssetFiles, collectBeatAssetUrls, listedAssetPath, CUTIN_ASSET_ROOT,
   recapNarrationOf, splitRecapCaptions, distributeCaptions, captionHoldMs, canAutoPlayBattleRecap,
-  recapOutcomeLabel, TIMING,
+  recapOutcomeLabel, TIMING, buildSlideshowSlides, slideshowNavHtml, slideshowNextLabel,
 } from '../playback.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -243,6 +243,59 @@ test('splitRecapCaptions keeps a Previously lead-in on the opening caption', () 
   assert.equal(caps.length, 2);
   assert.match(caps[0], /^Previously: Biggus set Shield of Faith/);
   assert.doesNotMatch(caps[1], /^Previously:/);
+});
+
+test('buildSlideshowSlides shows every caption in order and never drops leftover narration', () => {
+  const compiled = compilePlayback({
+    entries: [{ name: 'Biggus Dickus', say: 'Hold the door!' }],
+    battle: partyBattle({
+      lines: [
+        'Biggus Dickus → Sergeant Brask (Longsword): d20 18 +6 = 24 vs AC 15 — hit. 8 slashing.',
+        'Sergeant Brask → Biggus Dickus (Mace): d20 12 +5 = 17 vs AC 19 — miss.',
+      ],
+    }),
+  }, manifest);
+  assert.ok(compiled.beats.length >= 2);
+  const many = [
+    'Biggus cut Brask at the door.',
+    'The sergeant swung and missed.',
+    'Sawdust hung in the Wet Whistle light.',
+    'Someone knocked over a stool.',
+    'The notice stayed nailed to the wood.',
+  ];
+  const extra = buildSlideshowSlides(compiled.beats, many);
+  assert.equal(extra.length, many.length);
+  assert.deepEqual(extra.map(s => s.caption), many);
+  assert.ok(extra.slice(compiled.beats.length).every(s => s.holdFrame));
+  const joined = extra.map(s => s.caption).join(' ');
+  for (const cap of many) assert.ok(joined.includes(cap), cap);
+
+  const few = buildSlideshowSlides(compiled.beats, many.slice(0, 1));
+  assert.equal(few.length, compiled.beats.length);
+  assert.equal(few[0].caption, many[0]);
+  assert.ok(few.slice(1).every(s => !s.caption));
+
+  const none = buildSlideshowSlides(compiled.beats, []);
+  assert.equal(none.length, compiled.beats.length);
+  const captionOnly = buildSlideshowSlides([], many.slice(0, 2));
+  assert.equal(captionOnly.length, 2);
+  assert.equal(captionOnly[0].kind, 'caption_hold');
+  assert.equal(captionOnly[1].caption, many[1]);
+});
+
+test('slideshow nav labels Back, Next, Summary, and the slide counter', () => {
+  const first = slideshowNavHtml({ index: 0, total: 5, recapMode: true });
+  assert.match(first, /← Back/);
+  assert.match(first, /disabled/);
+  assert.match(first, /1 \/ 5/);
+  assert.match(first, /Next →/);
+  const last = slideshowNavHtml({ index: 4, total: 5, recapMode: true });
+  assert.match(last, /5 \/ 5/);
+  assert.match(last, /Summary →/);
+  assert.doesNotMatch(last, /disabled/);
+  assert.equal(slideshowNextLabel(0, 3, true), 'Next →');
+  assert.equal(slideshowNextLabel(2, 3, true), 'Summary →');
+  assert.equal(slideshowNextLabel(2, 3, false), 'Done →');
 });
 
 test('distributeCaptions rotates narration across playback beats and lengthens hold time', () => {
