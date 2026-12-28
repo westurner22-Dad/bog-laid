@@ -33,18 +33,29 @@ function startStatic() {
 import { compilePlayback, playCompiled, splitRecapCaptions } from '/app/playback.js';
 const manifest = await fetch('/app/assets/cutins/manifest.json').then(r => r.json());
 const result = {
-  narration: 'Biggus held the Wet Whistle door. The sergeant swung and missed. Yäest mocked the last grey sash. Sawdust hung in the lamplight. A stool scraped across the boards.',
+  narration: 'Previously: The party pushed into the Wet Whistle.\\n\\nBiggus held the Wet Whistle door and cut Sergeant Brask across the boards. The sergeant swung and missed, and sawdust hung in the lamplight. Yäest of Nutrient lifted a hand and Starry Wisp burst across the chamber, a pale spark that clung to the last grey sash.\\n\\nMajor Image unfolded like a second doorway, and the stamp clerks hesitated. Shatter rolled through the floorboards in a thunderclap that rattled teeth. A stool scraped across the boards, and the notice stayed nailed to the wood.',
   battle: {
     name: 'Wet Whistle scrap', round: 1, status: 'awaiting_orders',
     combatants: [
       { uid: 'hero-p1', cid: 'hero-p1', name: 'Biggus Dickus', kind: 'pc', side: 'party', hp: 22, max: 28 },
       { uid: 'hero-p2', cid: 'hero-p2', name: 'Yäest of Nutrient', kind: 'pc', side: 'party', hp: 18, max: 21 },
+      { uid: 'hero-p3', cid: 'hero-p3', name: 'Boobington', kind: 'pc', side: 'party', hp: 20, max: 26 },
+      { uid: 'hero-p4', cid: 'hero-p4', name: 'Gorlock the Queerslayer', kind: 'pc', side: 'party', hp: 24, max: 28 },
       { uid: 'f1', name: 'Sergeant Brask', kind: 'npc', side: 'foe', hp: 8, max: 22 },
     ],
     lines: [
       'Biggus Dickus → Sergeant Brask (Longsword): d20 18 +6 = 24 vs AC 15 — hit. 8 slashing.',
       'Sergeant Brask → Biggus Dickus (Mace): d20 12 +5 = 17 vs AC 19 — miss.',
-      'Yäest of Nutrient → Sergeant Brask (Vicious Mockery): d20 16 +5 = 21 vs AC 15 — hit. 6 psychic.',
+      'Yäest of Nutrient casts Healing Word.',
+      'Biggus Dickus regains 7 HP (Healing Word).',
+      'Yäest of Nutrient casts Phantasmal Force.',
+      'Sergeant Brask fails (6 vs DC 13): 5 psychic.',
+      'Yäest of Nutrient casts Shatter.',
+      'Sergeant Brask fails (8 vs DC 14): 4 thunder.',
+      'Biggus Dickus casts Bless.',
+      'Boobington casts Burning Hands.',
+      'Sergeant Brask fails (7 vs DC 13): 6 fire.',
+      'Gorlock the Queerslayer → Sergeant Brask (Club): d20 18 +5 = 23 vs AC 15 — hit. 5 bludgeoning.',
     ],
   },
 };
@@ -169,10 +180,29 @@ test('slideshow overlay holds after animation and advances only with Next, Back,
       skip: !!document.querySelector('[data-pbskip]'),
     })`);
     assert.match(first.caption, /Wet Whistle door/);
-    assert.match(first.count, /^1 \/ \d+$/);
+    assert.match(first.count, /^1 \/ [4-6]$/);
     assert.equal(first.next, 'Next →');
     assert.equal(first.backDisabled, true);
     assert.equal(first.skip, true);
+    const layout = await page.eval(`(() => {
+      const cap = document.querySelector('.pb-caption');
+      const nav = document.querySelector('[data-pbnav]');
+      const board = document.querySelector('.pb-board');
+      const back = document.querySelector('[data-pbprev]');
+      const cr = cap.getBoundingClientRect();
+      const nr = nav.getBoundingClientRect();
+      const br = board.getBoundingClientRect();
+      return {
+        overlapNav: cr.bottom > nr.top + 1,
+        overlapBoard: cr.top < br.bottom - 1,
+        backColor: getComputedStyle(back).color,
+        sentences: (cap.textContent || '').split(/(?<=[.!?])\\s+/).filter(Boolean).length,
+      };
+    })()`);
+    assert.equal(layout.overlapNav, false);
+    assert.equal(layout.overlapBoard, false);
+    assert.match(layout.backColor, /244,\s*231,\s*200/);
+    assert.ok(layout.sentences >= 2, 'first recap slide should carry fuller multi-sentence narration');
 
     await new Promise(r => setTimeout(r, 3200));
     const held = await page.eval(`({
@@ -204,7 +234,20 @@ test('slideshow overlay holds after animation and advances only with Next, Back,
     assert.match(afterKeys, /^3 \/ \d+$/);
 
     const total = Number((await page.eval('document.querySelector("[data-pbcount]")?.textContent || ""')).split('/')[1]);
-    for (let n = 3; n < total; n++) await page.eval('document.querySelector("[data-pbnext]").click()');
+    assert.ok(total >= 4 && total <= 6, `expected 4-6 slides, got ${total}`);
+    while ((await page.eval('document.querySelector("[data-pbcount]")?.textContent || ""')) !== '1 / ' + total) {
+      await page.eval('document.querySelector("[data-pbprev]").click()');
+    }
+    let sawYaest = false;
+    let sawActionStill = false;
+    for (let n = 1; n <= total; n++) {
+      const src = await page.eval('document.querySelector(".pb-media")?.getAttribute("src") || ""');
+      if (src.includes('cutins/yaest/')) sawYaest = true;
+      if (/spell_heal_inspire|spell_psychic_hex|signature_lute_drop|buff_sacred_aura|spell_aoe_fire|heal_lay_on_hands/.test(src)) sawActionStill = true;
+      if (n < total) await page.eval('document.querySelector("[data-pbnext]").click()');
+    }
+    assert.equal(sawYaest, true, 'Yäest cut-in photo should appear in the recap');
+    assert.equal(sawActionStill, true, 'slideshow should show at least one action-specific still');
     const last = await page.eval(`({
       count: document.querySelector('[data-pbcount]')?.textContent || '',
       next: document.querySelector('[data-pbnext]')?.textContent || '',
@@ -212,7 +255,7 @@ test('slideshow overlay holds after animation and advances only with Next, Back,
     })`);
     assert.equal(last.count, `${total} / ${total}`);
     assert.equal(last.next, 'Summary →');
-    assert.match(last.caption, /stool scraped|lamplight|grey sash|sergeant|Wet Whistle/i);
+    assert.match(last.caption, /stool scraped|lamplight|grey sash|sergeant|Wet Whistle|Shatter|Major Image/i);
 
     await page.eval('document.querySelector("[data-pbnext]").click()');
     const end = await page.eval(`({
@@ -222,7 +265,7 @@ test('slideshow overlay holds after animation and advances only with Next, Back,
       read: document.querySelector('[data-pbread]')?.textContent || '',
       sheet: document.body.textContent.includes('Sheet changes'),
       story: document.body.textContent.includes('New in the story'),
-      hp: document.body.innerHTML.includes('#ffb089') || !!document.querySelector('.r.warn'),
+      hp: getComputedStyle(document.querySelector('.r.warn')).color,
       navHidden: document.querySelector('[data-pbnav]')?.hidden === true || !document.querySelector('[data-pbnext]'),
     })`);
     assert.equal(end.ended, true);
@@ -231,6 +274,7 @@ test('slideshow overlay holds after animation and advances only with Next, Back,
     assert.match(end.read, /Read full recap/);
     assert.equal(end.sheet, true);
     assert.equal(end.story, true);
+    assert.match(end.hp, /255,\s*176,\s*137/);
 
     await page.eval('document.querySelector("[data-pbreplay]").click()');
     const replayed = await page.eval(`({
