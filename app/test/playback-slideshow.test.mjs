@@ -46,14 +46,16 @@ const result = {
     lines: [
       'Biggus Dickus → Sergeant Brask (Longsword): d20 18 +6 = 24 vs AC 15 — hit. 8 slashing.',
       'Sergeant Brask → Biggus Dickus (Mace): d20 12 +5 = 17 vs AC 19 — miss.',
-      'Yäest of Nutrient casts Starry Wisp.',
-      'Yäest of Nutrient → Sergeant Brask (Starry Wisp): d20 16 +5 = 21 vs AC 15 — hit. 6 radiant.',
-      'Yäest of Nutrient casts Major Image.',
-      '(Major Image: GM adjudicates the effect.)',
-      'Boobington → Sergeant Brask (Fire Bolt): d20 14 +5 = 19 vs AC 15 — hit. 7 fire.',
-      'Gorlock the Queerslayer → Sergeant Brask (Club): d20 18 +5 = 23 vs AC 15 — hit. 5 bludgeoning.',
+      'Yäest of Nutrient casts Healing Word.',
+      'Biggus Dickus regains 7 HP (Healing Word).',
+      'Yäest of Nutrient casts Phantasmal Force.',
+      'Sergeant Brask fails (6 vs DC 13): 5 psychic.',
       'Yäest of Nutrient casts Shatter.',
       'Sergeant Brask fails (8 vs DC 14): 4 thunder.',
+      'Biggus Dickus casts Bless.',
+      'Boobington casts Burning Hands.',
+      'Sergeant Brask fails (7 vs DC 13): 6 fire.',
+      'Gorlock the Queerslayer → Sergeant Brask (Club): d20 18 +5 = 23 vs AC 15 — hit. 5 bludgeoning.',
     ],
   },
 };
@@ -233,12 +235,19 @@ test('slideshow overlay holds after animation and advances only with Next, Back,
 
     const total = Number((await page.eval('document.querySelector("[data-pbcount]")?.textContent || ""')).split('/')[1]);
     assert.ok(total >= 4 && total <= 6, `expected 4-6 slides, got ${total}`);
-    let sawYaest = await page.eval('!!document.querySelector(".pb-media[src*=\\"cutins/yaest/\\"]")');
-    for (let n = 3; n < total; n++) {
-      await page.eval('document.querySelector("[data-pbnext]").click()');
-      sawYaest = sawYaest || await page.eval('!!document.querySelector(".pb-media[src*=\\"cutins/yaest/\\"]")');
+    while ((await page.eval('document.querySelector("[data-pbcount]")?.textContent || ""')) !== '1 / ' + total) {
+      await page.eval('document.querySelector("[data-pbprev]").click()');
+    }
+    let sawYaest = false;
+    let sawActionStill = false;
+    for (let n = 1; n <= total; n++) {
+      const src = await page.eval('document.querySelector(".pb-media")?.getAttribute("src") || ""');
+      if (src.includes('cutins/yaest/')) sawYaest = true;
+      if (/spell_heal_inspire|spell_psychic_hex|signature_lute_drop|buff_sacred_aura|spell_aoe_fire|heal_lay_on_hands/.test(src)) sawActionStill = true;
+      if (n < total) await page.eval('document.querySelector("[data-pbnext]").click()');
     }
     assert.equal(sawYaest, true, 'Yäest cut-in photo should appear in the recap');
+    assert.equal(sawActionStill, true, 'slideshow should show at least one action-specific still');
     const last = await page.eval(`({
       count: document.querySelector('[data-pbcount]')?.textContent || '',
       next: document.querySelector('[data-pbnext]')?.textContent || '',

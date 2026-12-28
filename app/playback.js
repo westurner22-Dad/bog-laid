@@ -31,7 +31,12 @@ const SPELL_RE = /\b(bolt|blast|burst|missile|mockery|flame|touch|smite|ray|word
 const ATTACK_RE = /^(.+?) → (.+?) \((.+?)\): d20 ([0-9/]+)(?: (adv|dis))? ([+\-−]\d+) = (\d+) vs AC (\d+) — (miss\.|hit\.|CRITICAL HIT!)(?:\s+(.+))?$/;
 const CAST_RE = /^(.+?) casts (.+?)(?: at level \d+)?\.$/;
 const DART_RE = /^Magic Missile dart → (.+?): (\d+) (\w+)\.?$/;
-const HEAL_RE = /^(.+?) regains (\d+) HP\b/;
+const HEAL_RE = /^(.+?) regains (\d+) HP(?: \((.+)\))?/;
+const DODGE_RE = /^(.+?) takes the Dodge action\.$/;
+const SURGE_RE = /^(.+?) uses Action Surge!$/;
+const INSPIRE_RE = /^(.+?) inspires (.+?) \(/;
+const SACRED_RE = /^(.+?) invokes Sacred Weapon\b/;
+const HAZARD_USE_RE = /^(.+?) (?:uses|tries) (?!up\b)(.+?)(?: \(|\.$)/;
 const HERO_DOWN_RE = /^(.+?) drops to 0 HP\b/;
 const DIES_RE = /^(.+?) DIES\b/;
 const FALLS_RE = /^(.+?) falls\.$/;
@@ -70,6 +75,62 @@ export function listedAssetPath(manifest, slug, file) {
   return `${CUTIN_ASSET_ROOT}/${slug}/${file}`;
 }
 
+export function normalizeActionKey(name) {
+  return String(name || '')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/['’`]/g, '')
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+}
+
+function heroManifest(manifest, heroNameOrId) {
+  const slug = heroSlug(heroNameOrId) || (manifest?.heroes?.[heroNameOrId] ? heroNameOrId : null);
+  return slug && manifest?.heroes?.[slug] ? { slug, hero: manifest.heroes[slug] } : { slug, hero: null };
+}
+
+function lookupActionMap(map, key) {
+  if (!map || !key) return null;
+  if (map[key]) return map[key];
+  const keys = Object.keys(map).sort((a, b) => b.length - a.length);
+  for (const candidate of keys) {
+    if (key === candidate || key.startsWith(`${candidate}_`) || key.endsWith(`_${candidate}`) || key.includes(`_${candidate}_`)) {
+      return map[candidate];
+    }
+  }
+  return null;
+}
+
+function slotListed(hero, slot) {
+  return !!(slot && (hero?.stills?.[slot] || hero?.clips?.[slot]));
+}
+
+export function slotForAction(manifest, heroNameOrId, actionName, opts = {}) {
+  const { hero } = heroManifest(manifest, heroNameOrId);
+  const map = hero?.actionMap || {};
+  const keys = [];
+  if (opts.knockedOut) keys.push('knocked_out', 'ko');
+  if (opts.takingHit) keys.push('taking_hit', 'damaged');
+  if (opts.mopUp) keys.push('mop_up');
+  if (opts.finisher) keys.push('finisher');
+  if (opts.crit) keys.push('crit');
+  const normalized = normalizeActionKey(actionName);
+  if (normalized) keys.push(normalized);
+  if (opts.spell) keys.push('spell', 'cantrip');
+  if (opts.ranged) keys.push('ranged');
+  if (opts.attack && !opts.spell && !opts.ranged) keys.push('attack', 'melee');
+  for (const key of keys) {
+    const slot = lookupActionMap(map, key);
+    if (slotListed(hero, slot)) return slot;
+  }
+  const fallback = opts.fallback || ((opts.spell || opts.ranged) ? 'spell_ranged' : 'melee_primary');
+  if (slotListed(hero, fallback)) return fallback;
+  if (slotListed(hero, 'spell_ranged') && (opts.spell || opts.ranged)) return 'spell_ranged';
+  if (slotListed(hero, 'melee_primary')) return 'melee_primary';
+  return fallback;
+}
+
 function stillFile(hero, slot) {
   const file = hero?.stills?.[slot];
   return file || null;
@@ -80,31 +141,31 @@ function clipFile(hero, slot) {
   return file || null;
 }
 
-// Resolution order: listed clip → signature still (highlights) → matching still → null (badge, no fetch).
-export function resolveCutin(manifest, heroNameOrId, slot, { highlight = false, clipSlot = null } = {}) {
+// Resolution order: listed clip for the slot → matching still → fallback still → null (badge, no fetch).
+export function resolveCutin(manifest, heroNameOrId, slot, { highlight = false, clipSlot = null, fallback = null } = {}) {
   const slug = heroSlug(heroNameOrId) || (manifest?.heroes?.[heroNameOrId] ? heroNameOrId : null);
   if (!slug || !manifest?.heroes?.[slug]) {
     return { slug: slug || null, kind: 'badge', src: null, poster: null, slot: slot || null, clipSlot: clipSlot || null };
   }
   const hero = manifest.heroes[slug];
-  const wantClip = clipSlot || (highlight ? (slot === 'knocked_out' ? 'ko_or_victory' : 'signature_crit_finisher') : null);
+  const wantClip = clipSlot || slot;
   if (wantClip) {
-    const clip = clipFile(hero, wantClip);
+    const clip = clipFile(hero, wantClip) || (clipSlot ? clipFile(hero, slot) : null);
     const clipSrc = listedAssetPath(manifest, slug, clip);
     if (clipSrc) {
-      const posterSlot = highlight && stillFile(hero, 'signature_crit_finisher') ? 'signature_crit_finisher' : slot;
-      const posterFile = stillFile(hero, posterSlot) || stillFile(hero, slot);
-      return { slug, kind: 'clip', src: clipSrc, poster: listedAssetPath(manifest, slug, posterFile), slot: posterSlot || slot, clipSlot: wantClip };
+      const posterFile = stillFile(hero, slot) || stillFile(hero, wantClip);
+      return { slug, kind: 'clip', src: clipSrc, poster: listedAssetPath(manifest, slug, posterFile), slot: slot || wantClip, clipSlot: wantClip };
     }
-  }
-  if (highlight) {
-    const sig = stillFile(hero, 'signature_crit_finisher');
-    const sigSrc = listedAssetPath(manifest, slug, sig);
-    if (sigSrc) return { slug, kind: 'still', src: sigSrc, poster: sigSrc, slot: 'signature_crit_finisher', clipSlot: wantClip };
   }
   const file = stillFile(hero, slot);
   const src = listedAssetPath(manifest, slug, file);
   if (src) return { slug, kind: 'still', src, poster: src, slot, clipSlot: wantClip };
+  const fallbackSlot = fallback || (highlight ? 'signature_crit_finisher' : null);
+  if (fallbackSlot && fallbackSlot !== slot) {
+    const fallbackFile = stillFile(hero, fallbackSlot);
+    const fallbackSrc = listedAssetPath(manifest, slug, fallbackFile);
+    if (fallbackSrc) return { slug, kind: 'still', src: fallbackSrc, poster: fallbackSrc, slot: fallbackSlot, clipSlot: wantClip };
+  }
   return { slug, kind: 'badge', src: null, poster: null, slot: slot || null, clipSlot: wantClip };
 }
 
@@ -281,15 +342,15 @@ function pushBeat(beats, beat) {
   beats.push(beat);
 }
 
-function heroBeat({ manifest, who, slot, highlight, clipSlot, say, damage, heal, crit, signature, stamp, durationMs, kind, target }) {
-  const asset = resolveCutin(manifest, who?.name || who?.uid, slot, { highlight, clipSlot });
+function heroBeat({ manifest, who, slot, highlight, clipSlot, fallback, say, damage, heal, crit, signature, stamp, durationMs, kind, target }) {
+  const asset = resolveCutin(manifest, who?.name || who?.uid, slot, { highlight, clipSlot, fallback });
   return {
     kind: asset.kind === 'badge' ? 'badge' : kind,
     actor: who?.name || 'Hero',
     actorUid: who?.uid || null,
     slug: asset.slug,
     target: target?.name || null,
-    slot,
+    slot: asset.slot || slot,
     highlight: !!highlight,
     asset,
     say: say || null,
@@ -332,15 +393,15 @@ function mopUpBeats(mopUp, roster, manifest, says, usedSay) {
   const beats = [];
   if (mopUp.mode === 'solo_mvp') {
     const say = takeSay(says, usedSay, mvp);
+    const mopSlot = slotForAction(manifest, mvp?.name, 'mop_up', { mopUp: true, finisher: true, fallback: 'melee_primary' });
     pushBeat(beats, heroBeat({
-      manifest, who: mvp, slot: 'melee_primary', highlight: true, clipSlot: 'signature_crit_finisher',
+      manifest, who: mvp, slot: mopSlot, highlight: true, clipSlot: mopSlot,
       say, damage: hpBefore, crit: true, signature: 'Finisher', stamp: 'KO!', durationMs: TIMING.finisher, kind: 'mopup_solo', target: foe,
     }));
     pushBeat(beats, enemyBeat({ who: foe, damage: hpBefore, hpBefore, hpAfter: 0, hpMax, dtype: 'impact', durationMs: TIMING.highlight, stamp: 'KO!' }));
   } else if (mopUp.mode === 'party_pile_on') {
     const pile = (participants.length ? participants : roster.list.filter(isPc)).map(who => {
-      const ranged = /yaest|boobington/.test(heroSlug(who.name) || '');
-      const useSlot = ranged ? 'spell_ranged' : 'melee_primary';
+      const useSlot = slotForAction(manifest, who.name, 'mop_up', { mopUp: true, fallback: /yaest|boobington/.test(heroSlug(who.name) || '') ? 'spell_ranged' : 'melee_primary' });
       return {
         actor: who.name,
         slug: heroSlug(who.name),
@@ -363,7 +424,7 @@ function mopUpBeats(mopUp, roster, manifest, says, usedSay) {
     const say = takeSay(says, usedSay, mvp);
     if (mvp) {
       pushBeat(beats, heroBeat({
-        manifest, who: mvp, slot: 'melee_primary', highlight: false, say, durationMs: TIMING.standard, kind: 'hero_attack', target: foe,
+        manifest, who: mvp, slot: slotForAction(manifest, mvp.name, 'attack', { attack: true, fallback: 'melee_primary' }), highlight: false, say, durationMs: TIMING.standard, kind: 'hero_attack', target: foe,
       }));
     }
     pushBeat(beats, {
@@ -455,8 +516,39 @@ export function compilePlayback(input, manifest = { heroes: {} }) {
     if (heal) {
       flushPendingSpells();
       const who = findWho(roster, heal[1]);
-      raw.push({ type: 'heal', who, amount: +heal[2], line: text });
+      raw.push({ type: 'heal', who, amount: +heal[2], source: heal[3] || 'heal', line: text });
       events.push({ uid: who.uid, heal: +heal[2] });
+      continue;
+    }
+
+    const dodge = text.match(DODGE_RE);
+    if (dodge) {
+      flushPendingSpells();
+      raw.push({ type: 'action', actor: findWho(roster, dodge[1]), action: 'dodge', spell: false, line: text });
+      continue;
+    }
+    const surge = text.match(SURGE_RE);
+    if (surge) {
+      flushPendingSpells();
+      raw.push({ type: 'action', actor: findWho(roster, surge[1]), action: 'action_surge', spell: false, line: text });
+      continue;
+    }
+    const inspire = text.match(INSPIRE_RE);
+    if (inspire) {
+      flushPendingSpells();
+      raw.push({ type: 'action', actor: findWho(roster, inspire[1]), action: 'bardic_inspiration', spell: true, line: text });
+      continue;
+    }
+    const sacred = text.match(SACRED_RE);
+    if (sacred) {
+      flushPendingSpells();
+      raw.push({ type: 'action', actor: findWho(roster, sacred[1]), action: 'sacred_weapon', spell: true, line: text });
+      continue;
+    }
+    const hazardUse = text.match(HAZARD_USE_RE);
+    if (hazardUse && !/^Victory:|^Battle stops:/.test(text)) {
+      flushPendingSpells();
+      raw.push({ type: 'action', actor: findWho(roster, hazardUse[1]), action: hazardUse[2] || 'hazard', spell: false, hazard: true, line: text });
       continue;
     }
 
@@ -516,23 +608,38 @@ export function compilePlayback(input, manifest = { heroes: {} }) {
   };
 
   for (const ev of raw) {
-    if (ev.type === 'spell') {
+    if (ev.type === 'spell' || ev.type === 'action') {
       const actorPc = isPc(ev.actor) || !!heroSlug(ev.actor?.name);
       if (actorPc) {
         const say = takeSay(says, usedSay, ev.actor);
+        const actionName = ev.spell || ev.action;
+        const slot = slotForAction(manifest, ev.actor?.name, actionName, {
+          spell: ev.type === 'spell' || !!ev.spell,
+          attack: ev.type === 'action' && !ev.spell && !ev.hazard,
+          fallback: (ev.type === 'spell' || ev.spell) ? 'spell_ranged' : 'melee_primary',
+        });
         pushBeat(beats, heroBeat({
-          manifest, who: ev.actor, slot: 'spell_ranged', highlight: false, say,
-          durationMs: TIMING.standard, kind: 'hero_spell',
+          manifest, who: ev.actor, slot, highlight: false, say,
+          fallback: (ev.type === 'spell' || ev.spell) ? 'spell_ranged' : 'melee_primary',
+          durationMs: TIMING.standard, kind: (ev.type === 'spell' || ev.spell) ? 'hero_spell' : 'hero_attack',
         }));
       }
     } else if (ev.type === 'attack') {
       const actorPc = isPc(ev.actor) || !!heroSlug(ev.actor.name);
       const targetPc = isPc(ev.target) || !!heroSlug(ev.target.name);
       if (actorPc) {
-        const slot = ev.highlight ? (ev.ranged ? 'spell_ranged' : 'melee_primary') : (ev.ranged ? 'spell_ranged' : 'melee_primary');
+        const actionName = ev.signature || ev.spell || ev.atkName;
+        const slot = slotForAction(manifest, ev.actor.name, actionName, {
+          crit: ev.crit,
+          spell: !!ev.spell || ev.ranged,
+          ranged: ev.ranged,
+          attack: true,
+          fallback: ev.ranged ? 'spell_ranged' : 'melee_primary',
+        });
         const say = takeSay(says, usedSay, ev.actor);
         pushBeat(beats, heroBeat({
-          manifest, who: ev.actor, slot, highlight: ev.highlight, clipSlot: ev.highlight ? 'signature_crit_finisher' : null,
+          manifest, who: ev.actor, slot, highlight: ev.highlight, clipSlot: ev.highlight ? slot : null,
+          fallback: ev.ranged ? 'spell_ranged' : 'melee_primary',
           say, damage: ev.miss ? null : ev.dmg.total || null, crit: ev.crit, signature: ev.signature,
           stamp: stampFor(ev.signature, ev.crit), durationMs: ev.highlight ? TIMING.highlight : TIMING.standard,
           kind: ev.highlight ? 'highlight' : (ev.ranged ? 'hero_spell' : 'hero_attack'), target: ev.target,
@@ -547,7 +654,8 @@ export function compilePlayback(input, manifest = { heroes: {} }) {
         const snap = applyDmg(ev.target, ev.dmg.total);
         if (targetPc) {
           pushBeat(beats, heroBeat({
-            manifest, who: ev.target, slot: 'taking_hit', highlight: false, say: null,
+            manifest, who: ev.target, slot: slotForAction(manifest, ev.target.name, 'taking_hit', { takingHit: true, fallback: 'taking_hit' }), highlight: false, say: null,
+            fallback: 'taking_hit',
             damage: ev.dmg.total, crit: ev.crit, stamp: ev.crit ? 'CRIT!' : `−${ev.dmg.total}`,
             durationMs: TIMING.standard, kind: 'hero_hit', target: ev.actor,
           }));
@@ -565,7 +673,8 @@ export function compilePlayback(input, manifest = { heroes: {} }) {
       hp[ev.who.uid] = row;
       if (isPc(ev.who) || heroSlug(ev.who.name)) {
         pushBeat(beats, heroBeat({
-          manifest, who: ev.who, slot: 'spell_ranged', highlight: false, heal: ev.amount, stamp: `+${ev.amount}`,
+          manifest, who: ev.who, slot: slotForAction(manifest, ev.who.name, ev.source || 'heal', { spell: true, fallback: 'spell_ranged' }), highlight: false, heal: ev.amount, stamp: `+${ev.amount}`,
+          fallback: 'spell_ranged',
           durationMs: TIMING.standard, kind: 'hero_spell',
         }));
       }
@@ -573,7 +682,8 @@ export function compilePlayback(input, manifest = { heroes: {} }) {
       const snap = applyDmg(ev.target, ev.dmg);
       if (isPc(ev.target) || heroSlug(ev.target.name)) {
         pushBeat(beats, heroBeat({
-          manifest, who: ev.target, slot: 'taking_hit', damage: ev.dmg, stamp: `−${ev.dmg}`,
+          manifest, who: ev.target, slot: slotForAction(manifest, ev.target.name, ev.label || 'taking_hit', { takingHit: true, fallback: 'taking_hit' }), damage: ev.dmg, stamp: `−${ev.dmg}`,
+          fallback: 'taking_hit',
           durationMs: TIMING.standard, kind: 'hero_hit',
         }));
       } else {
@@ -586,8 +696,10 @@ export function compilePlayback(input, manifest = { heroes: {} }) {
       if (seenKo.has(ev.who.uid)) continue;
       seenKo.add(ev.who.uid);
       if (isPc(ev.who) || heroSlug(ev.who.name)) {
+        const koSlot = slotForAction(manifest, ev.who.name, 'knocked_out', { knockedOut: true, fallback: 'knocked_out' });
         pushBeat(beats, heroBeat({
-          manifest, who: ev.who, slot: 'knocked_out', highlight: true, clipSlot: 'ko_or_victory',
+          manifest, who: ev.who, slot: koSlot, highlight: true, clipSlot: koSlot,
+          fallback: 'knocked_out',
           stamp: 'KO!', durationMs: TIMING.highlight, kind: 'hero_ko',
         }));
       } else if (!beats.some(b => b.kind === 'enemy_impact' && b.actorUid === ev.who.uid && b.hpAfter === 0)) {

@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import {
   heroSlug, resolveCutin, compilePlayback, finisherBeats, hasFinisher, playbackControlsHtml,
   manifestAssetFiles, collectBeatAssetUrls, listedAssetPath, CUTIN_ASSET_ROOT,
+  normalizeActionKey, slotForAction,
   recapNarrationOf, splitRecapCaptions, distributeCaptions, captionHoldMs, canAutoPlayBattleRecap,
   recapOutcomeLabel, TIMING, buildSlideshowSlides, slideshowNavHtml, slideshowNextLabel,
   selectRecapBeats, packCaptions, RECAP_SLIDE_MIN, RECAP_SLIDE_MAX,
@@ -49,12 +50,12 @@ test('asset resolution prefers listed clips, then signature still, then the matc
   assert.equal(melee.kind, 'still');
   assert.equal(melee.src, 'assets/cutins/biggus/melee_primary.webp');
 
-  const highlightNoClip = resolveCutin(manifest, 'Biggus Dickus', 'melee_primary', { highlight: true, clipSlot: 'signature_crit_finisher' });
+  const highlightNoClip = resolveCutin(manifest, 'Biggus Dickus', 'signature_crit_finisher', { highlight: true, clipSlot: 'signature_crit_finisher' });
   assert.equal(highlightNoClip.kind, 'still');
   assert.equal(highlightNoClip.src, 'assets/cutins/biggus/signature_crit_finisher.webp');
 
-  const yaestHi = resolveCutin(manifest, 'Yäest of Nutrient', 'spell_ranged', { highlight: true, clipSlot: 'signature_crit_finisher' });
-  assert.equal(yaestHi.src, 'assets/cutins/yaest/spell_ranged.webp');
+  const yaestHi = resolveCutin(manifest, 'Yäest of Nutrient', 'signature_lute_drop', { highlight: true, clipSlot: 'signature_lute_drop' });
+  assert.equal(yaestHi.src, 'assets/cutins/yaest/signature_lute_drop.webp');
 
   const withClip = {
     heroes: {
@@ -64,7 +65,7 @@ test('asset resolution prefers listed clips, then signature still, then the matc
       },
     },
   };
-  const clip = resolveCutin(withClip, 'biggus', 'melee_primary', { highlight: true, clipSlot: 'signature_crit_finisher' });
+  const clip = resolveCutin(withClip, 'biggus', 'signature_crit_finisher', { highlight: true, clipSlot: 'signature_crit_finisher' });
   assert.equal(clip.kind, 'clip');
   assert.equal(clip.src, 'assets/cutins/biggus/signature_crit_finisher.mp4');
   assert.equal(clip.poster, 'assets/cutins/biggus/signature_crit_finisher.webp');
@@ -79,7 +80,8 @@ test('asset resolution prefers listed clips, then signature still, then the matc
 
 test('every file path referenced by the real cut-in manifest exists on disk', () => {
   const files = manifestAssetFiles(manifest);
-  assert.equal(files.filter(f => f.kind === 'still').length, 17);
+  assert.equal(files.filter(f => f.kind === 'still').length, 32);
+  assert.equal(manifest.version, 2);
   for (const row of files) {
     const disk = join(root, 'assets/cutins', row.slug, row.file);
     assert.ok(existsSync(disk), disk);
@@ -353,7 +355,8 @@ test('Yäest gets a yaest cut-in on Starry Wisp, Major Image, Shatter, and Vicio
   }, manifest);
   const yaest = compiled.beats.filter(b => b.slug === 'yaest' && b.kind === 'hero_spell');
   assert.ok(yaest.length >= 4, compiled.beats.map(b => `${b.kind}:${b.actor}:${b.slot}`).join(' | '));
-  assert.ok(yaest.every(b => b.asset.src === 'assets/cutins/yaest/spell_ranged.webp'));
+  assert.ok(yaest.some(b => b.asset.src === 'assets/cutins/yaest/spell_ranged.webp'));
+  assert.ok(compiled.beats.some(b => b.slug === 'yaest' && b.asset.src === 'assets/cutins/yaest/signature_lute_drop.webp'));
   assert.ok(compiled.beats.some(b => b.actor === 'Yäest of Nutrient' && b.say === 'Hear this chorus!'));
 });
 
@@ -375,8 +378,10 @@ test('every acting hero gets a cut-in on buffs, illusions, and save spells', () 
   for (const slug of ['biggus', 'yaest', 'boobington', 'gorlock']) {
     const beat = compiled.beats.find(b => b.slug === slug && (b.kind === 'hero_spell' || b.kind === 'hero_attack' || b.kind === 'highlight'));
     assert.ok(beat, slug);
-    assert.match(beat.asset.src, new RegExp(`/cutins/${slug}/(spell_ranged|melee_primary)\\.webp`));
+    assert.match(beat.asset.src, new RegExp(`/cutins/${slug}/[a-z0-9_]+\\.webp`));
   }
+  const bless = compiled.beats.find(b => b.slug === 'biggus' && b.kind === 'hero_spell');
+  assert.equal(bless.asset.src, 'assets/cutins/biggus/buff_sacred_aura.webp');
   const blessThenSword = compiled.beats.find(b => b.slug === 'biggus' && b.kind === 'hero_attack');
   assert.ok(blessThenSword);
   assert.equal(blessThenSword.slot, 'melee_primary');
@@ -414,7 +419,7 @@ The ogre staggered. Someone knocked over a stool. Boobington lit a fire bolt acr
   const slides = buildSlideshowSlides(compiled.beats, caps);
   assert.ok(slides.length >= RECAP_SLIDE_MIN && slides.length <= RECAP_SLIDE_MAX, `slide count ${slides.length}`);
   assert.ok(slides.every(s => s.kind !== 'caption_hold' && !s.holdFrame));
-  assert.ok(slides.some(s => s.slug === 'yaest' && s.asset?.src === 'assets/cutins/yaest/spell_ranged.webp'));
+  assert.ok(slides.some(s => s.slug === 'yaest' && String(s.asset?.src || '').includes('/cutins/yaest/')));
   for (const slug of ['biggus', 'boobington', 'gorlock']) {
     assert.ok(slides.some(s => s.slug === slug), slug);
   }
@@ -425,6 +430,74 @@ The ogre staggered. Someone knocked over a stool. Boobington lit a fire bolt acr
   const selected = selectRecapBeats(compiled.beats, RECAP_SLIDE_MAX);
   assert.ok(selected.length <= RECAP_SLIDE_MAX);
   assert.ok(selected.some(b => b.slug === 'yaest'));
+});
+
+test('actionMap normalizes spell names and resolves hero-specific still slots', () => {
+  assert.equal(normalizeActionKey("Tasha's Hideous Laughter"), 'tashas_hideous_laughter');
+  assert.equal(normalizeActionKey('Healing Word'), 'healing_word');
+  assert.equal(normalizeActionKey('Lay on Hands'), 'lay_on_hands');
+  assert.equal(normalizeActionKey('Fire Bolt'), 'fire_bolt');
+  assert.equal(slotForAction(manifest, 'Yäest of Nutrient', 'Healing Word', { spell: true }), 'spell_heal_inspire');
+  assert.equal(slotForAction(manifest, 'Yäest of Nutrient', 'Bardic Inspiration', { spell: true }), 'spell_heal_inspire');
+  assert.equal(slotForAction(manifest, 'Yäest of Nutrient', "Tasha's Hideous Laughter", { spell: true }), 'spell_psychic_hex');
+  assert.equal(slotForAction(manifest, 'Yäest of Nutrient', 'Phantasmal Force', { spell: true }), 'spell_psychic_hex');
+  assert.equal(slotForAction(manifest, 'Yäest of Nutrient', 'Shatter', { spell: true }), 'signature_lute_drop');
+  assert.equal(slotForAction(manifest, 'Biggus Dickus', 'Bless', { spell: true }), 'buff_sacred_aura');
+  assert.equal(slotForAction(manifest, 'Biggus Dickus', 'Lay on Hands', { spell: true }), 'heal_lay_on_hands');
+  assert.equal(slotForAction(manifest, 'Biggus Dickus', 'Longsword of Massive Girth', { attack: true }), 'melee_primary');
+  assert.equal(slotForAction(manifest, 'Boobington', 'Burning Hands', { spell: true }), 'spell_aoe_fire');
+  assert.equal(slotForAction(manifest, 'Boobington', 'Shield', { spell: true }), 'defend_shield_ward');
+  assert.equal(slotForAction(manifest, 'Boobington', 'Misty Step', { spell: true }), 'dash_misty_hazard');
+  assert.equal(slotForAction(manifest, 'Gorlock the Queerslayer', 'Action Surge'), 'signature_action_surge');
+  assert.equal(slotForAction(manifest, 'Gorlock the Queerslayer', 'Second Wind'), 'heal_second_wind');
+  assert.equal(slotForAction(manifest, 'Gorlock the Queerslayer', 'Shove'), 'shove_hazard');
+  assert.equal(slotForAction(manifest, 'Yäest of Nutrient', 'Major Image', { spell: true, fallback: 'spell_ranged' }), 'spell_ranged');
+  assert.equal(slotForAction(manifest, 'Biggus Dickus', 'Mysterious Relic', { attack: true, fallback: 'melee_primary' }), 'melee_primary');
+  assert.equal(slotForAction(manifest, 'Yäest of Nutrient', 'crit', { crit: true }), 'signature_lute_drop');
+  assert.equal(slotForAction(manifest, 'Boobington', 'mop_up', { mopUp: true }), 'spell_aoe_fire');
+});
+
+test('compiled beats use action-specific stills for heal, inspire, hex, lute drop, and ally signatures', () => {
+  const compiled = compilePlayback({
+    battle: partyBattle({
+      lines: [
+        'Yäest of Nutrient casts Healing Word.',
+        'Biggus Dickus regains 7 HP (Healing Word).',
+        'Yäest of Nutrient inspires Biggus Dickus (1d6).',
+        'Yäest of Nutrient casts Phantasmal Force.',
+        'Sergeant Brask fails (6 vs DC 13): 5 psychic.',
+        'Yäest of Nutrient casts Shatter.',
+        'Sergeant Brask fails (8 vs DC 14): 12 thunder.',
+        'Biggus Dickus regains 8 HP (Lay on Hands).',
+        'Biggus Dickus casts Bless.',
+        'Boobington casts Burning Hands.',
+        'Sergeant Brask fails (7 vs DC 13): 9 fire.',
+        'Boobington casts Shield.',
+        'Gorlock the Queerslayer uses Action Surge!',
+        'Gorlock the Queerslayer regains 6 HP (Second Wind).',
+        'Yäest of Nutrient casts Major Image.',
+        '(Major Image: GM adjudicates the effect.)',
+        'Biggus Dickus → Sergeant Brask (Mysterious Relic): d20 15 +6 = 21 vs AC 15 — hit. 4 bludgeoning.',
+      ],
+    }),
+  }, manifest);
+  const src = (slug, file) => compiled.beats.some(b => b.slug === slug && b.asset?.src === `assets/cutins/${slug}/${file}`);
+  assert.ok(src('yaest', 'spell_heal_inspire.webp'), compiled.beats.map(b => `${b.slug}:${b.slot}:${b.asset?.src}`).join(' | '));
+  assert.ok(src('yaest', 'spell_psychic_hex.webp'));
+  assert.ok(src('yaest', 'signature_lute_drop.webp'));
+  assert.ok(src('yaest', 'spell_ranged.webp'));
+  assert.ok(src('biggus', 'heal_lay_on_hands.webp'));
+  assert.ok(src('biggus', 'buff_sacred_aura.webp'));
+  assert.ok(src('biggus', 'melee_primary.webp'));
+  assert.ok(src('boobington', 'spell_aoe_fire.webp'));
+  assert.ok(src('boobington', 'defend_shield_ward.webp'));
+  assert.ok(src('gorlock', 'signature_action_surge.webp'));
+  assert.ok(src('gorlock', 'heal_second_wind.webp'));
+  for (const url of collectBeatAssetUrls(compiled.beats).filter(u => String(u).includes('/cutins/'))) {
+    const [, slug, file] = url.match(/cutins\/([^/]+)\/([^/?]+)/) || [];
+    assert.ok(listedAssetPath(manifest, slug, file), url);
+    assert.ok(existsSync(join(root, 'assets/cutins', slug, file)), url);
+  }
 });
 
 test('battle-night auto-recap eligibility requires a resolved fight with beats and skips reduced motion', () => {
