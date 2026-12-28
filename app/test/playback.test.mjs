@@ -8,6 +8,7 @@ import {
   manifestAssetFiles, collectBeatAssetUrls, listedAssetPath, CUTIN_ASSET_ROOT,
   recapNarrationOf, splitRecapCaptions, distributeCaptions, captionHoldMs, canAutoPlayBattleRecap,
   recapOutcomeLabel, TIMING, buildSlideshowSlides, slideshowNavHtml, slideshowNextLabel,
+  selectRecapBeats, packCaptions, RECAP_SLIDE_MIN, RECAP_SLIDE_MAX,
 } from '../playback.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -226,13 +227,15 @@ test('compiled beats never point at a cut-in file missing from the manifest', ()
   }
 });
 
-test('splitRecapCaptions breaks GM narration into readable sentence captions', () => {
+test('splitRecapCaptions keeps whole sentences instead of comma fragments', () => {
   const text = 'Biggus held the Wet Whistle door. Yäest mocked Sergeant Brask, and the mace missed. The grey sashes left one notice on the wood.';
   const caps = splitRecapCaptions(text);
   assert.equal(caps.length, 3);
   assert.match(caps[0], /Wet Whistle door/);
-  assert.match(caps[1], /mocked Sergeant Brask/);
+  assert.match(caps[1], /mocked Sergeant Brask, and the mace missed/);
   assert.match(caps[2], /one notice/);
+  const long = 'Yäest of Nutrient lifted a hand, and Starry Wisp burst across the chamber, a pale spark that clung to the ogre hide while the clerk bells kept ringing over the Wet Whistle boards.';
+  assert.deepEqual(splitRecapCaptions(long), [long]);
   assert.deepEqual(splitRecapCaptions(''), []);
   assert.equal(recapNarrationOf({ recap: 'Fallback recap line.' }), 'Fallback recap line.');
   assert.equal(recapNarrationOf({ narration: 'Published GM prose.', recap: 'ignored' }), 'Published GM prose.');
@@ -245,35 +248,42 @@ test('splitRecapCaptions keeps a Previously lead-in on the opening caption', () 
   assert.doesNotMatch(caps[1], /^Previously:/);
 });
 
-test('buildSlideshowSlides shows every caption in order and never drops leftover narration', () => {
+test('buildSlideshowSlides packs leftover narration onto 4–6 visual slides without dropping text', () => {
   const compiled = compilePlayback({
     entries: [{ name: 'Biggus Dickus', say: 'Hold the door!' }],
     battle: partyBattle({
       lines: [
         'Biggus Dickus → Sergeant Brask (Longsword): d20 18 +6 = 24 vs AC 15 — hit. 8 slashing.',
         'Sergeant Brask → Biggus Dickus (Mace): d20 12 +5 = 17 vs AC 19 — miss.',
+        'Yäest of Nutrient casts Starry Wisp.',
+        'Yäest of Nutrient → Sergeant Brask (Starry Wisp): d20 16 +5 = 21 vs AC 15 — hit. 6 radiant.',
+        'Boobington → Sergeant Brask (Fire Bolt): d20 14 +5 = 19 vs AC 15 — hit. 7 fire.',
+        'Gorlock the Queerslayer → Sergeant Brask (Club): d20 18 +5 = 23 vs AC 15 — hit. 5 bludgeoning.',
       ],
     }),
   }, manifest);
-  assert.ok(compiled.beats.length >= 2);
+  assert.ok(compiled.beats.length >= 6);
   const many = [
     'Biggus cut Brask at the door.',
     'The sergeant swung and missed.',
+    'Yäest lit the sergeant with Starry Wisp.',
+    'Boobington answered with a fire bolt.',
+    'Gorlock cracked the club across a grey sash.',
     'Sawdust hung in the Wet Whistle light.',
     'Someone knocked over a stool.',
     'The notice stayed nailed to the wood.',
   ];
   const extra = buildSlideshowSlides(compiled.beats, many);
-  assert.equal(extra.length, many.length);
-  assert.deepEqual(extra.map(s => s.caption), many);
-  assert.ok(extra.slice(compiled.beats.length).every(s => s.holdFrame));
-  const joined = extra.map(s => s.caption).join(' ');
+  assert.ok(extra.length >= RECAP_SLIDE_MIN && extra.length <= RECAP_SLIDE_MAX, extra.length);
+  assert.ok(extra.every(s => !s.holdFrame));
+  assert.ok(extra.some(s => s.slug === 'yaest' && String(s.asset?.src || '').includes('/cutins/yaest/')));
+  const joined = extra.map(s => s.caption || '').join(' ');
   for (const cap of many) assert.ok(joined.includes(cap), cap);
+  assert.ok(extra.some(s => (s.caption || '').split(/(?<=[.!?])\s+/).filter(Boolean).length >= 2));
 
   const few = buildSlideshowSlides(compiled.beats, many.slice(0, 1));
-  assert.equal(few.length, compiled.beats.length);
+  assert.ok(few.length <= RECAP_SLIDE_MAX);
   assert.equal(few[0].caption, many[0]);
-  assert.ok(few.slice(1).every(s => !s.caption));
 
   const none = buildSlideshowSlides(compiled.beats, []);
   assert.equal(none.length, compiled.beats.length);
@@ -320,6 +330,101 @@ test('distributeCaptions rotates narration across playback beats and lengthens h
   assert.ok(captionHoldMs(captions[0], TIMING.standard) >= compiled.beats[0].durationMs);
   const joined = mapped.map(b => b.caption).join(' ');
   for (const cap of captions) assert.ok(joined.includes(cap), cap);
+});
+
+test('Yäest gets a yaest cut-in on Starry Wisp, Major Image, Shatter, and Vicious Mockery', () => {
+  const compiled = compilePlayback({
+    entries: [{ name: 'Yäest of Nutrient', say: 'Hear this chorus!' }],
+    battle: partyBattle({
+      lines: [
+        'Yäest of Nutrient casts Starry Wisp.',
+        'Yäest of Nutrient → Sergeant Brask (Starry Wisp): d20 16 +5 = 21 vs AC 15 — hit. 6 radiant. [solid, margin 6: +2 damage]',
+        "Sergeant Brask can't benefit from Invisible (Starry Wisp).",
+        'Yäest of Nutrient casts Major Image.',
+        '(Major Image: GM adjudicates the effect.)',
+        'Yäest of Nutrient casts Shatter.',
+        'Sergeant Brask fails (8 vs DC 14): 12 thunder. [solid, margin 6: +2 damage]',
+        'Yäest of Nutrient casts Vicious Mockery.',
+        'Sergeant Brask fails (5 vs DC 13): 4 psychic.',
+        'Yäest of Nutrient casts Magic Missile.',
+        'Magic Missile dart → Sergeant Brask: 4 force.',
+      ],
+    }),
+  }, manifest);
+  const yaest = compiled.beats.filter(b => b.slug === 'yaest' && b.kind === 'hero_spell');
+  assert.ok(yaest.length >= 4, compiled.beats.map(b => `${b.kind}:${b.actor}:${b.slot}`).join(' | '));
+  assert.ok(yaest.every(b => b.asset.src === 'assets/cutins/yaest/spell_ranged.webp'));
+  assert.ok(compiled.beats.some(b => b.actor === 'Yäest of Nutrient' && b.say === 'Hear this chorus!'));
+});
+
+test('every acting hero gets a cut-in on buffs, illusions, and save spells', () => {
+  const compiled = compilePlayback({
+    battle: partyBattle({
+      lines: [
+        'Biggus Dickus casts Bless.',
+        'Yäest of Nutrient casts Major Image.',
+        '(Major Image: GM adjudicates the effect.)',
+        'Boobington casts Fog Cloud.',
+        'Fog Cloud fills a 20-foot area.',
+        'Gorlock the Queerslayer casts Shatter.',
+        'Sergeant Brask saves (16 vs DC 13): 0 thunder.',
+        'Biggus Dickus → Sergeant Brask (Longsword): d20 18 +6 = 24 vs AC 15 — hit. 8 slashing.',
+      ],
+    }),
+  }, manifest);
+  for (const slug of ['biggus', 'yaest', 'boobington', 'gorlock']) {
+    const beat = compiled.beats.find(b => b.slug === slug && (b.kind === 'hero_spell' || b.kind === 'hero_attack' || b.kind === 'highlight'));
+    assert.ok(beat, slug);
+    assert.match(beat.asset.src, new RegExp(`/cutins/${slug}/(spell_ranged|melee_primary)\\.webp`));
+  }
+  const blessThenSword = compiled.beats.find(b => b.slug === 'biggus' && b.kind === 'hero_attack');
+  assert.ok(blessThenSword);
+  assert.equal(blessThenSword.slot, 'melee_primary');
+});
+
+test('full multi-paragraph recaps produce 4–6 slides and keep every sentence', () => {
+  const narration = `Previously: The party pushed into the vault.
+
+Yäest of Nutrient lifted a hand and Starry Wisp burst across the chamber, a pale spark that clung to the ogre hide. The brute swung wild and missed Biggus by a hair. Sawdust and old incense hung in the lamplight while the clerk bells kept ringing.
+
+Major Image unfolded like a second doorway, and the stamp clerks hesitated. Shatter rolled through the floorboards in a thunderclap that rattled teeth. Biggus Dickus set Bless on the line and stepped in with the longsword.
+
+The ogre staggered. Someone knocked over a stool. Boobington lit a fire bolt across the stacks. Gorlock answered with the club. The notice stayed nailed to the wood, and the fight was not yet finished.`;
+  const compiled = compilePlayback({
+    narration,
+    battle: partyBattle({
+      lines: [
+        'Yäest of Nutrient casts Starry Wisp.',
+        'Yäest of Nutrient → Sergeant Brask (Starry Wisp): d20 16 +5 = 21 vs AC 15 — hit. 6 radiant.',
+        'Sergeant Brask → Biggus Dickus (Mace): d20 4 +5 = 9 vs AC 19 — miss.',
+        'Yäest of Nutrient casts Major Image.',
+        '(Major Image: GM adjudicates the effect.)',
+        'Yäest of Nutrient casts Shatter.',
+        'Sergeant Brask fails (8 vs DC 14): 12 thunder.',
+        'Biggus Dickus casts Bless.',
+        'Biggus Dickus → Sergeant Brask (Longsword): d20 18 +6 = 24 vs AC 15 — hit. 8 slashing.',
+        'Boobington → Sergeant Brask (Fire Bolt): d20 14 +5 = 19 vs AC 15 — hit. 7 fire.',
+        'Gorlock the Queerslayer → Sergeant Brask (Club): d20 18 +5 = 23 vs AC 15 — hit. 5 bludgeoning.',
+        'Sergeant Brask falls.',
+      ],
+    }),
+  }, manifest);
+  const caps = splitRecapCaptions(narration);
+  assert.ok(caps.length >= 8);
+  const slides = buildSlideshowSlides(compiled.beats, caps);
+  assert.ok(slides.length >= RECAP_SLIDE_MIN && slides.length <= RECAP_SLIDE_MAX, `slide count ${slides.length}`);
+  assert.ok(slides.every(s => s.kind !== 'caption_hold' && !s.holdFrame));
+  assert.ok(slides.some(s => s.slug === 'yaest' && s.asset?.src === 'assets/cutins/yaest/spell_ranged.webp'));
+  for (const slug of ['biggus', 'boobington', 'gorlock']) {
+    assert.ok(slides.some(s => s.slug === slug), slug);
+  }
+  const joined = slides.map(s => s.caption || '').join(' ');
+  for (const cap of caps) assert.ok(joined.includes(cap), cap);
+  const packed = packCaptions(caps, slides.length);
+  assert.equal(packed.join(' '), caps.join(' '));
+  const selected = selectRecapBeats(compiled.beats, RECAP_SLIDE_MAX);
+  assert.ok(selected.length <= RECAP_SLIDE_MAX);
+  assert.ok(selected.some(b => b.slug === 'yaest'));
 });
 
 test('battle-night auto-recap eligibility requires a resolved fight with beats and skips reduced motion', () => {

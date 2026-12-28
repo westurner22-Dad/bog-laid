@@ -30,6 +30,7 @@ const SPELL_RE = /\b(bolt|blast|burst|missile|mockery|flame|touch|smite|ray|word
 
 const ATTACK_RE = /^(.+?) → (.+?) \((.+?)\): d20 ([0-9/]+)(?: (adv|dis))? ([+\-−]\d+) = (\d+) vs AC (\d+) — (miss\.|hit\.|CRITICAL HIT!)(?:\s+(.+))?$/;
 const CAST_RE = /^(.+?) casts (.+?)(?: at level \d+)?\.$/;
+const DART_RE = /^Magic Missile dart → (.+?): (\d+) (\w+)\.?$/;
 const HEAL_RE = /^(.+?) regains (\d+) HP\b/;
 const HERO_DOWN_RE = /^(.+?) drops to 0 HP\b/;
 const DIES_RE = /^(.+?) DIES\b/;
@@ -37,6 +38,8 @@ const FALLS_RE = /^(.+?) falls\.$/;
 const HAZARD_RE = /^(.+?) takes (\d+) (\w+) from (.+)\.$/;
 const SAVE_RE = /^(.+?) (saves|fails) \((\d+) vs DC (\d+)\): (\d+) (\w+)/;
 const ORDER_RE = /\((this round|standing order|Cautious stance|Support stance|Aggressive stance|repeating orders)\)/;
+export const RECAP_SLIDE_MIN = 4;
+export const RECAP_SLIDE_MAX = 6;
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -204,6 +207,22 @@ function looksRanged(atkName, pendingSpell) {
   if (pendingSpell) return true;
   const n = String(atkName || '');
   return RANGED_RE.test(n) || SPELL_RE.test(n);
+}
+
+function pendingKey(name) {
+  return heroSlug(name) || foldName(name);
+}
+
+function takePendingSpell(pendingSpell, name) {
+  const keys = [pendingKey(name), foldName(name)].filter(Boolean);
+  for (const k of keys) {
+    if (pendingSpell.has(k)) {
+      const row = pendingSpell.get(k);
+      pendingSpell.delete(k);
+      return row;
+    }
+  }
+  return null;
 }
 
 function sayMap(entries) {
@@ -377,6 +396,17 @@ export function compilePlayback(input, manifest = { heroes: {} }) {
   const events = [];
   const raw = [];
 
+  const flushPendingSpells = (exceptName = null) => {
+    const skip = exceptName ? pendingKey(exceptName) : null;
+    for (const [key, pending] of [...pendingSpell.entries()]) {
+      if (skip && (key === skip || pendingKey(pending.name) === skip)) continue;
+      pendingSpell.delete(key);
+      const actor = pending.who || findWho(roster, pending.name);
+      if (!(isPc(actor) || heroSlug(actor?.name) || heroSlug(pending.name))) continue;
+      raw.push({ type: 'spell', actor, spell: pending.spell, line: pending.line });
+    }
+  };
+
   for (const line of lines) {
     const text = String(line || '').trim();
     if (!text || ORDER_RE.test(text)) continue;
@@ -384,7 +414,12 @@ export function compilePlayback(input, manifest = { heroes: {} }) {
     if (/^Victory:|^Battle stops:|^Initiative:/.test(text)) continue;
 
     const cast = text.match(CAST_RE);
-    if (cast) { pendingSpell.set(foldName(cast[1]), cast[2]); continue; }
+    if (cast) {
+      flushPendingSpells();
+      const who = findWho(roster, cast[1]);
+      pendingSpell.set(pendingKey(cast[1]), { name: cast[1], spell: cast[2], who, line: text });
+      continue;
+    }
 
     const atk = text.match(ATTACK_RE);
     if (atk) {
@@ -395,9 +430,11 @@ export function compilePlayback(input, manifest = { heroes: {} }) {
       const crit = atk[9] === 'CRITICAL HIT!' || nat.includes(20);
       const miss = atk[9] === 'miss.';
       const dmg = miss ? { total: 0, types: [], extras: [], signature: null } : parseDamageBlob(atk[10] || '');
-      const spell = pendingSpell.get(foldName(actor.name));
-      pendingSpell.delete(foldName(actor.name));
-      const ranged = looksRanged(atkName, spell);
+      const pending = takePendingSpell(pendingSpell, actor.name) || takePendingSpell(pendingSpell, atk[1]);
+      flushPendingSpells();
+      const spell = pending?.spell || null;
+      const spellAttack = !!(spell && (foldName(atkName).includes(foldName(spell)) || RANGED_RE.test(atkName) || SPELL_RE.test(atkName)));
+      const ranged = looksRanged(atkName, spellAttack ? spell : null);
       const signature = dmg.signature;
       const highlight = !!(crit || signature);
       raw.push({ type: 'attack', actor, target, atkName, crit, miss, dmg, spell, ranged, signature, highlight, line: text });
@@ -405,8 +442,18 @@ export function compilePlayback(input, manifest = { heroes: {} }) {
       continue;
     }
 
+    const dart = text.match(DART_RE);
+    if (dart) {
+      flushPendingSpells();
+      const target = findWho(roster, dart[1]);
+      raw.push({ type: 'hazard', target, dmg: +dart[2], dtype: dart[3], label: 'Magic Missile', line: text });
+      events.push({ uid: target.uid, dmg: +dart[2] });
+      continue;
+    }
+
     const heal = text.match(HEAL_RE);
     if (heal) {
+      flushPendingSpells();
       const who = findWho(roster, heal[1]);
       raw.push({ type: 'heal', who, amount: +heal[2], line: text });
       events.push({ uid: who.uid, heal: +heal[2] });
@@ -415,6 +462,7 @@ export function compilePlayback(input, manifest = { heroes: {} }) {
 
     const down = text.match(HERO_DOWN_RE) || text.match(DIES_RE);
     if (down) {
+      flushPendingSpells();
       const who = findWho(roster, down[1]);
       raw.push({ type: 'down', who, line: text });
       events.push({ uid: who.uid, ko: true });
@@ -423,6 +471,7 @@ export function compilePlayback(input, manifest = { heroes: {} }) {
 
     const falls = text.match(FALLS_RE);
     if (falls) {
+      flushPendingSpells();
       const who = findWho(roster, falls[1]);
       raw.push({ type: 'falls', who, line: text });
       events.push({ uid: who.uid, ko: true });
@@ -431,6 +480,7 @@ export function compilePlayback(input, manifest = { heroes: {} }) {
 
     const hz = text.match(HAZARD_RE);
     if (hz) {
+      flushPendingSpells();
       const target = findWho(roster, hz[1]);
       raw.push({ type: 'hazard', target, dmg: +hz[2], dtype: hz[3], label: hz[4], line: text });
       events.push({ uid: target.uid, dmg: +hz[2] });
@@ -438,12 +488,20 @@ export function compilePlayback(input, manifest = { heroes: {} }) {
     }
 
     const save = text.match(SAVE_RE);
-    if (save && +save[5] > 0) {
-      const target = findWho(roster, save[1]);
-      raw.push({ type: 'save', target, dmg: +save[5], dtype: save[6], line: text });
-      events.push({ uid: target.uid, dmg: +save[5] });
+    if (save) {
+      flushPendingSpells();
+      if (+save[5] > 0) {
+        const target = findWho(roster, save[1]);
+        raw.push({ type: 'save', target, dmg: +save[5], dtype: save[6], line: text });
+        events.push({ uid: target.uid, dmg: +save[5] });
+      }
+      continue;
     }
+
+    if (pendingSpell.size) flushPendingSpells();
   }
+
+  flushPendingSpells();
 
   const hp = reconstructHp(roster, events);
   const beats = [];
@@ -458,7 +516,16 @@ export function compilePlayback(input, manifest = { heroes: {} }) {
   };
 
   for (const ev of raw) {
-    if (ev.type === 'attack') {
+    if (ev.type === 'spell') {
+      const actorPc = isPc(ev.actor) || !!heroSlug(ev.actor?.name);
+      if (actorPc) {
+        const say = takeSay(says, usedSay, ev.actor);
+        pushBeat(beats, heroBeat({
+          manifest, who: ev.actor, slot: 'spell_ranged', highlight: false, say,
+          durationMs: TIMING.standard, kind: 'hero_spell',
+        }));
+      }
+    } else if (ev.type === 'attack') {
       const actorPc = isPc(ev.actor) || !!heroSlug(ev.actor.name);
       const targetPc = isPc(ev.target) || !!heroSlug(ev.target.name);
       if (actorPc) {
@@ -586,13 +653,7 @@ export function splitRecapCaptions(text) {
   const sentences = [];
   for (const chunk of chunks.length ? chunks : [raw.replace(/\s+/g, ' ').trim()]) {
     const bits = chunk.split(/(?<=[.!?])\s+/).map(s => s.trim()).filter(Boolean);
-    for (const bit of bits) {
-      if (bit.length > 150 && /[;,]/.test(bit)) {
-        const clauses = bit.split(/(?<=[;,:])\s+/).map(s => s.trim()).filter(Boolean);
-        if (clauses.length > 1) sentences.push(...clauses);
-        else sentences.push(bit);
-      } else sentences.push(bit);
-    }
+    for (const bit of bits) sentences.push(bit);
   }
   if (!sentences.length && raw) sentences.push(raw.replace(/\s+/g, ' ').trim());
   if (previously && sentences.length) {
@@ -621,14 +682,112 @@ export function distributeCaptions(beats, captions) {
   });
 }
 
+function isHeroActionBeat(beat) {
+  if (!beat) return false;
+  if (beat.kind === 'mopup_pile' || beat.kind === 'mopup_solo' || beat.kind === 'mopup_quit') return true;
+  const slug = beat.slug || heroSlug(beat.actor);
+  if (!slug) return false;
+  return ['hero_spell', 'hero_attack', 'highlight', 'hero_ko', 'badge'].includes(beat.kind);
+}
+
+function recapBeatScore(beat) {
+  if (!beat) return 0;
+  let score = 0;
+  if (beat.kind === 'hero_ko' || beat.stamp === 'KO!') score += 80;
+  if (beat.highlight) score += 50;
+  if (isHeroActionBeat(beat)) score += 40;
+  if (beat.kind === 'enemy_impact') score += 12 + Math.min(30, Number(beat.damage) || 0);
+  if (beat.kind === 'hero_hit') score += 10;
+  if (beat.say) score += 4;
+  return score;
+}
+
+export function selectRecapBeats(beats, max = RECAP_SLIDE_MAX) {
+  const list = Array.isArray(beats) ? beats : [];
+  const cap = Math.max(1, max || RECAP_SLIDE_MAX);
+  if (list.length <= cap) return list.map(b => ({ ...b }));
+  const chosen = new Set();
+  const heroBest = new Map();
+  list.forEach((beat, i) => {
+    const slug = beat.slug || heroSlug(beat.actor);
+    if (!slug || !isHeroActionBeat(beat)) return;
+    const prev = heroBest.get(slug);
+    if (prev == null || recapBeatScore(beat) >= recapBeatScore(list[prev])) heroBest.set(slug, i);
+  });
+  for (const i of heroBest.values()) chosen.add(i);
+  list.forEach((beat, i) => {
+    if (beat.stamp === 'KO!' || beat.kind === 'hero_ko' || beat.highlight) chosen.add(i);
+  });
+  const ranked = list.map((beat, i) => ({ i, score: recapBeatScore(beat) })).sort((a, b) => b.score - a.score || a.i - b.i);
+  for (const row of ranked) {
+    if (chosen.size >= cap) break;
+    chosen.add(row.i);
+  }
+  const heroKeep = new Set(heroBest.values());
+  while (chosen.size > cap) {
+    let drop = null;
+    for (const i of chosen) {
+      if (heroKeep.has(i)) continue;
+      if (drop == null || recapBeatScore(list[i]) < recapBeatScore(list[drop]) || (recapBeatScore(list[i]) === recapBeatScore(list[drop]) && i > drop)) drop = i;
+    }
+    if (drop == null) {
+      for (const i of chosen) {
+        if (drop == null || recapBeatScore(list[i]) < recapBeatScore(list[drop]) || (recapBeatScore(list[i]) === recapBeatScore(list[drop]) && i > drop)) drop = i;
+      }
+    }
+    if (drop == null) break;
+    chosen.delete(drop);
+  }
+  return [...chosen].sort((a, b) => a - b).map(i => ({ ...list[i] }));
+}
+
+export function packCaptions(captions, slideCount) {
+  const caps = (captions || []).map(c => String(c || '').trim()).filter(Boolean);
+  const n = Math.max(0, slideCount | 0);
+  if (!n) return [];
+  if (!caps.length) return Array.from({ length: n }, () => '');
+  if (n === 1) return [caps.join(' ')];
+  const groups = Array.from({ length: n }, () => []);
+  if (caps.length <= n) {
+    caps.forEach((caption, i) => groups[i].push(caption));
+    return groups.map(g => g.join(' '));
+  }
+  const base = Math.floor(caps.length / n);
+  let extra = caps.length % n;
+  let i = 0;
+  for (let s = 0; s < n; s++) {
+    const take = Math.min(4, Math.max(1, base + (extra > 0 ? 1 : 0)));
+    if (extra > 0) extra -= 1;
+    groups[s] = caps.slice(i, i + take);
+    i += take;
+  }
+  if (i < caps.length) groups[n - 1].push(...caps.slice(i));
+  return groups.map(g => g.join(' '));
+}
+
+function recapSlideCount(beatCount, captionCount) {
+  if (!beatCount && !captionCount) return 0;
+  if (!beatCount) {
+    if (captionCount <= 3) return captionCount;
+    return Math.min(RECAP_SLIDE_MAX, Math.max(RECAP_SLIDE_MIN, Math.ceil(captionCount / 2)));
+  }
+  if (beatCount < RECAP_SLIDE_MIN) return beatCount;
+  if (captionCount >= 13 || (beatCount >= 10 && captionCount >= 10)) return Math.min(RECAP_SLIDE_MAX, beatCount);
+  if (captionCount >= 9 || beatCount >= 8) return Math.min(5, beatCount, RECAP_SLIDE_MAX);
+  return Math.min(RECAP_SLIDE_MIN, beatCount);
+}
+
 // Pair combat beats with GM caption chunks for the manual slideshow.
-// Every caption appears in order. Extra captions become hold-frame slides so
-// leftover narration is never joined into an unreadably long lower-third or dropped.
+// Recap slides stay at 4–6 when the fight is busy, keep every acting hero's
+// cut-in, and pack the full narration onto those slides without dropping text.
 export function buildSlideshowSlides(beats, captions) {
   const list = Array.isArray(beats) ? beats.map(b => ({ ...b })) : [];
   const caps = (captions || []).map(c => String(c || '').trim()).filter(Boolean);
+  if (!caps.length) return list;
+  const slideCount = recapSlideCount(list.length, caps.length);
+  const packed = packCaptions(caps, slideCount);
   if (!list.length) {
-    return caps.map(caption => ({
+    return packed.filter(Boolean).map(caption => ({
       kind: 'caption_hold',
       actor: '',
       caption,
@@ -637,23 +796,15 @@ export function buildSlideshowSlides(beats, captions) {
       asset: { kind: 'badge', src: null, poster: null },
     }));
   }
-  if (!caps.length) return list;
-  const slides = list.map((beat, i) => ({
-    ...beat,
-    caption: i < caps.length ? caps[i] : null,
-  }));
-  if (caps.length > list.length) {
-    const last = list[list.length - 1];
-    for (let i = list.length; i < caps.length; i++) {
-      slides.push({
-        ...last,
-        caption: caps[i],
-        holdFrame: true,
-        durationMs: TIMING.reduced,
-      });
-    }
-  }
-  return slides;
+  const visual = list.length > slideCount ? selectRecapBeats(list, slideCount) : list;
+  return visual.map((beat, i) => {
+    const caption = packed[i] || null;
+    return {
+      ...beat,
+      caption,
+      durationMs: caption ? captionHoldMs(caption, beat.durationMs) : beat.durationMs,
+    };
+  });
 }
 
 export function slideshowNextLabel(index, total, recapMode = false) {
