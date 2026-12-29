@@ -361,6 +361,15 @@ ol.pbp li.ord{color:#b89b62;font-style:italic}
 .tok.sprite.me.w3{box-shadow:0 0 0 2px #e35d4f,0 0 0 4px #7d1d2e,0 0 0 6px #fff}
 .tok.sprite.me.w4{box-shadow:0 0 0 2px #f0306a,0 0 0 4px #7d1d2e,0 0 0 6px #fff}
 .tok.sprite.down img{filter:grayscale(1) brightness(.7) drop-shadow(0 2px 2px rgba(0,0,0,.65))}
+.tok.gorlock-mk4{pointer-events:auto;border-radius:50%;overflow:hidden;border:2.5px solid #d4a73c;background:#1a120c;box-shadow:0 0 0 2px #6b4a16,0 0 8px rgba(80,220,230,.4),0 3px 5px rgba(0,0,0,.55);cursor:pointer;padding:0;appearance:none;-webkit-appearance:none}
+.tok.gorlock-mk4 img{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:center 28%;pointer-events:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
+.tok.gorlock-mk4 .tok-lbl{bottom:1px;background:linear-gradient(#8a6438,#5b3d1f);border:1px solid #d4a73c;color:#f0d58a;font-size:7px;letter-spacing:.02em}
+.gorlock-mk4-card{margin:8px 6px 0;padding:8px 10px;border-radius:9px;border:1px solid #c9a227;background:linear-gradient(#3a2a16,#24180e);color:#f0d58a;box-shadow:inset 0 0 0 1px rgba(80,220,230,.18)}
+.gorlock-mk4-card-h{font:700 13px/1.2 Cinzel,serif;color:#f0d58a}
+.gorlock-mk4-card .meta{color:#cdb27a;margin-top:3px}
+.gorlock-mk4-card p{margin:6px 0 0;font:600 13.5px/1.35 "Alegreya Sans",sans-serif;color:#efe0bb}
+@keyframes gorlock-mk4-idle{0%,100%{box-shadow:0 0 0 2px #6b4a16,0 0 7px rgba(80,220,230,.32),0 3px 5px rgba(0,0,0,.55)}50%{box-shadow:0 0 0 2px #d4a73c,0 0 11px rgba(80,220,230,.55),0 3px 5px rgba(0,0,0,.55)}}
+.tok.gorlock-mk4{animation:gorlock-mk4-idle 3.6s ease-in-out infinite}
 .legend{display:flex;flex-wrap:wrap;gap:8px;font:600 10.5px "Alegreya Sans",sans-serif;color:#cdb27a;margin-top:7px}
 .legend span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px;background:var(--c)}
 .chip small{opacity:.7;font-size:11px}
@@ -596,5 +605,5 @@ body.pb-open{overflow:hidden}
 @keyframes pb-shatter{to{transform:scale(1.08) rotate(6deg);filter:grayscale(.7) brightness(1.35);opacity:.55}}
 .pb-stage.reduced *,.pb-cutin.reduced,.pb-stage.reduced{animation:none!important;transition:none!important}
 @media (prefers-reduced-motion:reduce){
-  .pb-cutin,.pb-stamp,.pb-dmg,.pb-stage,.pb-fx,.pb-speed,.pb-flag,.pb-hp i{animation:none!important;transition:none!important}
+  .pb-cutin,.pb-stamp,.pb-dmg,.pb-stage,.pb-fx,.pb-speed,.pb-flag,.pb-hp i,.tok.gorlock-mk4{animation:none!important;transition:none!important}
 }

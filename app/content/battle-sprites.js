@@ -112,7 +112,7 @@ export function tokenHtml(c, { isMe = false, left, top, size = 38, z = 1, pcFall
   return `<div class="${cls}" style="left:${left}px;top:${top}px;width:${size}px;height:${size}px;z-index:${z}"><img src="${esc(src)}" alt="" draggable="false"><span class="tok-lbl">${label}</span>${mark}</div>`;
 }
 
-export function mapHtml(view, { dest = null, clickable = false, paused = null, isMe = () => false, pcFallback = () => '', intentHtml = '' } = {}) {
+export function mapHtml(view, { dest = null, clickable = false, paused = null, isMe = () => false, pcFallback = () => '', intentHtml = '', decorHtml = '' } = {}) {
   if (!view?.map) return '';
   const { w, h, terrain = {} } = view.map;
   const S = 44;
@@ -136,7 +136,7 @@ export function mapHtml(view, { dest = null, clickable = false, paused = null, i
   const hazardEls = hazardMarkerHtml(view, S);
   // The grid is always drawn at full size (44px squares) and then scaled to fit the screen width by fitMaps(): the whole field is visible
   // on a phone. A map that would shrink below MIN_FIT scrolls sideways instead (drag or swipe), and "Zoom in" shows it full size.
-  return `<div class="mapfit" data-mw="${w * 44}" data-mh="${h * 44}"><div class="mapsize"><div class="mapscale"><div class="map" style="grid-template-columns:repeat(${w},44px);grid-template-rows:repeat(${h},44px);width:${w * 44}px;height:${h * 44}px">${cells}${zoneEls}${telegraphEls}${intentHtml || ''}${hazardEls}${toks}${destEl}${pausedEl}</div></div></div></div><div class="mapbar"><button type="button" class="mapzoom" data-t="mapzoom" aria-pressed="false">Zoom in</button><span class="maphint"></span></div>`;
+  return `<div class="mapfit" data-mw="${w * 44}" data-mh="${h * 44}"><div class="mapsize"><div class="mapscale"><div class="map" style="grid-template-columns:repeat(${w},44px);grid-template-rows:repeat(${h},44px);width:${w * 44}px;height:${h * 44}px">${cells}${zoneEls}${telegraphEls}${intentHtml || ''}${hazardEls}${toks}${decorHtml || ''}${destEl}${pausedEl}</div></div></div></div><div class="mapbar"><button type="button" class="mapzoom" data-t="mapzoom" aria-pressed="false">Zoom in</button><span class="maphint"></span></div>`;
 }
 export function telegraphOverlayHtml(view, S = 44) {
   const list = Array.isArray(view?.telegraphs) ? view.telegraphs : (view?.telegraph ? [view.telegraph] : []);
