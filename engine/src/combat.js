@@ -778,8 +778,18 @@ export function castSpell(g, T, c, id, L, targets, opt = {}) {
       attack(g, T, c, t, { ...w, name: `${w.name}, True Strike`, type: resists ? w.type : 'radiant', magical: true, trueStrike: bonus }, {}); break; }
     case 'heat_metal': { const t = targets[0] && C(g, targets[0].uid); if (!t || !up(g, t)) break; heatMetalBurn(g, T, c, t, dmgDice(m.dice, m.upcast), dc, sp.name); break; }
     case 'save': {
+      // Shatter (SRD 5.2.1): each creature in the 10-ft sphere, allies included. The center stays the
+      // already-chosen target; area geometry is unchanged. Other save spells keep the caller’s target list.
+      if (id === 'shatter' && enc(g)) {
+        const raw = opt.markTarget || targets[0];
+        const center = raw && (C(g, raw.uid) || raw);
+        if (center?.pos) {
+          const radius = m.radiusFt ?? 10;
+          targets = Object.values(enc(g).combatants).filter(x => up(g, x) && D(g, x, center) <= radius);
+        }
+      }
       const d = dmgDice(m.dice, m.upcast); const dmg = g.roll(d, {}, sp.name + ' damage').total + affinity(g, c, m.type, T);
-      for (const t of targets) { const tt = C(g, t.uid); if (!up(g, tt)) continue; const r = saveRoll(g, tt, m.save, dc, sp.name); let v = r.ok ? (m.half || (evoker && sp.level === 0) ? Math.floor(dmg / 2) : 0) : dmg;
+      for (const t of targets) { const tt = C(g, t.uid); if (!up(g, tt)) continue; if (id === 'shatter' && tt.side === c.side) say(g, `${tt.name} is caught in the Shatter.`); const r = saveRoll(g, tt, m.save, dc, sp.name); let v = r.ok ? (m.half || (evoker && sp.level === 0) ? Math.floor(dmg / 2) : 0) : dmg;
         if (m.save === 'dex' && tt.kind === 'pc' && ((ch(g, tt).cls === 'rogue' && ch(g, tt).level >= 7) || (ch(g, tt).cls === 'monk' && ch(g, tt).level >= 7)) && m.half && conscious(g, tt)) v = r.ok ? 0 : Math.floor(dmg / 2); const fs = failedSave(g, v, r, dc); v = fs.v; say(g, `${tt.name} ${r.ok ? 'saves' : 'fails'} (${r.total} vs DC ${dc}): ${v} ${m.type}.${fs.tag}`); if (v) applyDamage(g, T, tt, v, m.type, { magical: true });
         if (!r.ok && m.push && pushSpellOn(g) && (tt.size || 1) <= 2 && up(g, C(g, tt.uid))) { const cur = C(g, tt.uid), dx = Math.sign(cur.pos[0] - c.pos[0]), dy = Math.sign(cur.pos[1] - c.pos[1]); let p = [...cur.pos]; for (let i = 0; i < Math.max(1, Math.round(m.push / squareFt(g))); i++) { const n = [p[0] + dx, p[1] + dy]; if (!inMap(g, n[0], n[1], cur.size) || occupied(g, cur, n[0], n[1]) || terrain(g, n[0], n[1]) === 'wall') break; p = n; } if (p[0] !== cur.pos[0] || p[1] !== cur.pos[1]) { g.set(['encounter', 'combatants', cur.uid, 'pos'], p); say(g, `${cur.name} is pushed ${m.push} feet.`); } }
         if (!r.ok && id === 'vicious_mockery' && foeFixOn(g) && up(g, C(g, tt.uid))) { addEff(g, C(g, tt.uid), { id: 'mockery', src: c.uid, rounds: 1 }); say(g, `${tt.name} has Disadvantage on its next attack roll (Vicious Mockery).`); }
@@ -1318,7 +1328,7 @@ function doAction(g, T, c, act, target) {
     case 'cast': {
       const sp = SRD.spells[act.spell]; if (!sp) { failOrder(g, `unknown spell ${act.spell}`, { corrupt: true }); return; }
       const mdl = spellModel(act.spell); let L = act.level || sp.level; if (L > 0 && !canCastNow(g, c, act.spell, L)) L = pickSlot(g, c, L) || 0;
-      let targets = []; if (['save'].includes(mdl.kind) && target && foeFixOn(g) && SINGLE_TARGET_SAVE.has(act.spell)) targets = [target]; else if (['save'].includes(mdl.kind) && target && !(rulesV2(g) && act.spell === 'heat_metal')) targets = foesOf(g, c).filter(f => up(g, f) && D(g, f, target) <= (act.radius ?? mdl.radiusFt ?? 5)).slice(0, act.maxTargets || 3); else if (target) targets = [target];
+      let targets = []; if (act.spell === 'shatter' && target) { const radius = act.radius ?? mdl.radiusFt ?? 10; targets = Object.values(enc(g).combatants).filter(x => up(g, x) && D(g, x, target) <= radius); } else if (['save'].includes(mdl.kind) && target && foeFixOn(g) && SINGLE_TARGET_SAVE.has(act.spell)) targets = [target]; else if (['save'].includes(mdl.kind) && target && !(rulesV2(g) && act.spell === 'heat_metal')) targets = foesOf(g, c).filter(f => up(g, f) && D(g, f, target) <= (act.radius ?? mdl.radiusFt ?? 5)).slice(0, act.maxTargets || 3); else if (target) targets = [target];
       if (((mdl.kind === 'buff') || (mdl.kind === 'heal' && mdl.targets)) && Array.isArray(act.targets) && act.targets.length) { // multi-target ally spells (Bless, Aid...): every pick must be alive and in range
         const rngT = parseInt(sp.range) || (/touch/i.test(sp.range) ? 5 : 60); const picked = [...new Set(act.targets.map(u => u === 'self' ? c.uid : u))].map(u => C(g, u)).filter(t => t && !isDead(g, t));
         const near = picked.filter(t => t.uid === c.uid || D(g, c, t) <= rngT); const far = picked.filter(t => !near.includes(t)); if (far.length) say(g, `${far.map(t => t.name).join(' and ')} ${far.length > 1 ? 'are' : 'is'} out of ${sp.name}'s range.`);
