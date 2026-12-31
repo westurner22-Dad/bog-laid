@@ -56,6 +56,19 @@ export const rulesV2 = g => allRulesOn(g) || ((g.state.encounter ? g.state.encou
 // so every "within 5 ft" rule keeps working; beyond that each square is 10 ft. Old battles stay on 5-ft squares.
 export const squareFt = g => (rulesV2(g) ? 10 : 5);
 function D(g, a, b) { const k = dist(a, b) / 5; const ft = squareFt(g); return ft === 5 || k <= 1 ? 5 * k : ft * k; }
+// Line of sight for redirected Scorching Rays: a wall square strictly between two footprints blocks the ray.
+function footprint(c) { const s = c.size || 1; const cells = []; for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) cells.push([c.pos[0] + x, c.pos[1] + y]); return cells; }
+function lineCells(x0, y0, x1, y1) {
+  const cells = []; let dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, err = dx - dy, x = x0, y = y0;
+  while (true) { cells.push([x, y]); if (x === x1 && y === y1) break; const e2 = 2 * err; if (e2 > -dy) { err -= dy; x += sx; } if (e2 < dx) { err += dx; y += sy; } }
+  return cells;
+}
+function hasLos(g, a, b) {
+  for (const [x0, y0] of footprint(a)) for (const [x1, y1] of footprint(b)) {
+    if (lineCells(x0, y0, x1, y1).slice(1, -1).every(([x, y]) => terrain(g, x, y) !== 'wall')) return true;
+  }
+  return false;
+}
 // speeds round to whole squares (halves round up: 25 ft = 3 squares, 5 ft = 1 square)
 const squaresBudget = (g, ft) => { const sq = squareFt(g); return sq === 5 ? ft : Math.round(ft / sq) * sq; };
 // List item 4: enemy AC flattened by difficulty; attack bonuses drop by the same amount the AC dropped (never raised).
@@ -732,7 +745,19 @@ export function castSpell(g, T, c, id, L, targets, opt = {}) {
     case 'attack': {
       const n = (m.rays ? m.rays + (m.raysPerSlot || 0) * up_ : 0) || (m.beamsAt ? Object.entries(m.beamsAt).reduce((a, [l, k]) => (c0.level >= +l ? k : a), 1) : 1);
       let focus = null;
-      for (let i = 0; i < n; i++) { const t = targets[i % targets.length]; if (!t || !up(g, C(g, t.uid))) continue; focus = t; attack(g, T, c, t, { name: sp.name, melee: /touch|5 feet/i.test(sp.range || '') , reach: 5, range: [999], toHit: satk, dice: dmgDice(m.dice, m.upcast), dmgBonus: affinity(g, c, opt.dtype || m.type, T), agonizing: id === 'eldritch_blast' && c0.choices?.invocations?.includes('agonizing_blast'), type: opt.dtype || m.type, magical: true, ammo: null, properties: [], spell: true }, {}); if (m.rider === 'guiding_bolt_adv' && up(g, C(g, t.uid))) addEff(g, C(g, t.uid), { id: 'guiding_bolt_adv', src: c.uid, rounds: 1 }); if (m.rider === 'starry_wisp' && up(g, C(g, t.uid))) { addEff(g, C(g, t.uid), { id: 'starry_wisp', src: c.uid, rounds: 2 }); say(g, `${C(g, t.uid).name} can't benefit from Invisible (Starry Wisp).`); } }
+      const fireRay = t => { focus = t; attack(g, T, c, t, { name: sp.name, melee: /touch|5 feet/i.test(sp.range || '') , reach: 5, range: [999], toHit: satk, dice: dmgDice(m.dice, m.upcast), dmgBonus: affinity(g, c, opt.dtype || m.type, T), agonizing: id === 'eldritch_blast' && c0.choices?.invocations?.includes('agonizing_blast'), type: opt.dtype || m.type, magical: true, ammo: null, properties: [], spell: true }, {}); if (m.rider === 'guiding_bolt_adv' && up(g, C(g, t.uid))) addEff(g, C(g, t.uid), { id: 'guiding_bolt_adv', src: c.uid, rounds: 1 }); if (m.rider === 'starry_wisp' && up(g, C(g, t.uid))) { addEff(g, C(g, t.uid), { id: 'starry_wisp', src: c.uid, rounds: 2 }); say(g, `${C(g, t.uid).name} can't benefit from Invisible (Starry Wisp).`); } };
+      if (id === 'scorching_ray' && rulesV2(g) && c.side) { // leftover rays fly to the nearest standing foe in range and line of sight, like Magic Missile darts
+        const rng = parseInt(sp.range) || 120;
+        for (let i = 0; i < n; i++) {
+          let t = targets[i % targets.length]; t = t && C(g, t.uid);
+          if (!t || !up(g, t) || t.side === c.side) {
+            t = pickTarget(g, C(g, c.uid), 'nearest', foesOf(g, c).filter(f => up(g, f) && D(g, C(g, c.uid), f) <= rng && hasLos(g, C(g, c.uid), f)));
+            if (t) say(g, `The next ray turns toward ${t.name}.`);
+          }
+          if (!t) { const left = n - i; say(g, `${left} ray${left === 1 ? '' : 's'} fizzle${left === 1 ? 's' : ''}: no one left to hit.`); break; }
+          fireRay(t);
+        }
+      } else for (let i = 0; i < n; i++) { const t = targets[i % targets.length]; if (!t || !up(g, C(g, t.uid))) continue; fireRay(t); }
       if (spellThenOn(g) && m.then && focus) {
         const th = m.then;
         applySaveBurst(g, T, { center: focus, radius: th.radius ?? 5, save: th.save, dc, dice: dmgDice(th.dice, th.upcast), type: th.type, half: !!th.half, why: `${sp.name} burst`, evoker, cantrip: !!(m.cantrip || sp.level === 0) });
