@@ -106,3 +106,14 @@ export function spellTargeting(id) {
   return { side: 'enemy', self: false, notSelf: false, multi: 0, range, kind: m.kind };
 }
 export function isAllySpell(id) { return spellTargeting(id).side === 'ally'; }
+// Area spells the engine places on a chosen square rather than on a creature.
+// Self-range cones, lines, and emanations stay centered on the caster.
+export function isPointPlacedSpell(id) {
+  const sp = SRD.spells[id]; if (!sp) return false;
+  if (/^self/i.test(sp.range || '')) return false;
+  const m = spellModel(id); const tg = spellTargeting(id);
+  if (tg.side === 'point' || m?.kind === 'zone' || m?.zone || m?.radiusFt) return true;
+  const text = String(sp.text || '');
+  if (/\bpoint you choose\b|\bpoint within range\b|\bcentered on a point\b/i.test(text)) return true;
+  return /\b\d+-foot(?:-radius)?[- ](?:radius )?(?:sphere|cube|cylinder)\b/i.test(text);
+}
