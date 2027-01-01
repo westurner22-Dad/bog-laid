@@ -1,6 +1,6 @@
-// 2024 Loading: one shot from a Loading weapon per action, bonus action, or reaction.
+// 2024 Loading: one shot from a Loading weapon per action, bonus action, or reaction, for player characters only.
 import { test } from 'node:test'; import assert from 'node:assert/strict';
-import { Game, rebuild, startEncounter, resolveBattle, deriveSheet, MONSTERS } from '../src/index.js';
+import { Game, rebuild, startEncounter, resolveBattle, deriveSheet } from '../src/index.js';
 import { ITEMS } from '../src/rules/items.js';
 import { solo, quickBuild, A } from './helpers.js';
 
@@ -34,18 +34,6 @@ test('Loading weapons in item data: blowgun, crossbows, musket, pistol', () => {
   assert.deepEqual(loading, ['blowgun', 'hand_crossbow', 'heavy_crossbow', 'light_crossbow', 'musket', 'pistol']);
   assert.ok(!(ITEMS.longbow.properties || []).includes('loading'));
   assert.ok(!(ITEMS.shortbow.properties || []).includes('loading'));
-});
-
-test('SRD monster data has no Loading exemption flag; Multiattack is only a count', () => {
-  const flagged = Object.values(MONSTERS).filter(m => m.ignoreLoading || m.multiattack?.ignoreLoading);
-  assert.deepEqual(flagged, []);
-  const loadingUsers = Object.values(MONSTERS).filter(m => (m.attacks || []).some(a => /crossbow|pistol|musket|blowgun/i.test(a.name)));
-  assert.ok(loadingUsers.some(m => m.id === 'bandit_captain' && m.multiattack?.count === 2));
-  for (const m of loadingUsers) {
-    if (!m.multiattack) continue;
-    assert.equal(typeof m.multiattack.count, 'number');
-    assert.equal(m.multiattack.ignoreLoading, undefined);
-  }
 });
 
 test('Extra Attack with a Loading pistol fires once, then the melee weapon when a foe is adjacent', () => {
@@ -93,18 +81,26 @@ test('a non-Loading longbow with Extra Attack still fires twice, with the same r
   assert.equal(ammoQty(g, 'archer', 'arrows'), 18);
 });
 
-test('an enemy Multiattack with a Loading weapon fires once unless its data exempts it', () => {
+test('an enemy Multiattack with a Loading pistol still fires twice, with the same rolls as before the Loading fix', () => {
   const tank = fighter('tank', [{ id: 'chain_mail', slot: 'armor' }, { id: 'greatsword', slot: 'main' }]);
-  const setup = exempt => {
-    const g = armed('load-npc', tank, [{ monster: 'bandit_captain', pos: [6, 2], uid: 'cap', tactics: { ranged: true } }], { night: 12, allRules: true, order: ['cap', 'tank'] });
-    tx(g, () => { g.set(['chars', 'tank', 'hp', 'cur'], 999); if (exempt) g.set(['encounter', 'combatants', 'cap', 'ignoreLoading'], true); });
-    resolveBattle(g, { tank: { thisRound: { move: 'hold', action: { do: 'dodge' } }, standing: [], preset: 'none' } }, { cutoffAfterTurns: 1 });
-    return g;
-  };
-  const limited = setup(false);
-  const L = lines(limited);
-  assert.equal(L.filter(l => /\(Pistol\)/.test(l)).length, 1, L.join('\n'));
-  assert.ok(L.some(l => /pistol needs reloading/.test(l)), L.join('\n'));
-  const open = setup(true);
-  assert.equal(lines(open).filter(l => /\(Pistol\)/.test(l)).length, 2, lines(open).join('\n'));
+  const g = new Game({ seed: 'load-npc' });
+  A.addCharacter(g, tank);
+  tx(g, () => { g.set(['meta', 'night'], 12); g.set(['meta', 'allRulesOn'], true); });
+  startEncounter(g, { name: 'loading', map: { w: 16, h: 12, terrain: {} }, party: [{ cid: 'tank', pos: [2, 2] }], foes: [{ monster: 'bandit_captain', pos: [6, 2], uid: 'cap', tactics: { ranged: true } }] });
+  tx(g, () => { g.set(['encounter', 'order'], ['cap', 'tank']); g.set(['chars', 'tank', 'hp', 'cur'], 999); });
+  resolveBattle(g, { tank: { thisRound: { move: 'hold', action: { do: 'dodge' } }, standing: [], preset: 'none' } }, { cutoffAfterTurns: 1 });
+  const L = lines(g);
+  assert.deepEqual(L.filter(l => /\(Pistol\)/.test(l)), [
+    'Bandit Captain 1 → Fighter 5 (Pistol): d20 18 +5 = 23 vs AC 16 — hit. 9 piercing. [solid, margin 7]',
+    'Bandit Captain 1 → Fighter 5 (Pistol): d20 16 +5 = 21 vs AC 16 — hit. 11 piercing. [solid, margin 5]',
+  ]);
+  assert.equal(L.filter(l => /needs reloading/.test(l)).length, 0, L.join('\n'));
+  assert.deepEqual(rolls(g).map(r => ({ why: r.why, faces: r.faces, total: r.total, nat: r.nat })), [
+    { why: 'Fighter 5 check initiative', faces: [2, 14], total: undefined, nat: 14 },
+    { why: 'Bandit Captain 1 check initiative', faces: [20], total: undefined, nat: 20 },
+    { why: 'Bandit Captain 1 attack vs Fighter 5', faces: [18], total: undefined, nat: 18 },
+    { why: 'Pistol damage', faces: [6], total: 9, nat: undefined },
+    { why: 'Bandit Captain 1 attack vs Fighter 5', faces: [16], total: undefined, nat: 16 },
+    { why: 'Pistol damage', faces: [8], total: 11, nat: undefined },
+  ]);
 });

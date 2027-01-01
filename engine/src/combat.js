@@ -1,11 +1,11 @@
 // Combat: initiative, turns, attacks, damage, spells, concentration, death saves, battle orders (1 round per
 // night; a mid-round resume finishes that round and stops at the boundary) with stop triggers, absentee stances, and pause/resume at the 9 PM PT cutoff. Each turn is one event.
 import { deriveSheet, mod, twoWeaponOn, marginDamageOn, MARGIN_DAMAGE_NIGHT, allRulesOn } from './character.js';
-import { itemDef, componentFor, ITEMS } from './rules/items.js';
+import { itemDef, componentFor } from './rules/items.js';
 import { spellModel, cantripDice, spellTargeting, isPointPlacedSpell } from './rules/spellEffects.js';
 import { namedSquareFromAction } from './squares.js';
 import { CONDITIONS, flag } from './rules/conditions.js';
-import { monsterTemplate, NPC_ON_HIT, MONSTERS } from './monsters.js';
+import { monsterTemplate, NPC_ON_HIT } from './monsters.js';
 import { SPECIES } from './rules/origins.js';
 import SRD from '../srd/data/srd.js';
 import { evaluateMopUp } from './mopUp.js';
@@ -191,7 +191,7 @@ function moveToward(g, T, c, goal, wantDist, budget) {
         if (f.kind === 'pc' && T.orders?.[f.cid]?.reactions?.opportunity === false) continue;
         g.set(['encounter', 'combatants', f.uid, 'reaction'], false); say(g, `${f.name} makes an opportunity attack on ${c.name}.`);
         const FT = { attacker: f, orders: T.orders, oa: true }; const atk = f.kind === 'pc' ? bestWeapon(g, f, c, true) : f.attacks.find(a => a.melee) || f.attacks[0];
-        if (atk) { const shot = chooseLoadingAttack(g, FT, f, c, atk); if (shot) attack(g, FT, f, c, shot); } if (!up(g, c)) return used;
+        if (atk) attack(g, FT, f, c, atk); if (!up(g, c)) return used;
       }
     }
     c = C(g, c.uid); g.set(['encounter', 'combatants', c.uid, 'pos'], [best.x, best.y]); c = C(g, c.uid); used += best.cost;
@@ -429,24 +429,19 @@ function spendAmmo(g, c, a) {
   const c0 = ch(g, c); const it = ammoItem(g, c, a); if (!it) return false; const idx = c0.inventory.indexOf(it);
   g.set(['chars', c.cid, 'inventory', idx, 'qty'], it.qty - 1); const k = ['encounter', 'ammoSpent', c.cid, it.id]; g.set(k, (g.get(k) || 0) + 1); return true;
 }
-// 2024 Loading: one shot from a Loading weapon per action, bonus action, or reaction. Tracked on the in-memory
-// turn object only; rebuild() still applies recorded ops and never re-runs attacks, so published logs stay valid.
-const LOADING_NPC_WEAPON = /\b(blowgun|hand crossbow|light crossbow|heavy crossbow|musket|pistol)\b/i;
+// 2024 Loading applies to player characters only. Monster, NPC, and summon attacks follow the stat block, so
+// Multiattack can still fire a Loading weapon more than once. Tracked on the in-memory turn object; rebuild()
+// still applies recorded ops and never re-runs attacks, so published logs stay valid.
 const loadingKey = atk => atk?.uid || atk?.weapon || atk?.name;
 function isLoadingAttack(atk) {
   if (!atk || atk.spell) return false;
   if ((atk.properties || []).includes('loading')) return true;
-  const id = atk.weapon && ITEMS[atk.weapon]; if (id?.properties?.includes('loading')) return true;
-  return LOADING_NPC_WEAPON.test(String(atk.name || atk.weapon || ''));
-}
-function loadingExempt(c, atk) {
-  if (atk?.ignoreLoading || c?.ignoreLoading) return true;
-  const m = c?.monster && MONSTERS[c.monster];
-  return !!(m?.ignoreLoading || m?.multiattack?.ignoreLoading);
+  if (!atk.weapon) return false;
+  try { return (itemDef({ id: atk.weapon }).properties || []).includes('loading'); } catch { return false; }
 }
 function loadingUsed(T) { if (!T.loadingUsed) T.loadingUsed = new Set(); return T.loadingUsed; }
-function loadingSpent(T, c, atk) { return isLoadingAttack(atk) && !loadingExempt(c, atk) && loadingUsed(T).has(loadingKey(atk)); }
-function markLoadingShot(T, c, atk) { if (isLoadingAttack(atk) && !loadingExempt(c, atk)) loadingUsed(T).add(loadingKey(atk)); }
+function loadingSpent(T, c, atk) { return c?.kind === 'pc' && isLoadingAttack(atk) && loadingUsed(T).has(loadingKey(atk)); }
+function markLoadingShot(T, c, atk) { if (c?.kind === 'pc' && isLoadingAttack(atk)) loadingUsed(T).add(loadingKey(atk)); }
 function loadingName(atk) { return String(atk?.name || atk?.weapon || 'weapon').replace(/, off hand$/i, '').toLowerCase(); }
 function sayNeedsReload(g, c, atk) { say(g, `${c.name}'s ${loadingName(atk)} needs reloading`); }
 function carriedPcWeapons(g, c) {
@@ -468,15 +463,9 @@ function pcLoadingFallback(g, c, t, act, T) {
   const ranged = carriedPcWeapons(g, c).filter(a => !a.melee && !isLoadingAttack(a) && weaponCanHit(g, c, a, t));
   return ranged.sort((a, b) => (b.toHit * 2 + avg(b.dice) + b.dmgBonus) - (a.toHit * 2 + avg(a.dice) + a.dmgBonus))[0] || null;
 }
-function npcLoadingFallback(g, c, t, atk) {
-  const d = D(g, c, t); const long = foeFixOn(g) ? 4 : 1;
-  const melee = (c.attacks || []).find(a => a.melee && d <= (a.reach || 5));
-  if (melee) return melee;
-  return (c.attacks || []).find(a => a !== atk && !a.melee && !isLoadingAttack(a) && d <= (a.range || 0) * long) || null;
-}
 function chooseLoadingAttack(g, T, c, t, atk, act = {}) {
-  if (!atk || !loadingSpent(T, c, atk)) return atk;
-  const next = c.kind === 'pc' ? pcLoadingFallback(g, c, t, act, T) : npcLoadingFallback(g, c, t, atk);
+  if (!atk || c?.kind !== 'pc' || !loadingSpent(T, c, atk)) return atk;
+  const next = pcLoadingFallback(g, c, t, act, T);
   if (next) return next;
   sayNeedsReload(g, c, atk); return null;
 }
@@ -1644,8 +1633,7 @@ function npcTurn(g, T, c) {
   if (melee) { if (D(g, c, t) > 5) moveToward(g, T, c, t, 5, speedOf(g, c)); c = C(g, c.uid); if (!up(g, c)) return; t = C(g, t.uid); if (D(g, c, t) > 5) { const adj = pool.find(p => D(g, c, p) <= 5); if (adj) t = adj; else if (ranged && D(g, c, t) <= ranged.range) atk = ranged; else { say(g, `${c.name} closes in.`); return; } } }
   else if (ranged) { atk = ranged; if (D(g, c, t) > ranged.range) moveToward(g, T, c, t, ranged.range, speedOf(g, c)); }
   if (!atk) { say(g, `${c.name}: no automated attack (GM runs its actions).`); return; }
-  T.loadingUsed = new Set();
-  for (let i = 0; i < c.multi; i++) { t = C(g, t.uid); if (isDead(g, t) || (hpOf(g, t) === 0 && !c.tactics?.finisher)) { const n = pool.filter(p => up(g, p) && D(g, C(g, c.uid), p) <= (atk.melee ? 5 : atk.range)); if (!n.length) return; t = n[0]; } const shot = chooseLoadingAttack(g, T, C(g, c.uid), t, atk); if (!shot) continue; attack(g, T, C(g, c.uid), t, shot); if (!up(g, C(g, c.uid))) return; }
+  for (let i = 0; i < c.multi; i++) { t = C(g, t.uid); if (isDead(g, t) || (hpOf(g, t) === 0 && !c.tactics?.finisher)) { const n = pool.filter(p => up(g, p) && D(g, C(g, c.uid), p) <= (atk.melee ? 5 : atk.range)); if (!n.length) return; t = n[0]; } attack(g, T, C(g, c.uid), t, atk); if (!up(g, C(g, c.uid))) return; }
 }
 // Phantasmal Force (Wes, Dec 16 2026): a foe that believes the illusion spends its action examining it (INT check, Investigation,
 // vs the caster's spell DC; monsters use their INT save modifier). Success ends the illusion for it; failure means it spends the turn on the illusion.
@@ -1680,11 +1668,9 @@ function npcTurnV2(g, T, c) {
     else { if (speed > 0) { say(g, `${c.name} dashes.`); moveToward(g, T, me(), t, melee.reach || 5, speed); } else say(g, `${c.name} can't move.`); return; }
   } else if (ranged) { atk = ranged; mode = 'ranged'; }
   const reachOf = () => (mode === 'melee' ? atk.reach || 5 : mode === 'thrown' ? atk.range : atk.range * 4);
-  T.loadingUsed = new Set();
   for (let i = 0; i < (c.multi || 1); i++) {
     t = C(g, t.uid); if (isDead(g, t) || (hpOf(g, t) === 0 && !c.tactics?.finisher) || D(g, me(), t) > reachOf()) { const n = pool.map(p => C(g, p.uid)).filter(p => up(g, p) && D(g, me(), p) <= reachOf()); if (!n.length) return; t = near(n); }
-    const shot = chooseLoadingAttack(g, T, me(), t, atk); if (!shot) continue;
-    attack(g, T, me(), t, shot); if (!up(g, me())) return;
+    attack(g, T, me(), t, atk); if (!up(g, me())) return;
   }
 }
 export { sheet as pcSheet, C as combatant, up as isUp, isDead };
