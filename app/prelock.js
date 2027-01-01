@@ -1,7 +1,8 @@
 // Client-side pre-lock checks and intent-preview extraction. Pure JS: runs in the browser and in node --test.
 // Never throws on older or incomplete battleView shapes.
 import SRD from '../engine/srd/data/srd.js';
-import { spellModel, spellTargeting } from '../engine/src/rules/spellEffects.js';
+import { spellModel, spellTargeting, isPointPlacedSpell } from '../engine/src/rules/spellEffects.js';
+import { namedSquareFromAction, parseNamedSquare } from '../engine/src/squares.js';
 
 const AOE = {
   stinking_cloud: { radiusFt: 20, shape: 'sphere' },
@@ -259,7 +260,8 @@ export function validatePrelock(input = {}) {
     // Soft: AoE overlaps teammate current or locked destination
     if (act.do === 'cast' && aoeSpec(act.spell)) {
       const spec = aoeSpec(act.spell);
-      const origin = spec.self ? dest : (resolveTarget(view, act.target)?.pos || dest);
+      const named = isPointPlacedSpell(act.spell) ? (namedSquareFromAction(act, input.text || orders.text || orders.writeInText || '') || parseNamedSquare(input.text || '')) : null;
+      const origin = named?.pos || (spec.self ? dest : (resolveTarget(view, act.target)?.pos || dest));
       const cells = aoeCells(origin, spec, sq, map);
       const mates = [];
       const locks = input.teammateLocks || {};
@@ -318,6 +320,7 @@ export function extractIntentPreview({ battleView, locks = {}, partyActions = {}
       if (locks?.[p.pid]?.state !== 'locked') continue;
       const action = partyActions?.[p.pid];
       const orders = action?.orders; if (!orders) continue;
+      const writeText = action?.text || orders.writeInText || orders.text || '';
       const pc = (view.combatants || []).find(c => c.cid === p.cid || c.uid === p.cid);
       if (!pc?.pos) continue;
       const move = orders.thisRound?.move;
@@ -327,12 +330,13 @@ export function extractIntentPreview({ battleView, locks = {}, partyActions = {}
       const color = HERO_COLORS[(players.findIndex(x => x.pid === p.pid) + HERO_COLORS.length) % HERO_COLORS.length];
       const initial = String(p.name || p.pid || '?').trim()[0] || '?';
       const aoe = act.do === 'cast' ? aoeSpec(act.spell) : null;
+      const named = aoe && isPointPlacedSpell(act.spell) ? namedSquareFromAction(act, writeText) : null;
       out.push({
         pid: p.pid, cid: p.cid, name: p.name, color, initial,
         from: pc.pos, dest, moved: Array.isArray(move) && (move[0] !== pc.pos[0] || move[1] !== pc.pos[1]),
-        target: tgt ? { uid: tgt.uid, pos: tgt.pos, name: tgt.name } : null,
+        target: named ? { uid: null, pos: named.pos, name: named.label } : (tgt ? { uid: tgt.uid, pos: tgt.pos, name: tgt.name } : null),
         aimFrom: dest,
-        aoe: aoe ? { spell: act.spell, origin: aoe.self ? dest : (tgt?.pos || dest), radiusFt: aoe.radiusFt, shape: aoe.shape } : null,
+        aoe: aoe ? { spell: act.spell, origin: named?.pos || (aoe.self ? dest : (tgt?.pos || dest)), radiusFt: aoe.radiusFt, shape: aoe.shape, square: named?.label || null } : null,
         weapon: act.weapon || null, action: act.do || null, squareFt: sq,
       });
     }

@@ -93,7 +93,7 @@ function currentPrelock() {
     if (!T.scene?.battle || !T.me) return { hard: [], soft: [], ok: true };
     return validatePrelock({
       hero: ch(T.me.cid), sheet: sheetOf(T.me.cid), battleView: { ...(T.game?.view || {}), squareFt: isV2() ? 10 : 5 },
-      orders: T.orders, cid: T.me.cid, teammateLocks: T.locks, teammateOrders: T.party, squareFt: isV2() ? 10 : 5,
+      orders: T.orders, cid: T.me.cid, teammateLocks: T.locks, teammateOrders: T.party, squareFt: isV2() ? 10 : 5, text: T.draft?.text || '',
       pidOfCid: cid => T.players.find(p => p.cid === cid)?.pid,
     });
   } catch { return { hard: [], soft: [], ok: true }; }

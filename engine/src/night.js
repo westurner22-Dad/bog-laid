@@ -9,6 +9,8 @@ import * as A from './actions.js';
 import { startEncounter, resolveBattle, endEncounter, tendFallen, STOP, STANCES } from './combat.js';
 import { itemDef } from './rules/items.js';
 import { SKILLS } from './rules/origins.js';
+import { isPointPlacedSpell } from './rules/spellEffects.js';
+import { parseNamedSquare, squareFromIntent } from './squares.js';
 import * as L from './loot.js';
 import * as SH from './shop.js';
 import SRD from '../srd/data/srd.js';
@@ -58,6 +60,13 @@ export function mapFreeText(text) {
   return { skill: null, why: 'no keyword: the GM picks the check (or rules it needs no roll)' };
 }
 const NO_CHECK = new Set(['dodge', 'help', 'dash', 'disengage', 'attack', 'potion', 'cast']);
+export { parseNamedSquare, squareFromIntent };
+function matchPointSpell(text) {
+  const t = String(text || '').toLowerCase();
+  const hits = Object.values(SRD.spells || {}).filter(sp => sp?.name && isPointPlacedSpell(sp.id) && t.includes(sp.name.toLowerCase()));
+  hits.sort((a, b) => b.name.length - a.name.length);
+  return hits[0] || null;
+}
 // Battle-orders "something else": closest legal 5e action + which slot it uses. Default slot is the Action.
 export function mapCombatWriteIn(text) {
   const raw = String(text || ''); const t = raw.toLowerCase();
@@ -66,6 +75,10 @@ export function mapCombatWriteIn(text) {
   else if (/\bas (a |my )?move\b/.test(t) || /^(i )?(move|reposition|close in|hold (position|here)|stay (put|here))\b/.test(t)) slot = 'move';
   if (/\btrue strike\b/.test(t)) {
     return { slot, do: 'cast', spell: 'true_strike', skill: null, why: 'mapped to True Strike', needsCheck: false, ranged: /\branged\b/.test(t), melee: /\bmelee\b/.test(t) };
+  }
+  const named = parseNamedSquare(raw); const area = named ? matchPointSpell(raw) : null;
+  if (area && named) {
+    return { slot, do: 'cast', spell: area.id, skill: null, why: `mapped to ${area.name} on ${named.label}`, needsCheck: false, square: named.label, squarePos: named.pos };
   }
   const acts = [
     [/grappl|wrestl|grab (him|her|them|it|the)|hold (him|her|them) (down|still)/, 'grapple', 'athletics'],
@@ -87,23 +100,43 @@ export function mapCombatWriteIn(text) {
 }
 export function writeInNeedsCheck(d) { return d && !NO_CHECK.has(d.do || 'check'); }
 // Apply a ruled write-in onto a copy of orders. Unruled checks leave the locked Action in place.
+function attachNamedSquare(orders, text, mapped) {
+  const named = squareFromIntent(mapped?.squarePos) || squareFromIntent(mapped?.square) || parseNamedSquare(text);
+  if (!named) return orders;
+  const r = { ...(orders.thisRound || {}) };
+  const stamp = act => {
+    if (!act || act.do !== 'cast' || !isPointPlacedSpell(act.spell)) return act;
+    return { ...act, square: named.label, squarePos: named.pos };
+  };
+  if (r.action) r.action = stamp(r.action);
+  if (r.bonus) r.bonus = stamp(r.bonus);
+  return { ...orders, thisRound: r };
+}
 export function applyCombatWriteIn(orders, entry) {
   const text = String(entry?.text || '').trim(); if (!text) return orders;
   const mapped = entry.writeIn || entry.mapped || mapCombatWriteIn(text);
   const slot = mapped.slot || 'action'; const d = mapped.do || 'check';
+  const named = squareFromIntent(mapped.squarePos) || squareFromIntent(mapped.square) || parseNamedSquare(text);
+  const locked = orders.thisRound || {};
+  const lockedPoint = (locked.action?.do === 'cast' && isPointPlacedSpell(locked.action.spell)) || (locked.bonus?.do === 'cast' && isPointPlacedSpell(locked.bonus.spell));
+  // A named square on an area spell keeps the cast. An unruled check write-in still leaves the locked Action in place.
+  if (named && lockedPoint && (writeInNeedsCheck(mapped) || d !== 'cast' || (mapped.spell && mapped.spell !== locked.action?.spell && mapped.spell !== locked.bonus?.spell))) {
+    return attachNamedSquare({ ...orders, ...(writeInNeedsCheck(mapped) && (!entry.check?.skill || entry.check.dc == null) ? { writeInUnruled: true } : {}) }, text, mapped);
+  }
   if (writeInNeedsCheck(mapped) && (!entry.check?.skill || entry.check.dc == null)) return { ...orders, writeInUnruled: true };
   const r = { ...(orders.thisRound || {}) };
   const prev = r.action || {};
   const ally = d === 'help' || prev.target === 'ally_lowest' || prev.target === 'self';
   const act = { do: d, target: d === 'cast' && mapped.spell === 'true_strike' ? (prev.target && prev.target !== 'self' ? prev.target : 'nearest') : ally && d === 'help' ? (prev.target === 'self' ? 'self' : (prev.target || 'ally_lowest')) : (prev.target || 'nearest'),
-    ...(mapped.spell ? { spell: mapped.spell } : {}), ...(mapped.ranged ? { ranged: true } : {}), ...(mapped.melee ? { melee: true } : {}),
+    ...(mapped.spell ? { spell: mapped.spell } : d === 'cast' && prev.spell ? { spell: prev.spell } : {}), ...(mapped.ranged ? { ranged: true } : {}), ...(mapped.melee ? { melee: true } : {}),
+    ...(named && d === 'cast' && isPointPlacedSpell(mapped.spell || prev.spell) ? { square: named.label, squarePos: named.pos } : {}),
     ...(writeInNeedsCheck(mapped) ? { skill: entry.check.skill, dc: entry.check.dc, word: entry.dcCall?.word, text } : {}) };
   if (slot === 'bonus') r.bonus = act;
   else if (slot === 'move') {
     const hold = /hold|stay (put|here)|don'?t move|do not move/.test(text.toLowerCase());
     r.move = hold ? 'hold' : (r.move ?? null);
   } else r.action = act;
-  return { ...orders, thisRound: r };
+  return attachNamedSquare({ ...orders, thisRound: r }, text, mapped);
 }
 const ABN = { str: 'Strength', dex: 'Dexterity', con: 'Constitution', int: 'Intelligence', wis: 'Wisdom', cha: 'Charisma' };
 export const checkLabel = skill => ABN[skill] || (SKILLS[skill] ? skill.split('_').map(w => w === 'of' ? w : w[0].toUpperCase() + w.slice(1)).join(' ') : skill);
@@ -175,7 +208,7 @@ function planOne(scene, a, p, stance) {
       const e = { pid: p.pid, cid: p.cid, kind: 'orders', orders: a.orders || {}, say: a.say || '', stance };
       if (text) {
         const m = mapCombatWriteIn(text); const table = dcScale(scaleOf(scene)); const word = scene.freeDc != null ? (A.difficultyWord(scene.freeDc) || 'Medium') : 'Medium';
-        e.text = text; e.label = 'Something else'; e.mapped = m; e.writeIn = { slot: m.slot, do: m.do };
+        e.text = text; e.label = 'Something else'; e.mapped = m; e.writeIn = { slot: m.slot, do: m.do, ...(m.spell ? { spell: m.spell } : {}), ...(m.square ? { square: m.square, squarePos: m.squarePos } : {}), ...(m.needsCheck === false ? { needsCheck: false } : {}) };
         if (m.needsCheck) {
           e.check = m.skill ? { skill: m.skill, dc: table[word] } : null;
           e.dcCall = m.skill ? { word, dc: table[word], why: `default ${word}: ${m.why}` } : null;
@@ -264,7 +297,7 @@ export function resolveNight(g, scene, plan, { seed, now = Date.now(), early = f
   // 2. battle: orders for one round (or the rest of the current round); absentees fight on their preset stance (Cautious default)
   let battle = null;
   if (g.state.encounter && ['active', 'awaiting_orders', 'paused'].includes(g.state.encounter.status)) {
-    const orders = {}; for (const e of plan.entries) orders[e.cid] = e.kind === 'orders' ? applyCombatWriteIn({ ...e.orders, stance: e.stance }, e) : { absent: true, stance: e.stance };
+    const orders = {}; for (const e of plan.entries) orders[e.cid] = e.kind === 'orders' ? applyCombatWriteIn({ ...e.orders, stance: e.stance, writeInText: e.text || '' }, e) : { absent: true, stance: e.stance };
     const i0 = g.log.length; const r = resolveBattle(g, orders, { maxRounds: 1 }); battle = battleSummary(g, i0, r);
     for (const ev of g.log.slice(i0)) if (ev.t === 'turn' && ev.writeInCheck) {
       const row = entries.find(x => x.cid === ev.who || ev.who === x.cid);

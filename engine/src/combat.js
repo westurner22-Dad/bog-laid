@@ -2,7 +2,8 @@
 // night; a mid-round resume finishes that round and stops at the boundary) with stop triggers, absentee stances, and pause/resume at the 9 PM PT cutoff. Each turn is one event.
 import { deriveSheet, mod, twoWeaponOn, marginDamageOn, MARGIN_DAMAGE_NIGHT, allRulesOn } from './character.js';
 import { itemDef, componentFor } from './rules/items.js';
-import { spellModel, cantripDice, spellTargeting } from './rules/spellEffects.js';
+import { spellModel, cantripDice, spellTargeting, isPointPlacedSpell } from './rules/spellEffects.js';
+import { namedSquareFromAction } from './squares.js';
 import { CONDITIONS, flag } from './rules/conditions.js';
 import { monsterTemplate, NPC_ON_HIT } from './monsters.js';
 import { SPECIES } from './rules/origins.js';
@@ -68,6 +69,30 @@ function hasLos(g, a, b) {
     if (lineCells(x0, y0, x1, y1).slice(1, -1).every(([x, y]) => terrain(g, x, y) !== 'wall')) return true;
   }
   return false;
+}
+function spellRangeFt(sp) { return parseInt(sp?.range) || (/touch/i.test(sp?.range || '') ? 5 : /self/i.test(sp?.range || '') ? 0 : 60); }
+function pointCombatant(named) { return named ? { pos: [...named.pos], size: 1, name: named.label, point: true, uid: null } : null; }
+function namedSquareWhy(g, c, sp, named) {
+  if (!named) return null;
+  if (!inMap(g, named.x, named.y, 1)) return 'off the map';
+  const dest = pointCombatant(named);
+  if (D(g, c, dest) > spellRangeFt(sp)) return 'out of range';
+  if (!hasLos(g, c, dest)) return 'out of line of sight';
+  return null;
+}
+// After movement: a named square becomes the origin when it is on the map, in range, and in sight.
+// Otherwise the current nearest-foe placement stays in force.
+function applyNamedSquare(g, c, act, fallback, extraText = '') {
+  if (!act || act.do !== 'cast' || !isPointPlacedSpell(act.spell)) return fallback;
+  const named = namedSquareFromAction(act, extraText);
+  if (!named) return fallback;
+  const sp = SRD.spells[act.spell]; const why = namedSquareWhy(g, c, sp, named);
+  if (why) {
+    say(g, `${c.name}'s named square ${named.label} is ${why}; ${sp?.name || act.spell} falls back to the nearest foe.`);
+    return fallback;
+  }
+  say(g, `${c.name} places ${sp?.name || act.spell} on ${named.label}.`);
+  return pointCombatant(named);
 }
 // speeds round to whole squares (halves round up: 25 ft = 3 squares, 5 ft = 1 square)
 const squaresBudget = (g, ft) => { const sq = squareFt(g); return sq === 5 ? ft : Math.round(ft / sq) * sq; };
@@ -681,6 +706,12 @@ function placeZone(g, c, id, m, target, conc, up_, dc, follow = false) {
   const origin = follow ? [...c.pos] : [...((target && (C(g, target.uid) || target).pos) || c.pos)];
   addZone(g, { id: `${id}_${c.uid}_${(enc(g).zones || []).length}`, spell: id, caster: c.uid, conc: conc || null, origin, follow: follow ? c.uid : null, radiusFt: spec.radiusFt, shape: spec.shape, color: spec.color, label: spec.label, dc, save: m.save || null, startOfTurn: !!m.startOfTurn, squareFt: squareFt(g) });
 }
+function areaRadiusFt(id) {
+  const m = spellModel(id); if (m?.radiusFt) return m.radiusFt; if (m?.zone?.radiusFt) return m.zone.radiusFt;
+  const text = String(SRD.spells[id]?.text || '');
+  const hit = text.match(/\b(\d+)-foot(?:-radius)?[- ](?:radius )?(?:sphere|cube|cylinder)\b/i) || text.match(/\b(\d+)-foot-radius\b/i);
+  return hit ? +hit[1] : null;
+}
 function freeSquareNear(g, c, rangeFt) {
   const cand = [];
   for (let y = 0; y < enc(g).map.h; y++) for (let x = 0; x < enc(g).map.w; x++) {
@@ -1271,8 +1302,9 @@ function pcTurn(g, T, c, o) {
   if (T.noAction) return;
   if (act.do === 'attack' && target && up(g, C(g, target.uid))) applyReachFallback(g, T, c, o, act, target);
   c = C(g, c.uid); if (!conscious(g, c)) return;
+  if (act.do === 'cast') target = applyNamedSquare(g, c, act, target, o.writeInText || o.text || '');
   doAction(g, T, c, act, target);
-  if (o.actionSurge && sheet(g, c).resources.action_surge?.left > 0 && foesOf(g, c).some(f => up(g, f))) { g.set(['chars', c.cid, 'resSpent', 'action_surge'], (c0.resSpent.action_surge || 0) + 1); say(g, `${c.name} uses Action Surge!`); doAction(g, T, c, act, pickTarget(g, c, act.target)); }
+  if (o.actionSurge && sheet(g, c).resources.action_surge?.left > 0 && foesOf(g, c).some(f => up(g, f))) { g.set(['chars', c.cid, 'resSpent', 'action_surge'], (c0.resSpent.action_surge || 0) + 1); say(g, `${c.name} uses Action Surge!`); const surgeTarget = act.do === 'cast' ? applyNamedSquare(g, C(g, c.uid), act, pickTarget(g, c, act.target), o.writeInText || o.text || '') : pickTarget(g, c, act.target); doAction(g, T, c, act, surgeTarget); }
   // two-weapon fighting (orders.offhand): the off-hand attack comes after the Attack action
   if (o.offhand && twoWeaponOn(g) && ['this round', 'repeating orders'].includes(plan.src)) { c = C(g, c.uid); if (conscious(g, c)) offhandAttack(g, T, c, act); }
   // free bonus: monk Martial Arts strike, spiritual weapon
@@ -1329,6 +1361,10 @@ function doAction(g, T, c, act, target) {
       const sp = SRD.spells[act.spell]; if (!sp) { failOrder(g, `unknown spell ${act.spell}`, { corrupt: true }); return; }
       const mdl = spellModel(act.spell); let L = act.level || sp.level; if (L > 0 && !canCastNow(g, c, act.spell, L)) L = pickSlot(g, c, L) || 0;
       let targets = []; if (act.spell === 'shatter' && target) { const radius = act.radius ?? mdl.radiusFt ?? 10; targets = Object.values(enc(g).combatants).filter(x => up(g, x) && D(g, x, target) <= radius); } else if (['save'].includes(mdl.kind) && target && foeFixOn(g) && SINGLE_TARGET_SAVE.has(act.spell)) targets = [target]; else if (['save'].includes(mdl.kind) && target && !(rulesV2(g) && act.spell === 'heat_metal')) targets = foesOf(g, c).filter(f => up(g, f) && D(g, f, target) <= (act.radius ?? mdl.radiusFt ?? 5)).slice(0, act.maxTargets || 3); else if (target) targets = [target];
+      if (target?.point && mdl.kind === 'save' && act.spell !== 'shatter' && (mdl.radiusFt || isPointPlacedSpell(act.spell))) {
+        const radius = act.radius ?? mdl.radiusFt ?? areaRadiusFt(act.spell) ?? 5;
+        targets = Object.values(enc(g).combatants).filter(x => up(g, x) && D(g, x, target) <= radius);
+      }
       if (((mdl.kind === 'buff') || (mdl.kind === 'heal' && mdl.targets)) && Array.isArray(act.targets) && act.targets.length) { // multi-target ally spells (Bless, Aid...): every pick must be alive and in range
         const rngT = parseInt(sp.range) || (/touch/i.test(sp.range) ? 5 : 60); const picked = [...new Set(act.targets.map(u => u === 'self' ? c.uid : u))].map(u => C(g, u)).filter(t => t && !isDead(g, t));
         const near = picked.filter(t => t.uid === c.uid || D(g, c, t) <= rngT); const far = picked.filter(t => !near.includes(t)); if (far.length) say(g, `${far.map(t => t.name).join(' and ')} ${far.length > 1 ? 'are' : 'is'} out of ${sp.name}'s range.`);

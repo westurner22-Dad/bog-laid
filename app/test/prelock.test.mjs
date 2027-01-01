@@ -146,3 +146,25 @@ test('equippedWeapons lists sheet attacks and carried javelins', () => {
 test('known AoE radii include the briefed spells', () => {
   for (const id of ['stinking_cloud', 'sleet_storm', 'burning_hands', 'thunderwave', 'fireball']) assert.ok(aoeSpec(id)?.radiusFt > 0, id);
 });
+
+test('intent preview and pre-lock AoE use a named square from the write-in', () => {
+  const v = view();
+  v.map = { w: 12, h: 8, terrain: {} };
+  v.combatants[2].pos = [3, 5];
+  const players = [{ pid: 'p1', cid: 'hero-p1', name: 'Biggus' }, { pid: 'p2', cid: 'hero-p2', name: 'Yaest' }];
+  const locks = { p2: { state: 'locked' } };
+  const partyActions = {
+    p2: { text: 'Stinking cloud to I6', orders: { thisRound: { move: 'hold', action: { do: 'cast', spell: 'stinking_cloud', target: 'f1' } } } },
+  };
+  const shown = extractIntentPreview({ battleView: v, locks, partyActions, players, mePid: 'p1' });
+  assert.equal(shown.length, 1);
+  assert.deepEqual(shown[0].aoe.origin, [8, 5]);
+  assert.equal(shown[0].aoe.square, 'I6');
+  const warn = validatePrelock({
+    hero, sheet: sheet({ spellcasting: { slotsLeft: [2, 1, 1] } }), battleView: v, cid: 'hero-p1',
+    orders: { thisRound: { action: { do: 'cast', spell: 'stinking_cloud', target: 'f1' } } },
+    text: 'Stinking cloud to I6',
+    pidOfCid: cid => cid === 'hero-p2' ? 'p2' : 'p1',
+  });
+  assert.equal(warn.ok, true);
+});
