@@ -429,11 +429,53 @@ function spendAmmo(g, c, a) {
   const c0 = ch(g, c); const it = ammoItem(g, c, a); if (!it) return false; const idx = c0.inventory.indexOf(it);
   g.set(['chars', c.cid, 'inventory', idx, 'qty'], it.qty - 1); const k = ['encounter', 'ammoSpent', c.cid, it.id]; g.set(k, (g.get(k) || 0) + 1); return true;
 }
+// 2024 Loading applies to player characters only. Monster, NPC, and summon attacks follow the stat block, so
+// Multiattack can still fire a Loading weapon more than once. Tracked on the in-memory turn object; rebuild()
+// still applies recorded ops and never re-runs attacks, so published logs stay valid.
+const loadingKey = atk => atk?.uid || atk?.weapon || atk?.name;
+function isLoadingAttack(atk) {
+  if (!atk || atk.spell) return false;
+  if ((atk.properties || []).includes('loading')) return true;
+  if (!atk.weapon) return false;
+  try { return (itemDef({ id: atk.weapon }).properties || []).includes('loading'); } catch { return false; }
+}
+function loadingUsed(T) { if (!T.loadingUsed) T.loadingUsed = new Set(); return T.loadingUsed; }
+function loadingSpent(T, c, atk) { return c?.kind === 'pc' && isLoadingAttack(atk) && loadingUsed(T).has(loadingKey(atk)); }
+function markLoadingShot(T, c, atk) { if (c?.kind === 'pc' && isLoadingAttack(atk)) loadingUsed(T).add(loadingKey(atk)); }
+function loadingName(atk) { return String(atk?.name || atk?.weapon || 'weapon').replace(/, off hand$/i, '').toLowerCase(); }
+function sayNeedsReload(g, c, atk) { say(g, `${c.name}'s ${loadingName(atk)} needs reloading`); }
+function carriedPcWeapons(g, c) {
+  const s = sheet(g, c); const seen = new Set(); const list = [];
+  const add = a => { if (!a || a.weapon === 'unarmed' || seen.has(a.uid || a.weapon)) return; seen.add(a.uid || a.weapon); list.push(a); };
+  for (const a of s.attacks) add(a);
+  for (const a of s.offhandAttacks || []) add(a);
+  for (const inst of ch(g, c).inventory || []) { const d = itemDef(inst); if (d.kind === 'weapon') add(findOrderedWeapon(g, c, inst.uid || inst.id)); }
+  return list;
+}
+function pcLoadingFallback(g, c, t, act, T) {
+  const selected = T.fallbackWeapon || (act.weapon ? findOrderedWeapon(g, c, act.weapon) : null);
+  const melee = [];
+  if (selected?.melee) melee.push(selected);
+  const main = sheet(g, c).attacks.find(a => a.slot === 'main' && a.melee && a.weapon !== 'unarmed');
+  if (main) melee.push(main);
+  for (const a of carriedPcWeapons(g, c)) if (a.melee) melee.push(a);
+  for (const w of melee) if (weaponCanHit(g, c, w, t) && D(g, c, t) <= (w.reach || 5)) return w;
+  const ranged = carriedPcWeapons(g, c).filter(a => !a.melee && !isLoadingAttack(a) && weaponCanHit(g, c, a, t));
+  return ranged.sort((a, b) => (b.toHit * 2 + avg(b.dice) + b.dmgBonus) - (a.toHit * 2 + avg(a.dice) + a.dmgBonus))[0] || null;
+}
+function chooseLoadingAttack(g, T, c, t, atk, act = {}) {
+  if (!atk || c?.kind !== 'pc' || !loadingSpent(T, c, atk)) return atk;
+  const next = pcLoadingFallback(g, c, t, act, T);
+  if (next) return next;
+  sayNeedsReload(g, c, atk); return null;
+}
 // one attack roll + damage. atk is a sheet attack (pc) or monster attack (npc)
 export function attack(g, T, a, t, atk, opt = {}) {
   a = C(g, a.uid); t = C(g, t.uid); if (!up(g, t) && t.kind === 'npc') return { miss: true };
   const pc = a.kind === 'pc'; const d = D(g, a, t); const melee = atk.melee && d <= (atk.reach || 5);
+  if (loadingSpent(T, a, atk)) { sayNeedsReload(g, a, atk); return { miss: true, loading: true }; }
   if (pc && atk.ammo && !melee) { if (!spendAmmo(g, a, atk)) { say(g, `${a.name} is out of ammunition!`); failOrder(g, `${a.name} has no ammunition`); return { miss: true, noAmmo: true }; } }
+  markLoadingShot(T, a, atk);
   let adv = !!opt.adv, dis = !!opt.dis; const why = [];
   const tc = conds(g, t);
   if (flag(tc, 'attackedAdv')) { adv = true; why.push('target ' + tc.map(x => x.id).join('/')); }
@@ -1439,12 +1481,14 @@ function attackAction(g, T, c, target, act) {
   const s = sheet(g, c); const n = s.extraAttacks; const c0 = ch(g, c);
   if (act.sacredWeapon || T.orders?.[c.cid]?.sacredWeapon) { if (c0.cls === 'paladin' && c0.subclass === 'devotion' && !hasEff(g, c, 'sacred_weapon') && s.resources.channel_divinity?.left > 0) { g.set(['chars', c.cid, 'resSpent', 'channel_divinity'], (c0.resSpent.channel_divinity || 0) + 1); addEff(g, c, { id: 'sacred_weapon', src: c.uid, rounds: 100 }); say(g, `${c.name} invokes Sacred Weapon (+${Math.max(1, s.mods.cha)} to hit).`); } }
   let reckless = false; if (c0.cls === 'barbarian' && c0.level >= 2 && (act.reckless || T.orders?.[c.cid]?.reckless)) { reckless = true; addEff(g, c, { id: 'reckless', src: c.uid, rounds: 1 }); }
+  T.loadingUsed = new Set();
   for (let i = 0; i < n; i++) {
     let t = up(g, C(g, target.uid)) ? C(g, target.uid) : pickTarget(g, c, act.target === 'weakest' ? 'weakest' : 'nearest'); if (!t) return;
     let w = T.fallbackWeapon || (act.weapon ? findOrderedWeapon(g, c, act.weapon) : null);
     if (w && !weaponCanHit(g, c, w, t)) w = act.weapon || T.fallbackWeapon ? null : w;
     if (w) w = attackProfile(w, D(g, c, t));
     if (!w && !act.weapon && !T.fallbackWeapon) w = bestWeapon(g, c, t, false);
+    if (w) { const spent = w; w = chooseLoadingAttack(g, T, c, t, w, act); if (!w && loadingSpent(T, c, spent)) continue; }
     if (!w) { // move closer if possible? no movement left: try a cantrip
       if (!act.weapon) { const cant = (c0.cantrips || []).map(id => [id, spellModel(id)]).find(([id, m]) => ['attack', 'save'].includes(m.kind) && D(g, c, t) <= (parseInt(SRD.spells[id].range) || 5));
         if (cant) { castSpell(g, T, c, cant[0], 0, [t]); return; } }
@@ -1456,6 +1500,7 @@ function attackAction(g, T, c, target, act) {
 }
 function bonusAction(g, T, c, b) {
   const s = sheet(g, c); const c0 = ch(g, c); if (T.bonusUsed) return;
+  T.loadingUsed = new Set();
   if (b.do === 'rage' && c0.cls === 'barbarian' && !hasEff(g, c, 'rage') && s.resources.rage?.left > 0 && (!s.armor || s.armor.name && !/Plate|Chain Mail|Splint|Ring/.test(s.armor.name))) { g.set(['chars', c.cid, 'resSpent', 'rage'], (c0.resSpent.rage || 0) + 1); addEff(g, c, { id: 'rage', src: c.uid, rounds: 100 }); T.bonusUsed = true; say(g, `${c.name} RAGES!`); return; }
   if (b.do === 'second_wind' && s.resources.second_wind?.left > 0) { g.set(['chars', c.cid, 'resSpent', 'second_wind'], (c0.resSpent.second_wind || 0) + 1); heal(g, c, g.roll('1d10', {}, 'Second Wind').total + c0.level, 'Second Wind'); T.bonusUsed = true; return; }
   if (b.do === 'potion') { usePotionInCombat(g, T, c, b, pickAlly(g, c, b.target || 'self')); return; }
